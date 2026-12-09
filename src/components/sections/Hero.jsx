@@ -11,6 +11,8 @@ import { cn } from '@/utils/cn'
 import { HeroVideo } from './HeroVideo'
 
 const SLIDE_MS = 6500
+/** The headline and introduction fade away this long after the page loads, leaving the picture. */
+const TEXT_VISIBLE_MS = 4000
 
 function HeadlineWords({ text, delay = 0 }) {
   const words = text.split(' ')
@@ -44,6 +46,7 @@ export function Hero() {
   const [previous, setPrevious] = useState(null) // keeps zooming while it fades out
   const [mounted, setMounted] = useState(2) // slides rendered so far (lazy: current + next)
   const [paused, setPaused] = useState(false)
+  const [textHidden, setTextHidden] = useState(false)
   const animated = !hero.video && slides.length > 1
 
   useEffect(() => {
@@ -56,6 +59,11 @@ export function Hero() {
     }, SLIDE_MS)
     return () => clearTimeout(timer)
   }, [active, paused, animated, slides.length])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTextHidden(true), TEXT_VISIBLE_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   const togglePaused = () => setPaused((value) => !value)
 
@@ -110,27 +118,32 @@ export function Hero() {
       </div>
 
       <div className="shell relative flex h-full flex-col justify-end pt-(--nav-height) pb-6 md:pb-8">
-        <motion.p
-          className="label-caps mb-6 text-white/75"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 0.2 }}
-        >
-          {hero.eyebrow}
-        </motion.p>
-        <h1 className="max-w-[14ch] font-display text-[clamp(2.9rem,10.5vw,10rem)] leading-[0.9] tracking-[-0.025em]">
-          <HeadlineWords text={hero.title} delay={0.25} />
-        </h1>
+        {/* Faded with opacity only, so the heading stays available to screen readers. */}
+        <div className={cn('transition-opacity duration-1000 ease-in-out', textHidden && 'opacity-0')}>
+          <motion.p
+            className="label-caps mb-6 text-white/75"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1, delay: 0.2 }}
+          >
+            {hero.eyebrow}
+          </motion.p>
+          <h1 className="max-w-[14ch] font-display text-[clamp(2.9rem,10.5vw,10rem)] leading-[0.9] tracking-[-0.025em]">
+            <HeadlineWords text={hero.title} delay={0.25} />
+          </h1>
+        </div>
 
         <div className="mt-8 flex flex-col gap-8 md:mt-10 md:flex-row md:items-end md:justify-between">
-          <motion.p
-            className="max-w-md text-[0.95rem] leading-relaxed text-white/80 md:text-base"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.75, ease: EASE_OUT_EXPO }}
-          >
-            {hero.subtitle}
-          </motion.p>
+          <div className={cn('transition-opacity duration-1000 ease-in-out', textHidden && 'opacity-0')}>
+            <motion.p
+              className="max-w-md text-[0.95rem] leading-relaxed text-white/80 md:text-base"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.75, ease: EASE_OUT_EXPO }}
+            >
+              {hero.subtitle}
+            </motion.p>
+          </div>
           <motion.div
             className="flex flex-wrap items-center gap-3"
             initial={{ opacity: 0, y: 16 }}

@@ -45,7 +45,7 @@ export function RouteError() {
           Reload
         </Button>
         <Button asChild size="lg" variant="outline">
-          <a href="/">Back home</a>
+          <a href={import.meta.env.BASE_URL}>Back home</a>
         </Button>
       </div>
     </main>

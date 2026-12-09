@@ -7,6 +7,8 @@ import { apiDevServer } from './server/devServer.js'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Public path. "/" normally; set VITE_BASE_PATH (e.g. "/Kamera8-Studios/") for GitHub Pages project sites.
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss(), siteMeta(), apiDevServer()],
   resolve: {
     alias: {

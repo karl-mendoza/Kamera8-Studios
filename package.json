@@ -14,7 +14,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "meta": "node scripts/meta-token.js"
+    "meta": "node scripts/meta-token.js",
+    "deploy:pages": "node scripts/deploy-pages.js"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

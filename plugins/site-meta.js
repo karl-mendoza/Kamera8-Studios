@@ -34,12 +34,13 @@ function structuredData(site) {
 }
 
 /** Starts fetching the first hero image (photo or film poster) early — on the home page only. */
-function heroPreloadScript(site) {
+function heroPreloadScript(site, base) {
   const { video, slides } = site.hero
   const slide = video ? { src: video.poster || slides[0]?.src } : slides[0]
   if (!slide?.src) return null
   const attrs = JSON.stringify({ href: slide.src, srcset: (video ? null : buildSrcSet(slide)) ?? '' })
-  return `(function(){if(location.pathname!=='/')return;var a=${attrs.replace(/</g, '\\u003c')};var l=document.createElement('link');l.rel='preload';l.as='image';l.href=a.href;if(a.srcset){l.setAttribute('imagesrcset',a.srcset);l.setAttribute('imagesizes','100vw')}l.setAttribute('fetchpriority','high');document.head.appendChild(l)})()`
+  const home = JSON.stringify(base)
+  return `(function(){if(location.pathname!==${home})return;var a=${attrs.replace(/</g, '\\u003c')};var l=document.createElement('link');l.rel='preload';l.as='image';l.href=a.href;if(a.srcset){l.setAttribute('imagesrcset',a.srcset);l.setAttribute('imagesizes','100vw')}l.setAttribute('fetchpriority','high');document.head.appendChild(l)})()`
 }
 
 /**
@@ -49,11 +50,13 @@ function heroPreloadScript(site) {
  */
 export function siteMeta() {
   let site = resolveSite({})
+  let base = '/'
 
   return {
     name: 'kamera8-site-meta',
     configResolved(config) {
       site = resolveSite(loadEnv(config.mode, config.envDir || config.root, 'VITE_'))
+      base = config.base
     },
     transformIndexHtml: {
       order: 'pre',
@@ -85,7 +88,7 @@ export function siteMeta() {
             tags.push({ tag: 'link', attrs: { rel: 'preconnect', href }, injectTo: 'head' })
           }
         }
-        const preload = heroPreloadScript(site)
+        const preload = heroPreloadScript(site, base)
         if (preload) tags.push({ tag: 'script', children: preload, injectTo: 'head' })
         return { html: output, tags }
       },
