@@ -6,10 +6,16 @@ import { lazy } from 'react'
  * focused or touched.
  */
 const importers = {
+  '/about': () => import('./About.jsx'),
+  '/weddings': () => import('./Weddings.jsx'),
+  '/engagements': () => import('./Engagements.jsx'),
   '/work': () => import('./Work.jsx'),
   '/contact': () => import('./Contact.jsx'),
 }
 
+export const AboutPage = lazy(importers['/about'])
+export const WeddingsPage = lazy(importers['/weddings'])
+export const EngagementsPage = lazy(importers['/engagements'])
 export const WorkPage = lazy(importers['/work'])
 export const ContactPage = lazy(importers['/contact'])
 export const NotFoundPage = lazy(() => import('./NotFound.jsx'))

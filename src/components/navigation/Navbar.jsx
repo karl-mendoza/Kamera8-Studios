@@ -8,8 +8,27 @@ import { Logo } from './Logo'
 import { MobileMenu } from './MobileMenu'
 import { PrefetchNavLink } from './PrefetchLink'
 
+// Half the links sit left of the centred logo, half on the right.
+const half = Math.ceil(NAV_LINKS.length / 2)
+const leftLinks = NAV_LINKS.slice(0, half)
+const rightLinks = NAV_LINKS.slice(half)
+
+function NavLinks({ links, className }) {
+  return (
+    <ul className={cn('hidden items-center gap-10 md:flex', className)}>
+      {links.map((link) => (
+        <li key={link.to}>
+          <PrefetchNavLink to={link.to} end={link.end} className="label-caps link-underline py-2">
+            {link.label}
+          </PrefetchNavLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
- * Logo left, links right. Transparent with light text over the home hero,
+ * Links spread to both edges with the logo centred between them. Transparent with light text over the home hero,
  * solid paper once scrolled; tucks away while scrolling down and returns on scroll up.
  */
 export function Navbar() {
@@ -38,25 +57,18 @@ export function Navbar() {
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-black/35 to-transparent"
         />
       ) : null}
-      <div className="shell flex h-(--nav-height) items-center justify-between gap-6">
-        <Link to="/" aria-label={`${site.name} — home`} className="-my-2 py-2">
+      <nav aria-label="Main" className="shell grid h-(--nav-height) grid-cols-[1fr_auto_1fr] items-center gap-6">
+        <NavLinks links={leftLinks} className="justify-self-start" />
+
+        <Link to="/" aria-label={`${site.name} — home`} className="col-start-2 -my-2 py-2">
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden md:block">
-          <ul className="flex items-center gap-10">
-            {NAV_LINKS.map((link) => (
-              <li key={link.to}>
-                <PrefetchNavLink to={link.to} end={link.end} className="label-caps link-underline py-2">
-                  {link.label}
-                </PrefetchNavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <MobileMenu className="md:hidden" />
-      </div>
+        <div className="col-start-3 flex justify-end">
+          <NavLinks links={rightLinks} />
+          <MobileMenu className="md:hidden" />
+        </div>
+      </nav>
     </header>
   )
 }

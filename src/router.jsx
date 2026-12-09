@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from '@/components/layout/SiteLayout'
-import { ContactPage, NotFoundPage, WorkPage } from '@/pages'
+import { AboutPage, ContactPage, EngagementsPage, NotFoundPage, WeddingsPage, WorkPage } from '@/pages'
 import Home from '@/pages/Home'
 import { RouteError } from '@/pages/RouteError'
 
@@ -12,6 +12,9 @@ export const routes = [
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
+      { path: 'about', element: <AboutPage /> },
+      { path: 'weddings', element: <WeddingsPage /> },
+      { path: 'engagements', element: <EngagementsPage /> },
       { path: 'work', element: <WorkPage /> },
       { path: 'contact', element: <ContactPage /> },
       { path: '*', element: <NotFoundPage /> },

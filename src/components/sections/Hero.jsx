@@ -12,7 +12,7 @@ import { HeroVideo } from './HeroVideo'
 
 const SLIDE_MS = 6500
 /** The headline and introduction fade away this long after the page loads, leaving the picture. */
-const TEXT_VISIBLE_MS = 4000
+const TEXT_VISIBLE_MS = 6500
 
 function HeadlineWords({ text, delay = 0 }) {
   const words = text.split(' ')

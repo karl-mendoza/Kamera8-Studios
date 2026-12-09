@@ -2,7 +2,7 @@ import { loadEnv } from 'vite'
 import { resolveSite } from '../src/data/site.js'
 import { buildSrcSet } from '../src/utils/image.js'
 
-const ROUTES = ['/', '/work', '/contact']
+const ROUTES = ['/', '/about', '/weddings', '/work', '/engagements', '/contact']
 const PLACEHOLDER_EMAIL = /@example\.(com|org|net)$/i
 
 const escapeHtml = (value) =>

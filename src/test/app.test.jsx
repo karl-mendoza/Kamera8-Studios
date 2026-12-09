@@ -23,11 +23,11 @@ describe('site shell', () => {
     expect(screen.getByText(/sample imagery from unsplash/i)).toBeInTheDocument()
   })
 
-  it('has HOME, WORK and CONTACT navigation that moves between pages', async () => {
+  it('has the full navigation that moves between pages', async () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = desktopNav()
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Work', 'Contact'])
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent).filter(Boolean)).toEqual(['Home', 'About', 'Weddings', 'Work', 'Engagements', 'Contact'])
 
     await user.click(within(nav).getByRole('link', { name: 'Work' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Work' })).toBeInTheDocument()
@@ -61,5 +61,16 @@ describe('site shell', () => {
     renderApp('/contact')
     await screen.findByRole('heading', { level: 1, name: 'Contact' })
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('new pages', () => {
+  it.each([
+    ['/about', 'About'],
+    ['/weddings', 'Weddings'],
+    ['/engagements', 'Engagements'],
+  ])('renders %s', async (path, heading) => {
+    renderApp(path)
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
   })
 })
