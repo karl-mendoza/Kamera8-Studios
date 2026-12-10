@@ -82,7 +82,7 @@ function YouTubeBackground({ videoId, poster, posterFallback, paused }) {
           width: '100%',
           height: '100%',
           playerVars: {
-            autoplay: 1,
+            autoplay: 0, // playback is started below, once the start delay is over
             mute: 1,
             loop: 1,
             playlist: videoId, // required for a single video to loop
@@ -174,7 +174,6 @@ function FileBackground({ src, poster, posterFallback, paused }) {
       className="size-full object-cover"
       src={src}
       poster={poster || posterFallback || undefined}
-      autoPlay
       muted
       loop
       playsInline
@@ -187,15 +186,24 @@ function FileBackground({ src, poster, posterFallback, paused }) {
 /** The hero's background film: YouTube or a video file, as configured in site.hero.video. */
 export function HeroVideo({ video, fallbackPoster, paused }) {
   const poster = video.poster || fallbackPoster
+  // The poster (the film's first frame) stays on screen for video.delayMs before the film starts.
+  const [delayOver, setDelayOver] = useState(!video.delayMs)
+  useEffect(() => {
+    if (delayOver) return undefined
+    const timer = setTimeout(() => setDelayOver(true), video.delayMs)
+    return () => clearTimeout(timer)
+  }, [delayOver, video.delayMs])
+  const held = paused || !delayOver
+
   if (video.type === 'youtube') {
     return (
       <YouTubeBackground
         videoId={video.youTubeId}
         poster={poster}
         posterFallback={video.posterFallback}
-        paused={paused}
+        paused={held}
       />
     )
   }
-  return <FileBackground src={video.src} poster={poster} posterFallback={video.posterFallback} paused={paused} />
+  return <FileBackground src={video.src} poster={poster} posterFallback={video.posterFallback} paused={held} />
 }

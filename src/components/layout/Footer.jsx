@@ -66,6 +66,9 @@ export function Footer() {
         <div className="flex flex-col gap-4 border-t border-white/15 pt-8 text-xs text-white/45 md:flex-row md:items-center md:justify-between">
           <p>
             © {YEAR} {site.name}. All rights reserved.
+            <PrefetchLink to="/disclaimer" className="link-underline block text-white/70 hover:text-white md:ml-3 md:inline">
+              Disclaimer
+            </PrefetchLink>
             {showCredits ? <span className="block md:ml-3 md:inline">Sample imagery from Unsplash & Mixkit.</span> : null}
           </p>
           <button

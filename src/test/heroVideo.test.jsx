@@ -36,7 +36,10 @@ describe('YouTube links', () => {
       poster: '/poster.jpg',
       posterFallback: null,
     })
-    expect(resolveHeroVideo('/hero.mp4', '')).toMatchObject({ type: 'file', src: '/hero.mp4', poster: '' })
+    expect(resolveHeroVideo('/hero.mp4', '')).toMatchObject({ type: 'file', src: '/hero.mp4', poster: '', delayMs: 0 })
+    expect(resolveHeroVideo('/hero.mp4', '', '2.5').delayMs).toBe(2500)
+    expect(resolveHeroVideo('/hero.mp4', '', 999).delayMs).toBe(30000)
+    expect(resolveHeroVideo('/hero.mp4', '', 'abc').delayMs).toBe(0)
   })
 })
 
@@ -64,6 +67,25 @@ describe('YouTube hero film', () => {
 
   const video = resolveHeroVideo('https://youtu.be/X1MRviPGIL4?si=abc')
 
+  it('keeps the poster up for the start delay before playing', async () => {
+    vi.useFakeTimers()
+    try {
+      const delayed = resolveHeroVideo('https://youtu.be/X1MRviPGIL4', '', 4)
+      expect(delayed.delayMs).toBe(4000)
+      render(<HeroVideo video={delayed} paused={false} />)
+      await act(async () => {})
+      act(() => options.events.onReady({ target: player }))
+      expect(player.playVideo).not.toHaveBeenCalled()
+
+      act(() => vi.advanceTimersByTime(3900))
+      expect(player.playVideo).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(200))
+      expect(player.playVideo).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('plays the film muted and looping, without controls, behind its poster', async () => {
     const { container } = render(<HeroVideo video={video} paused={false} />)
     await act(async () => {})
@@ -72,7 +94,7 @@ describe('YouTube hero film', () => {
     expect(options).toMatchObject({
       host: 'https://www.youtube-nocookie.com',
       videoId: 'X1MRviPGIL4',
-      playerVars: { autoplay: 1, mute: 1, loop: 1, playlist: 'X1MRviPGIL4', controls: 0, playsinline: 1 },
+      playerVars: { autoplay: 0, mute: 1, loop: 1, playlist: 'X1MRviPGIL4', controls: 0, playsinline: 1 },
     })
     const iframe = container.querySelector('iframe')
     expect(iframe).toHaveAttribute('aria-hidden', 'true')

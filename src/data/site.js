@@ -21,15 +21,19 @@ const photo = (id, { width = 2400, ratio, color, alt }) => ({
 
 /** The hero film used when VITE_HERO_VIDEO_URL isn't set. */
 const DEFAULT_HERO_VIDEO = 'https://youtu.be/nZIhJCf6KTk'
+/** Seconds the poster (the film's first frame) stays up before the film starts, unless VITE_HERO_VIDEO_DELAY is set. */
+const DEFAULT_HERO_DELAY_SECONDS = 4
+const MAX_HERO_DELAY_SECONDS = 30
 
 /**
  * The hero's background film from VITE_HERO_VIDEO_URL: a YouTube link
  * (youtu.be/…, youtube.com/watch?v=…, /shorts/…) or a direct video file URL.
  * The poster (shown until the film plays) is VITE_HERO_VIDEO_POSTER — an image
  * URL, or a YouTube link to use that video's thumbnail — and defaults to the
- * film's own YouTube thumbnail.
+ * film's own YouTube thumbnail. `delaySeconds` keeps the poster on screen that
+ * long before the film starts playing (0–30).
  */
-export function resolveHeroVideo(videoUrl, posterUrl) {
+export function resolveHeroVideo(videoUrl, posterUrl, delaySeconds = 0) {
   const src = videoUrl?.trim()
   if (!src) return null
   const youTubeId = parseYouTubeId(src)
@@ -41,6 +45,7 @@ export function resolveHeroVideo(videoUrl, posterUrl) {
   return {
     type: youTubeId ? 'youtube' : 'file',
     src,
+    delayMs: Math.round(Math.min(Math.max(Number(delaySeconds) || 0, 0), MAX_HERO_DELAY_SECONDS) * 1000),
     youTubeId,
     poster: posterVideoId ? youTubeThumbnail(posterVideoId) : poster,
     // Used if the video has no HD thumbnail.
@@ -76,7 +81,11 @@ export function resolveSite(env = {}) {
         'Weddings, portraits, events and brand films — photographed and filmed with an editorial eye and a documentary heart.',
       /** Optional muted, looping background film: set VITE_HERO_VIDEO_URL to a YouTube link (or a video file URL). */
       // Set VITE_HERO_VIDEO_URL to another link, or to nothing (VITE_HERO_VIDEO_URL=) for the photo slideshow.
-      video: resolveHeroVideo(env.VITE_HERO_VIDEO_URL ?? DEFAULT_HERO_VIDEO, env.VITE_HERO_VIDEO_POSTER),
+      video: resolveHeroVideo(
+        env.VITE_HERO_VIDEO_URL ?? DEFAULT_HERO_VIDEO,
+        env.VITE_HERO_VIDEO_POSTER,
+        env.VITE_HERO_VIDEO_DELAY ?? DEFAULT_HERO_DELAY_SECONDS,
+      ),
       slides: [
         photo('photo-1492691527719-9d1e07e534b4', {
           ratio: 2 / 3,

@@ -240,7 +240,9 @@ a pre-filled email to `VITE_CONTACT_EMAIL` instead of failing.
   `VITE_HERO_VIDEO_POSTER` to an image URL or another YouTube link to change
   that. Use a landscape video that allows embedding (YouTube Studio → Details →
   "Allow embedding"); if it can't play, the poster stays. A direct MP4 URL works
-  too. Restart `npm run dev` after changing it.
+  too. `VITE_HERO_VIDEO_DELAY` is how many seconds that poster stays up before the
+  film starts (default 4, `0` to start at once). Restart `npm run dev` after
+  changing any of these.
 - The footer's sample-imagery credit disappears once no sample images remain and
   an account is connected.
 - When you no longer use Unsplash images, remove the `images.unsplash.com`

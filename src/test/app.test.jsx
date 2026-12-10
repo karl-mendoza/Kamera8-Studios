@@ -69,6 +69,7 @@ describe('new pages', () => {
     ['/about', 'About'],
     ['/weddings', 'Weddings'],
     ['/engagements', 'Engagements'],
+    ['/disclaimer', 'Disclaimer'],
   ])('renders %s', async (path, heading) => {
     renderApp(path)
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
