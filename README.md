@@ -186,12 +186,11 @@ show their poster with a **Watch on Instagram/Facebook** link.
 ### Sorting posts into categories
 
 The Work page filters are **All Work, Photography, Videography, Events,
-Portraits and Lifestyle**.
+and Events**.
 
 - Photography and Videography come from the media type.
 - The others come from **hashtags** in your captions, and from Facebook album
-  names. For example, `#wedding` and `#concert` mean Events; `#portrait` and
-  `#headshot` mean Portraits; `#travel` and `#family` mean Lifestyle.
+  names. For example, `#wedding` and `#concert` mean Events.
 - To change the keywords, edit `CATEGORY_KEYWORDS` in `src/data/categories.js`.
 - Add `#featured` to a post to put it in the home page's "Selected work".
 

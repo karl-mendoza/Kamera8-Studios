@@ -60,22 +60,24 @@ describe('image helpers', () => {
 
 describe('categories', () => {
   it('derives categories from hashtags and Facebook album names', () => {
-    expect(categorize({ tags: ['wedding', 'portrait'] })).toEqual(['events', 'portraits'])
-    expect(categorize({ tags: [], album: 'Summer Lifestyle 2026' })).toEqual(['lifestyle'])
+    expect(categorize({ tags: ['wedding', 'portrait'] })).toEqual(['events'])
+    expect(categorize({ tags: [], album: 'Spring Wedding 2026' })).toEqual(['events'])
     expect(categorize({ tags: ['sunset'] })).toEqual([])
-    expect(categorize({ categories: ['lifestyle'], tags: ['wedding'] })).toEqual(['lifestyle'])
+    expect(categorize({ categories: ['events'], tags: ['sunset'] })).toEqual(['events'])
   })
 
   it('filters by medium and by category', () => {
-    const photo = { type: 'image', categories: ['portraits'] }
-    const film = { type: 'video', categories: ['events'] }
+    const photo = { type: 'image', categories: ['events'] }
+    const film = { type: 'video', categories: [] }
     expect(matchesCategory(photo, 'photography')).toBe(true)
     expect(matchesCategory(film, 'photography')).toBe(false)
     expect(matchesCategory(film, 'videography')).toBe(true)
-    expect(matchesCategory(photo, 'portraits')).toBe(true)
+    expect(matchesCategory(photo, 'events')).toBe(true)
+    expect(matchesCategory(film, 'events')).toBe(false)
     expect(matchesCategory(photo, 'all')).toBe(true)
-    expect(countByCategory([photo, film])).toMatchObject({ all: 2, photography: 1, videography: 1, portraits: 1 })
-    expect(categoryLabel(film)).toBe('Events')
+    expect(countByCategory([photo, film])).toMatchObject({ all: 2, photography: 1, videography: 1, events: 1 })
+    expect(categoryLabel(photo)).toBe('Events')
+    expect(categoryLabel(film)).toBe('Film')
     expect(categoryLabel({ type: 'video', categories: [] })).toBe('Film')
   })
 })

@@ -63,7 +63,7 @@ function EmptyState({ label, onReset, hasMore, onLoadMore }) {
 export default function Work() {
   useDocumentMeta({
     title: 'Work',
-    description: `Photography and films by ${site.name}: weddings and events, portraits and lifestyle work.`,
+    description: `Photography and films by ${site.name}: weddings and events.`,
     path: '/work',
   })
 
@@ -206,7 +206,7 @@ export default function Work() {
         </Reveal>
         <Reveal delay={0.1} className="mt-10 grid gap-6 md:grid-cols-12 md:items-end">
           <p className="leading-relaxed text-muted-foreground md:col-span-6 lg:col-span-5">
-            Photographs and films from weddings, events and portrait sessions. Choose a category, or
+            Photographs and films from weddings and events. Choose a category, or
             open any frame to view it full screen.
           </p>
           <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">

@@ -21,17 +21,15 @@ describe('work page — sample portfolio', () => {
       'Photography',
       'Videography',
       'Events',
-      'Portraits',
-      'Lifestyle',
     ])
 
-    await user.click(within(filters).getByRole('button', { name: /portraits/i }))
-    expect(router.state.location.search).toBe('?category=portraits')
-    expect(within(filters).getByRole('button', { name: /portraits/i })).toHaveAttribute('aria-pressed', 'true')
-    const portraits = await screen.findByRole('list', { name: 'Portraits — portfolio' })
-    const titles = titlesIn(portraits)
-    expect(titles.some((title) => title.startsWith('Blue Hour'))).toBe(true)
-    expect(titles.some((title) => title.startsWith('Time Pieces'))).toBe(false)
+    await user.click(within(filters).getByRole('button', { name: /events/i }))
+    expect(router.state.location.search).toBe('?category=events')
+    expect(within(filters).getByRole('button', { name: /events/i })).toHaveAttribute('aria-pressed', 'true')
+    const events = await screen.findByRole('list', { name: 'Events — portfolio' })
+    const titles = titlesIn(events)
+    expect(titles.some((title) => title.startsWith('Something Borrowed'))).toBe(true)
+    expect(titles.some((title) => title.startsWith('Blue Hour'))).toBe(false)
 
     await user.click(within(filters).getByRole('button', { name: /videography/i }))
     const films = await screen.findByRole('list', { name: 'Videography — portfolio' })
@@ -99,7 +97,7 @@ describe('work page — sample portfolio', () => {
 
 describe('work page — connected accounts', () => {
   const page1 = Array.from({ length: 24 }, (_, index) => igItem(index + 1))
-  const page2 = Array.from({ length: 5 }, (_, index) => igItem(index + 25, { tags: ['portrait'] }))
+  const page2 = Array.from({ length: 5 }, (_, index) => igItem(index + 25, { tags: ['wedding'] }))
 
   it('shows Instagram posts instead of samples, pages through them and filters by hashtag', async () => {
     const user = userEvent.setup()
@@ -127,9 +125,9 @@ describe('work page — connected accounts', () => {
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining('after=CURSOR_2'), expect.anything())
     expect(await screen.findByText('You’ve reached the end')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /portraits/i }))
-    const portraits = await screen.findByRole('list', { name: 'Portraits — portfolio' })
-    expect(titlesIn(portraits).map((title) => title.replace(/ — .*/, ''))).toEqual([
+    await user.click(screen.getByRole('button', { name: /events/i }))
+    const events = await screen.findByRole('list', { name: 'Events — portfolio' })
+    expect(titlesIn(events).map((title) => title.replace(/ — .*/, ''))).toEqual([
       'Instagram post 25',
       'Instagram post 26',
       'Instagram post 27',
@@ -137,7 +135,7 @@ describe('work page — connected accounts', () => {
       'Instagram post 29',
     ])
 
-    await user.click(within(portraits).getByRole('button', { name: 'Instagram post 25 — view photo' }))
+    await user.click(within(events).getByRole('button', { name: 'Instagram post 25 — view photo' }))
     const dialog = await screen.findByRole('dialog', { name: 'Instagram post 25' })
     expect(within(dialog).getByRole('link', { name: /view on instagram/i })).toHaveAttribute(
       'href',
