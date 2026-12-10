@@ -8,6 +8,8 @@ import { site } from '@/data/site'
 import { buildSrcSet } from '@/utils/image'
 import { pad } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { createClock } from '@/utils/clock'
+import { HeroTimeline } from './HeroTimeline'
 import { HeroVideo } from './HeroVideo'
 
 const SLIDE_MS = 6500
@@ -47,6 +49,7 @@ export function Hero() {
   const [mounted, setMounted] = useState(2) // slides rendered so far (lazy: current + next)
   const [paused, setPaused] = useState(false)
   const [textHidden, setTextHidden] = useState(false)
+  const [clock] = useState(createClock) // playback position of the hero film, for the timeline bar
   const animated = !hero.video && slides.length > 1
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export function Hero() {
     >
       <div className="absolute inset-0">
         {hero.video ? (
-          <HeroVideo video={hero.video} fallbackPoster={slides[0]?.src} paused={paused} />
+          <HeroVideo video={hero.video} fallbackPoster={slides[0]?.src} paused={paused} clock={clock} />
         ) : (
           slides.map((slide, index) =>
             index < mounted ? (
@@ -167,7 +170,7 @@ export function Hero() {
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 1.1 }}
         >
-          <div className="flex items-center gap-5">
+          <div className="flex min-w-0 flex-1 items-center gap-5 md:gap-7">
             {animated || hero.video ? (
               <button
                 type="button"
@@ -178,6 +181,7 @@ export function Hero() {
                 {paused ? <Play className="size-3.5 fill-current" strokeWidth={0} /> : <Pause className="size-3.5 fill-current" strokeWidth={0} />}
               </button>
             ) : null}
+            {hero.video ? <HeroTimeline clock={clock} /> : null}
             {animated ? (
               <div className="flex items-center gap-4">
                 <span className="label-caps text-white/75 tabular-nums">
@@ -207,7 +211,7 @@ export function Hero() {
               </div>
             ) : null}
           </div>
-          <span className="label-caps hidden items-center gap-2 text-white/70 sm:flex" aria-hidden="true">
+          <span className="label-caps hidden shrink-0 items-center gap-2 text-white/70 sm:flex" aria-hidden="true">
             Scroll <ArrowDown className="size-3.5" />
           </span>
         </motion.div>

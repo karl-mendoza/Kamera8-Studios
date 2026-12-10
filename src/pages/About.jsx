@@ -1,3 +1,5 @@
+import CanadaFlag from 'country-flag-icons/react/3x2/CA'
+import { BanffSketch } from '@/components/about/BanffSketch'
 import { site } from '@/data/site'
 import { ContentPage } from './ContentPage'
 
@@ -7,14 +9,22 @@ export default function About() {
       eyebrow="The studio"
       title="About"
       path="/about"
-      description={`About ${site.name}: photography and videography for weddings, events and portraits.`}
+      description={`${site.name}: a Canadian wedding photography and videography studio in Calgary, Alberta, licensed for Banff, Waterton Lakes and Yoho National Parks.`}
+      art={<BanffSketch />}
     >
-      <p>{site.name} is a photography and videography studio telling real stories with honest, cinematic imagery.</p>
-      <p>Tell us a little about yourself and your day, and we’ll take it from there.</p>
       <p>
-        Established in 2016, {site.name} is a licensed wedding photography and videography business based in Calgary,
-        Alberta, Canada 🇨🇦. Authorized to operate with the required business permits in Banff, Waterton Lakes, and Yoho
-        National Parks.
+        {site.name}, founded by Karl Mendoza, is a Canadian wedding photography and videography studio based in
+        Calgary, Alberta{' '}
+        <CanadaFlag
+          title="Canada"
+          role="img"
+          className="inline-block h-[0.85em] w-auto -translate-y-px rounded-[2px] align-baseline shadow-[0_0_0_1px_rgb(0_0_0/0.08)]"
+        />
+        , with over 20 years of photography experience.
+      </p>
+      <p>
+        Established in 2016, we capture authentic, timeless, and cinematic love stories. Licensed and authorized to
+        operate in Banff, Waterton Lakes, and Yoho National Parks, we turn your special moments into lasting memories.
       </p>
     </ContentPage>
   )

@@ -18,3 +18,11 @@ export function formatMonthYear(value) {
 
 /** 3 → "03" */
 export const pad = (value, length = 2) => String(value).padStart(length, '0')
+
+/** 12.5 → "00:00:12:12" — film timecode (hours:minutes:seconds:frames) at 24 fps. */
+export function formatTimecode(seconds, fps = 24) {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : 0
+  const whole = Math.floor(safe)
+  const frames = Math.min(fps - 1, Math.floor((safe - whole) * fps))
+  return [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60), whole % 60, frames].map((part) => pad(part)).join(':')
+}

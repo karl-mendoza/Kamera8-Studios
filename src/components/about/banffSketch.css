@@ -1,0 +1,315 @@
+/* Banff sketch (About page). Loaded only with the About page. */
+
+/*
+ * The root fills whatever box the page gives it. The stage inside keeps the
+ * drawing's proportions (2400 × 1100), sits on the root's bottom edge and is
+ * at least --sk-min-h tall: on narrow screens it is wider than the root and
+ * is cropped, keeping the point --sk-focus (0 … 1 across) in view.
+ */
+.sk-root {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+.sk-stage {
+  --sk-k: 1.5;
+  --sk-w: max(100%, var(--sk-min-h, 0px) * 2.1818);
+  position: absolute;
+  bottom: 0;
+  left: clamp(calc(100% - var(--sk-w)), calc(50% - var(--sk-w) * var(--sk-focus, 0.5)), 0px);
+  width: var(--sk-w);
+  aspect-ratio: 24 / 11;
+  /* Nothing shows past the drawing's edges, where it fades into the page. */
+  overflow: clip;
+}
+
+.sk-edges {
+  background:
+    linear-gradient(to bottom, var(--color-background, #f6f5f1), transparent 9%),
+    linear-gradient(to top, var(--color-background, #f6f5f1), transparent 8%);
+}
+
+/* Line weight multiplier, set from the stage's width so lines keep their weight on screen. */
+.sk-line {
+  stroke-width: calc(var(--w) * var(--sk-k));
+}
+
+/* ── Drawing on ─────────────────────────────────────────────────────────── */
+
+/* Every line of a stroke is drawn from its start at the same steady pace: a dash as long as its longest line. */
+.sk-draw {
+  stroke-dasharray: var(--len) 100000;
+  stroke-dashoffset: var(--len);
+}
+
+.sk-fade {
+  opacity: 0;
+}
+
+.sk-root[data-play='on'] .sk-draw {
+  animation: sk-draw var(--t) cubic-bezier(0.42, 0.06, 0.3, 1) var(--d) both;
+}
+
+.sk-root[data-play='on'] .sk-fade {
+  animation: sk-fade var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) both;
+}
+
+.sk-root[data-play='static'] .sk-draw {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+
+.sk-root[data-play='static'] .sk-fade {
+  opacity: 1;
+}
+
+@keyframes sk-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── The living scene ───────────────────────────────────────────────────── */
+
+.sk-drift {
+  animation: sk-drift var(--p, 40s) ease-in-out var(--pd, 0s) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes sk-drift {
+  from {
+    transform: translate3d(calc(var(--dx) * -1), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--dx), 0, 0);
+  }
+}
+
+.sk-sway {
+  transform-origin: 50% 100%;
+  animation: sk-sway var(--p, 6s) ease-in-out var(--pd, 0s) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes sk-sway {
+  from {
+    transform: rotate(calc(var(--a, 0.6deg) * -1));
+  }
+  to {
+    transform: rotate(var(--a, 0.6deg));
+  }
+}
+
+.sk-breathe {
+  animation: sk-breathe var(--p, 12s) ease-in-out var(--pd, 0s) infinite alternate;
+}
+
+@keyframes sk-breathe {
+  from {
+    opacity: var(--o1, 0.45);
+  }
+  to {
+    opacity: var(--o2, 0.8);
+  }
+}
+
+.sk-fall {
+  animation: sk-fall var(--p, 14s) linear var(--pd, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sk-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--o, 0.5);
+  }
+  80% {
+    opacity: var(--o, 0.5);
+  }
+  100% {
+    transform: translate3d(var(--sx, 0px), var(--fy, 80px), 0);
+    opacity: 0;
+  }
+}
+
+/* ── Wildlife ───────────────────────────────────────────────────────────── */
+
+/*
+ * Birds: each flock crosses the drawing from edge to edge and comes round
+ * again, already on its way when the drawing is finished. Each bird beats its
+ * wings three times and glides (its wings fold about its body), and rises and
+ * falls a little as it flies.
+ */
+.sk-root[data-play='on'] .sk-fly {
+  animation: sk-fly var(--p) linear var(--pd, 0s) infinite;
+}
+
+@keyframes sk-fly {
+  from {
+    transform: translate3d(var(--fx0), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--fx1), 0, 0);
+  }
+}
+
+.sk-flap {
+  transform-origin: 50% 62.5%;
+  animation: sk-flap var(--p, 3s) ease-in-out var(--pd, 0s) infinite;
+}
+
+@keyframes sk-flap {
+  0%,
+  16%,
+  32% {
+    transform: scaleY(1);
+  }
+  8%,
+  24%,
+  40% {
+    transform: scaleY(-0.6);
+  }
+  48%,
+  92% {
+    transform: scaleY(0.5);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.sk-bob {
+  animation: sk-bob var(--p, 6s) ease-in-out var(--pd, 0s) infinite alternate;
+}
+
+@keyframes sk-bob {
+  from {
+    transform: translate3d(0, -18%, 0);
+  }
+  to {
+    transform: translate3d(0, 18%, 0);
+  }
+}
+
+/*
+ * Ducks: the pair paddle one way (0–46%), turn round (46–50%), paddle back
+ * and turn again. Their wakes settle as they slow to turn; each duck rocks
+ * gently on the water.
+ */
+.sk-root[data-play='on'] .sk-swim {
+  animation: sk-swim var(--p) ease-in-out infinite;
+}
+
+@keyframes sk-swim {
+  0%,
+  96%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  46%,
+  50% {
+    transform: translate3d(var(--sx), 0, 0);
+  }
+}
+
+.sk-root[data-play='on'] .sk-turn {
+  animation: sk-turn var(--p) ease-in-out infinite;
+}
+
+@keyframes sk-turn {
+  0%,
+  46%,
+  100% {
+    transform: scaleX(1);
+  }
+  50%,
+  96% {
+    transform: scaleX(-1);
+  }
+}
+
+.sk-root[data-play='on'] .sk-wake {
+  animation: sk-wake var(--p) ease-in-out infinite;
+}
+
+@keyframes sk-wake {
+  0%,
+  46%,
+  50%,
+  96%,
+  100% {
+    opacity: 0.15;
+  }
+  10%,
+  38%,
+  60%,
+  88% {
+    opacity: 1;
+  }
+}
+
+.sk-rock {
+  animation: sk-rock var(--p, 3s) ease-in-out var(--pd, 0s) infinite alternate;
+}
+
+@keyframes sk-rock {
+  from {
+    transform: rotate(-1.5deg) translate3d(0, -1.5%, 0);
+  }
+  to {
+    transform: rotate(1.2deg) translate3d(0, 1.5%, 0);
+  }
+}
+
+/* Nothing moves while the sketch is scrolled out of view (the deer and the bride and groom, posed by script, wait too). */
+.sk-root[data-active='false']
+  :is(
+    .sk-drift,
+    .sk-sway,
+    .sk-breathe,
+    .sk-fall,
+    .sk-fly,
+    .sk-flap,
+    .sk-bob,
+    .sk-swim,
+    .sk-turn,
+    .sk-wake,
+    .sk-rock
+  ) {
+  animation-play-state: paused;
+}
+
+/* With reduced motion the scene is still: the birds and ducks stay where they are drawn, the deer and the couple as posed. */
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .sk-drift,
+    .sk-sway,
+    .sk-breathe,
+    .sk-fall,
+    .sk-fly,
+    .sk-flap,
+    .sk-bob,
+    .sk-swim,
+    .sk-turn,
+    .sk-wake,
+    .sk-rock
+  ) {
+    animation: none !important;
+  }
+}

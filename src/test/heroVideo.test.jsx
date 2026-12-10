@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HeroTimeline } from '@/components/sections/HeroTimeline'
 import { HeroVideo } from '@/components/sections/HeroVideo'
 import { resolveHeroVideo } from '@/data/site'
+import { createClock } from '@/utils/clock'
+import { formatTimecode } from '@/utils/format'
 import { isYouTubeUrl, parseYouTubeId } from '@/utils/youtube'
 
 describe('YouTube links', () => {
@@ -136,5 +139,68 @@ describe('YouTube hero film', () => {
     act(() => poster.dispatchEvent(new Event('load')))
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://i.ytimg.com/vi/X1MRviPGIL4/hqdefault.jpg')
     expect(screen.queryAllByRole('img')).toHaveLength(0) // decorative only
+  })
+})
+
+describe('hero timeline', () => {
+  it('formats film timecode at 24 fps', () => {
+    expect(formatTimecode(0)).toBe('00:00:00:00')
+    expect(formatTimecode(12.5)).toBe('00:00:12:12')
+    expect(formatTimecode(3725.99)).toBe('01:02:05:23')
+    expect(formatTimecode(NaN)).toBe('00:00:00:00')
+  })
+
+  it("follows the YouTube player's position and length", async () => {
+    vi.useFakeTimers()
+    const state = { time: 0, duration: 90, status: 2 }
+    const player = {
+      mute: vi.fn(),
+      playVideo: vi.fn(),
+      pauseVideo: vi.fn(),
+      destroy: vi.fn(),
+      getCurrentTime: () => state.time,
+      getDuration: () => state.duration,
+      getPlayerState: () => state.status,
+    }
+    window.YT = {
+      PlayerState: { PLAYING: 1, PAUSED: 2 },
+      Player: vi.fn(function Player(target, playerOptions) {
+        target.replaceWith(document.createElement('iframe'))
+        setTimeout(() => playerOptions.events.onReady({ target: player }))
+        return player
+      }),
+    }
+    try {
+      const clock = createClock()
+      const film = resolveHeroVideo('https://youtu.be/X1MRviPGIL4', '', 0)
+      const { container } = render(
+        <>
+          <HeroVideo video={film} paused={false} clock={clock} />
+          <HeroTimeline clock={clock} />
+        </>,
+      )
+      await act(async () => {})
+      // Before playback: standing by at the start.
+      act(() => vi.advanceTimersByTime(300))
+      expect(container.querySelector('[data-timeline]')).toHaveAttribute('data-playing', 'false')
+      expect(container.textContent).toContain('00:00:00:00')
+
+      // The player reports 12.5 s of a 90 s film: the playhead and timecode follow.
+      Object.assign(state, { time: 12.5, status: 1 })
+      act(() => vi.advanceTimersByTime(300))
+      expect(container.querySelector('[data-timeline]')).toHaveAttribute('data-playing', 'true')
+      expect(container.textContent).toMatch(/00:00:12:[0-9][0-9]/)
+      expect(container.textContent).toContain('00:01:30:00')
+      const playhead = container.querySelector('[style*="left"]')
+      expect(parseFloat(playhead.style.left)).toBeCloseTo((12.5 / 90) * 100, 0)
+
+      // Seeking (or the loop restarting) moves it straight back.
+      Object.assign(state, { time: 0.2 })
+      act(() => vi.advanceTimersByTime(300))
+      expect(parseFloat(container.querySelector('[style*="left"]').style.left)).toBeLessThan(2)
+    } finally {
+      vi.useRealTimers()
+      delete window.YT
+    }
   })
 })

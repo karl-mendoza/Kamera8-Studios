@@ -59,7 +59,7 @@ function Poster({ src, fallback, hidden }) {
  * Controls are hidden, the player ignores the pointer, and the poster covers
  * YouTube's loading screen until playback starts.
  */
-function YouTubeBackground({ videoId, poster, posterFallback, paused }) {
+function YouTubeBackground({ videoId, poster, posterFallback, paused, clock }) {
   const hostRef = useRef(null)
   const playerRef = useRef(null)
   const pausedRef = useRef(paused)
@@ -132,6 +132,24 @@ function YouTubeBackground({ videoId, poster, posterFallback, paused }) {
     }
   }, [videoId])
 
+  // Report the playback position to the timeline bar a few times a second.
+  useEffect(() => {
+    if (!clock) return undefined
+    const timer = setInterval(() => {
+      const player = playerRef.current
+      if (typeof player?.getCurrentTime !== 'function') return
+      clock.set({
+        time: player.getCurrentTime() || 0,
+        duration: player.getDuration?.() || 0,
+        // Playing, or briefly buffering while playing (YouTube states 1 and 3).
+        playing: [window.YT?.PlayerState?.PLAYING ?? 1, window.YT?.PlayerState?.BUFFERING ?? 3].includes(
+          player.getPlayerState?.(),
+        ),
+      })
+    }, 250)
+    return () => clearInterval(timer)
+  }, [clock])
+
   useEffect(() => {
     pausedRef.current = paused
     const player = playerRef.current
@@ -158,8 +176,18 @@ function YouTubeBackground({ videoId, poster, posterFallback, paused }) {
 }
 
 /** A muted, looping video file (MP4/WebM). */
-function FileBackground({ src, poster, posterFallback, paused }) {
+function FileBackground({ src, poster, posterFallback, paused, clock }) {
   const videoRef = useRef(null)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !clock) return undefined
+    const report = () =>
+      clock.set({ time: video.currentTime, duration: Number.isFinite(video.duration) ? video.duration : 0, playing: !video.paused })
+    const events = ['timeupdate', 'play', 'pause', 'loadedmetadata']
+    events.forEach((name) => video.addEventListener(name, report))
+    return () => events.forEach((name) => video.removeEventListener(name, report))
+  }, [clock])
 
   useEffect(() => {
     const video = videoRef.current
@@ -184,7 +212,7 @@ function FileBackground({ src, poster, posterFallback, paused }) {
 }
 
 /** The hero's background film: YouTube or a video file, as configured in site.hero.video. */
-export function HeroVideo({ video, fallbackPoster, paused }) {
+export function HeroVideo({ video, fallbackPoster, paused, clock }) {
   const poster = video.poster || fallbackPoster
   // The poster (the film's first frame) stays on screen for video.delayMs before the film starts.
   const [delayOver, setDelayOver] = useState(!video.delayMs)
@@ -202,8 +230,9 @@ export function HeroVideo({ video, fallbackPoster, paused }) {
         poster={poster}
         posterFallback={video.posterFallback}
         paused={held}
+        clock={clock}
       />
     )
   }
-  return <FileBackground src={video.src} poster={poster} posterFallback={video.posterFallback} paused={held} />
+  return <FileBackground src={video.src} poster={poster} posterFallback={video.posterFallback} paused={held} clock={clock} />
 }

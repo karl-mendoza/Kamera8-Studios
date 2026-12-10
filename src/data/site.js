@@ -112,6 +112,7 @@ export function resolveSite(env = {}) {
       paragraphs: [
         'Kamera8 Studios is a small photography and film studio working across weddings, portraiture, events and commercial projects. We keep crews small, direction gentle and light natural — so people relax and real moments have room to unfold.',
         'Every project is shot, edited and colour graded in-house, from the first frame to the final film, so the work feels considered from start to finish.',
+        'Established in 2016, Kamera8 Studios is a licensed wedding photography and videography business based in Calgary, Alberta, Canada 🇨🇦. Authorized to operate with the required business permits in Banff, Waterton Lakes, and Yoho National Parks.',
       ],
       services: ['Weddings & events', 'Portrait sessions', 'Brand & commercial', 'Short films & reels'],
       images: {
