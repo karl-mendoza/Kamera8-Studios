@@ -19,6 +19,9 @@ const photo = (id, { width = 2400, ratio, color, alt }) => ({
   isSample: true,
 })
 
+/** The hero film used when VITE_HERO_VIDEO_URL isn't set. */
+const DEFAULT_HERO_VIDEO = 'https://youtu.be/nZIhJCf6KTk'
+
 /**
  * The hero's background film from VITE_HERO_VIDEO_URL: a YouTube link
  * (youtu.be/…, youtube.com/watch?v=…, /shorts/…) or a direct video file URL.
@@ -72,7 +75,8 @@ export function resolveSite(env = {}) {
       subtitle:
         'Weddings, portraits, events and brand films — photographed and filmed with an editorial eye and a documentary heart.',
       /** Optional muted, looping background film: set VITE_HERO_VIDEO_URL to a YouTube link (or a video file URL). */
-      video: resolveHeroVideo(env.VITE_HERO_VIDEO_URL, env.VITE_HERO_VIDEO_POSTER),
+      // Set VITE_HERO_VIDEO_URL to another link, or to nothing (VITE_HERO_VIDEO_URL=) for the photo slideshow.
+      video: resolveHeroVideo(env.VITE_HERO_VIDEO_URL ?? DEFAULT_HERO_VIDEO, env.VITE_HERO_VIDEO_POSTER),
       slides: [
         photo('photo-1492691527719-9d1e07e534b4', {
           ratio: 2 / 3,
