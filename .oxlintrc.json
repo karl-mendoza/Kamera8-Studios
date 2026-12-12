@@ -10,5 +10,12 @@
     "no-unused-vars": "warn",
     "jsx-a11y/prefer-tag-over-role": "off"
   },
-  "ignorePatterns": ["dist", "node_modules"]
+  "ignorePatterns": ["dist", "node_modules"],
+  "overrides": [
+    {
+      // The 3D scene (React Three Fiber) moves and updates its three.js objects in place each frame, as R3F intends: not React state.
+      "files": ["src/components/about/banff3d/**"],
+      "rules": { "react/immutability": "off" }
+    }
+  ]
 }

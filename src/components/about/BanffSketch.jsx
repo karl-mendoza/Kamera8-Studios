@@ -1,16 +1,33 @@
-import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { cn } from '@/utils/cn'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
-import { createHerd, DEER, HERD_LAYOUT } from './banffDeer'
-import { buildScene, INK, PACE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
+import { createHerd, DEER, HERD_LAYOUT, stillShifts } from './banffDeer'
+import { drawRiver, partsOf, write } from './banffDraw'
+import { createEagle, EAGLE_STILL } from './banffEagle'
+import { EAGLE_LINE, EAGLE_PARTS } from './banffEagleModel'
+import { anchorOf, drawingIn, drawOnPage, followViewport, landingPlace, screenAt } from './banffPage'
+import { perchedStill } from './banffPerch'
+import { createRiver, RIVER_BOX } from './banffRiver'
+import { buildScene, DARK, INK, PACE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
+import { stillSchool } from './banffSchool'
+import { SketchRainbow } from './SketchRainbow'
+import { Mist, SketchRiver, Spray, Trout } from './SketchRiver'
 import './banffSketch.css'
 
 const VIEW_BOX = `0 0 ${VIEW_W} ${VIEW_H}`
-const STONE = '#8b867b'
+const STONE = 'var(--sk-stone)'
 const pctX = (value) => `${(value / VIEW_W) * 100}%`
 const pctY = (value) => `${(value / VIEW_H) * 100}%`
 const pct = (fraction) => `${(fraction * 100).toFixed(3)}%`
+
+/** The stretch of the drawing in view, in its own units, from the sketch's box and its stage's: on narrow screens the stage is wider than the page, and cropped. */
+function viewIn(outer, inner) {
+  const left = Math.min(VIEW_W, Math.max(0, ((outer.left - inner.left) / inner.width) * VIEW_W))
+  return { left, right: Math.min(VIEW_W, Math.max(left, ((outer.right - inner.left) / inner.width) * VIEW_W)) }
+}
 /** When a part of the drawing starts and how long it takes, from its schedule (in beats) to seconds at the drawing's pace. */
 const seconds = (beats) => `${Math.round(beats * PACE * 1000) / 1000}s`
 const timing = (at, dur) => ({ '--d': seconds(at), '--t': seconds(dur) })
@@ -51,7 +68,7 @@ function Shape({ shape, part, className, style }) {
       className={cn(outline && 'sk-line', className)}
       fill={shape.fill ?? 'none'}
       fillOpacity={shape.opacity}
-      stroke={outline ? (shape.stroke ?? INK) : undefined}
+      stroke={outline ? (shape.stroke ?? DARK) : undefined}
       strokeOpacity={shape.line}
       strokeWidth={outline ? width : undefined}
       strokeLinecap={outline ? 'round' : undefined}
@@ -74,10 +91,10 @@ function Fade({ at, dur = 1.6, children }) {
   )
 }
 
-/** One plane of the drawing, the full size of the scene. */
-function Plane({ children }) {
+/** One plane of the drawing, the full size of the scene. Its class sets its colours at night (banffSketch.css). */
+function Plane({ className, children }) {
   return (
-    <svg viewBox={VIEW_BOX} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+    <svg viewBox={VIEW_BOX} className={cn('absolute inset-0 size-full overflow-visible', className)} aria-hidden="true" focusable="false">
       {children}
     </svg>
   )
@@ -86,11 +103,11 @@ function Plane({ children }) {
 /** The range beyond, pale with distance. */
 export function SketchFar({ far }) {
   return (
-    <Plane>
+    <Plane className="sk-plane-far">
       <defs>
         <linearGradient id="sk-far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.3" stopColor="#9fb0c1" stopOpacity="0" />
-          <stop offset="0.8" stopColor="#9fb0c1" stopOpacity="0.16" />
+          <stop offset="0.3" stopColor="var(--sk-wash-far)" stopOpacity="0" />
+          <stop offset="0.8" stopColor="var(--sk-wash-far)" stopOpacity="0.16" />
         </linearGradient>
       </defs>
       {/* Paper behind the peaks hides the clouds drifting behind them. */}
@@ -106,11 +123,11 @@ export function SketchFar({ far }) {
 /** The peaks from the photo. */
 export function SketchRange({ range }) {
   return (
-    <Plane>
+    <Plane className="sk-plane-range">
       <defs>
         <linearGradient id="sk-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.25" stopColor="#8d9aa8" stopOpacity="0" />
-          <stop offset="0.85" stopColor="#8d9aa8" stopOpacity="0.2" />
+          <stop offset="0.25" stopColor="var(--sk-wash-rock)" stopOpacity="0" />
+          <stop offset="0.85" stopColor="var(--sk-wash-rock)" stopOpacity="0.2" />
         </linearGradient>
       </defs>
       <path d={range.fill} fill={PAPER} />
@@ -126,43 +143,64 @@ export function SketchRange({ range }) {
 export function SketchMid({ foothills, forest, bridge }) {
   return (
     <Plane>
-      <path d={foothills.fill} fill={PAPER} />
-      <Fade at={TIMING.washes + 0.3} dur={2.4}>
-        <path d={foothills.fill} fill="#6f8169" fillOpacity="0.12" />
-      </Fade>
-      <Strokes list={foothills.strokes} />
+      <g className="sk-plane-foothills">
+        <path d={foothills.fill} fill={PAPER} />
+        <Fade at={TIMING.washes + 0.3} dur={2.4}>
+          <path d={foothills.fill} fill="var(--sk-wash-hills)" fillOpacity="0.12" />
+        </Fade>
+        <Strokes list={foothills.strokes} />
+      </g>
 
-      <path d={forest.fill} fill={PAPER} />
-      <Fade at={TIMING.washes + 0.4} dur={2.2}>
-        <path d={forest.fill} fill="#4f6049" fillOpacity="0.17" />
-      </Fade>
-      <Strokes list={forest.strokes} />
+      <g className="sk-plane-forest">
+        <path d={forest.fill} fill={PAPER} />
+        <Fade at={TIMING.washes + 0.4} dur={2.2}>
+          <path d={forest.fill} fill="var(--sk-wash-forest)" fillOpacity="0.17" />
+        </Fade>
+        <Strokes list={forest.strokes} />
+      </g>
 
-      {/* The bridge's wood hides the forest behind it once it is drawn. */}
-      <Fade at={TIMING.bridge + 0.6} dur={1}>
-        <path d={bridge.wood} fill={PAPER} />
-      </Fade>
-      <Fade at={TIMING.washes + 0.6} dur={2}>
-        <path d={bridge.wood} fill="#7a5b40" fillOpacity="0.3" />
-      </Fade>
-      <Strokes list={bridge.strokes} />
+      <g className="sk-plane-bridge">
+        {/* The bridge's wood hides the forest behind it once it is drawn. */}
+        <Fade at={TIMING.bridge + 0.6} dur={1}>
+          <path d={bridge.wood} fill={PAPER} />
+        </Fade>
+        <Fade at={TIMING.washes + 0.6} dur={2}>
+          <path d={bridge.wood} fill="var(--sk-wash-wood)" fillOpacity="0.3" />
+        </Fade>
+        {/* The stone footings its near end stands on. */}
+        <Fade at={TIMING.bridge + 0.5} dur={0.8}>
+          <path d={bridge.footings} fill={PAPER} />
+        </Fade>
+        <Fade at={TIMING.washes + 0.6} dur={2}>
+          <path d={bridge.footings} fill="var(--sk-wash-footing)" fillOpacity="0.34" />
+        </Fade>
+        <Strokes list={bridge.strokes} />
+      </g>
     </Plane>
   )
 }
 
-/** The river and its banks, with the bride and groom's shadow and reflection (they are drawn apart, as they move). */
-export function SketchNear({ water, shore, couple }) {
+/** The river's wash of colour: the trout swim over it, under the lines of its ripples (SketchNear). */
+export function SketchWater({ water }) {
   return (
-    <Plane>
+    <Plane className="sk-plane-near">
       <defs>
         <linearGradient id="sk-water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b9c8d4" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#b9c8d4" stopOpacity="0.04" />
+          <stop offset="0" stopColor="var(--sk-wash-water)" stopOpacity="0.3" />
+          <stop offset="1" stopColor="var(--sk-wash-water)" stopOpacity="0.04" />
         </linearGradient>
       </defs>
       <Fade at={TIMING.washes + 0.2} dur={2.4}>
         <path d={water.area} fill="url(#sk-water)" />
       </Fade>
+    </Plane>
+  )
+}
+
+/** The river's ripples and stones, and its banks, with the bride and groom's shadow and reflection (they are drawn apart, as they move). */
+export function SketchNear({ water, shore, couple }) {
+  return (
+    <Plane className="sk-plane-near">
       <Strokes list={water.strokes} />
       {/* Stones in the water hide the ripples behind them. */}
       <path d={water.stones.fill} fill={PAPER} />
@@ -186,7 +224,7 @@ export function SketchNear({ water, shore, couple }) {
 export function SketchTree({ tree }) {
   const { box } = tree
   return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="sk-plane-tree absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
       {tree.kind === 'spruce' ? (
         <>
           {/* Paper behind the boughs hides the mountains drawn behind the tree. */}
@@ -194,7 +232,7 @@ export function SketchTree({ tree }) {
             <path d={tree.silhouette} fill={PAPER} />
           </g>
           <Fade at={TIMING.washes + 0.6} dur={1.8}>
-            <path d={tree.silhouette} fill="#4f6049" fillOpacity="0.2" />
+            <path d={tree.silhouette} fill="var(--sk-wash-forest)" fillOpacity="0.2" />
           </Fade>
         </>
       ) : null}
@@ -207,7 +245,7 @@ export function SketchTree({ tree }) {
 export function SketchCloud({ cloud }) {
   const { box } = cloud
   return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="sk-plane-cloud absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
       <g className="sk-fade" style={timing(cloud.start, 1.8)}>
         <path d={cloud.fill} fill={PAPER} fillOpacity="0.88" />
       </g>
@@ -237,6 +275,98 @@ export function SketchBird({ birds, bird }) {
         strokeLinejoin="round"
         style={{ '--w': bird.width }}
       />
+    </svg>
+  )
+}
+
+/**
+ * The bald eagle, drawn over the whole drawing: its parts far to near, each
+ * filled over its own pencil line (so only the line's outer half shows) with a
+ * few faint feather lines. Living, the page redraws it every frame
+ * (banffEagle.js); `parts` is how it is drawn to begin with, if at all.
+ */
+export function SketchEagle({ parts }) {
+  return (
+    <svg viewBox={VIEW_BOX} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+      {EACH_PART.map((index) => {
+        const part = parts?.[index]
+        return (
+          <g key={index}>
+            <path
+              data-part={`eagle${index}`}
+              d={part?.d ?? ''}
+              className="sk-line"
+              fill={part?.fill ?? 'none'}
+              stroke={EAGLE_LINE.stroke}
+              strokeOpacity={EAGLE_LINE.opacity}
+              strokeWidth={EAGLE_LINE.width}
+              strokeLinejoin="round"
+              paintOrder="stroke"
+              style={{ '--w': EAGLE_LINE.width }}
+            />
+            <path
+              data-part={`eagleDetail${index}`}
+              d={part?.detail ?? ''}
+              className="sk-line"
+              fill="none"
+              stroke={DARK}
+              strokeOpacity={part?.detailOpacity ?? 0}
+              strokeWidth={EAGLE_LINE.detail}
+              strokeLinecap="round"
+              style={{ '--w': EAGLE_LINE.detail }}
+            />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+const EACH_PART = Array.from({ length: EAGLE_PARTS }, (_, index) => index)
+
+/** As it carries a trout, its far wing and far leg are drawn behind it, the rest in front: it is drawn before this part. */
+const HELD_BEFORE = 3
+
+/**
+ * The same eagle over the page, where it comes to stand on the title: larger
+ * and drawn more closely, each part with a wash of shade over it. The page
+ * draws it (drawOnPage in banffPage.js). The mask keeps what of it hangs down
+ * behind the title behind its letters, but not its feet. As it hunts, the
+ * trout it has caught is in its talons, and the water it throws up from the
+ * river is in front of it and behind (SketchRiver.jsx).
+ */
+export function PageEagle({ ref }) {
+  return (
+    <svg ref={ref} className="absolute inset-0 size-full" style={{ visibility: 'hidden' }} aria-hidden="true" focusable="false">
+      <mask id="sk-perch" data-part="cover" maskUnits="userSpaceOnUse">
+        <rect width="100%" height="100%" fill="#fff" />
+        <text data-part="word" fill="#000" stroke="#000" strokeWidth="0.6" />
+        {[0, 1].map((index) => (
+          <path key={index} data-part={`cover${index}`} fill="#fff" stroke="#fff" strokeWidth="1.5" />
+        ))}
+      </mask>
+      <Mist />
+      <Spray name="spray0" />
+      <g data-part="bird">
+        {EACH_PART.map((index) => (
+          <Fragment key={index}>
+            {index === HELD_BEFORE ? <Trout name="held" wet /> : null}
+            <g>
+              <path
+                data-part={`eagle${index}`}
+                fill="none"
+                stroke={EAGLE_LINE.stroke}
+                strokeOpacity={EAGLE_LINE.opacity}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+              />
+              <path data-part={`eagleShade${index}`} fill={DARK} />
+              <path data-part={`eagleDetail${index}`} fill="none" stroke={DARK} strokeLinecap="round" />
+            </g>
+          </Fragment>
+        ))}
+      </g>
+      <Spray name="spray1" />
     </svg>
   )
 }
@@ -405,22 +535,19 @@ function usePointer(enabled) {
   return { x: sx, y: sy }
 }
 
-/** A plane's offset: far planes lag behind the scroll and barely follow the pointer; near ones move most. */
-function useDepth(progress, pointer, scroll, drift) {
-  const x = useTransform(pointer.x, (value) => value * -drift)
-  const y = useTransform([progress, pointer.y], ([p, v]) => (p - 0.5) * 2 * scroll - v * drift * 0.45)
+/**
+ * A plane's offset: far planes lag behind the scroll and barely follow the
+ * pointer; near ones move most. Scaled by `settled` (1 … 0): at 0 every plane
+ * is where the drawing has it, as when the drawing is paused under its 3D view.
+ */
+function useDepth(progress, pointer, scroll, drift, settled) {
+  const x = useTransform([pointer.x, settled], ([value, k]) => value * -drift * k)
+  const y = useTransform([progress, pointer.y, settled], ([p, v, k]) => ((p - 0.5) * 2 * scroll - v * drift * 0.45) * k)
   return { x, y }
 }
 
-/** A figure's named parts, each with the value last written to it. */
-const partsOf = (node) => Object.fromEntries([...node.querySelectorAll('[data-part]')].map((part) => [part.dataset.part, { node: part, value: null }]))
-
-/** Write an attribute of a part, if it changed. */
-function write(part, name, value) {
-  if (!part || part.value === value) return
-  part.node.setAttribute(name, value)
-  part.value = value
-}
+/** The page's title, if the eagle may land on it: the one marked `data-art-perch` beside the sketch. */
+const titleNear = (sketch) => sketch?.closest('section')?.querySelector('[data-art-perch]') ?? null
 
 /** Pose a figure: each part's transform, and the outlines drawn afresh each frame. */
 function pose(parts, frame) {
@@ -429,32 +556,70 @@ function pose(parts, frame) {
 }
 
 /**
- * The doe and her yearling, and the bride and groom, living: while `running`,
- * every frame decides what each of them does (banffDeer.js, banffCouple.js)
- * and writes their poses straight into their drawings, not through React.
- * Paused, they wait, and carry on where they left off. The deer come and go
- * at the edges of whatever stretch of the drawing is in view.
+ * The doe and her yearling, the bride and groom, the trout in the river and
+ * the eagle, living: while `running`, every frame decides what each of them
+ * does (banffDeer.js, banffCouple.js, banffRiver.js, banffEagle.js) and writes
+ * their poses straight into their drawings, not through React. Paused, they
+ * wait, and carry on where they left off. The deer come and go at the edges
+ * of whatever stretch of the drawing is in view; the eagle keeps to the sky
+ * in view that is clear of the page's text (an element of the page marked
+ * `data-art-clear`, where it lies over the drawing), or comes down onto the
+ * page's title, over the page, and may fish the river from there. While it
+ * does, the picture is raised as a camera tilts down (banffRiver.js), as far
+ * as the water it fishes needs, and let down again after. `drift` is how far
+ * the river's plane is moved, across and up, with the pointer.
  */
-function useLife(running, { root, stage, herd, couple }) {
+function useLife(running, layer, { root, stage, herd, couple, river: stream, eagle, pageEagle }, [driftX, driftY]) {
   const life = useRef(null)
   useEffect(() => {
-    if (!running || !root.current || !stage.current || !herd.current || !couple.current) return undefined
-    life.current ??= { herd: createHerd(), couple: createCouple() }
-    const { herd: doeAndYearling, couple: brideAndGroom } = life.current
-    const deer = [...herd.current.querySelectorAll('[data-deer]')].map((node) => ({ node, parts: partsOf(node), shown: null, at: null }))
+    if (!running || !root.current || !stage.current || !herd.current || !couple.current || !stream.current || !eagle.current) return undefined
+    life.current ??= { herd: createHerd(), couple: createCouple(), river: createRiver(), eagle: createEagle() }
+    const { herd: doeAndYearling, couple: brideAndGroom, river, eagle: baldEagle } = life.current
+    const { soaring, perching } = baldEagle
+    const deer = [...herd.current.querySelectorAll('[data-deer]')].map((node) => ({ node, parts: partsOf(node), shown: null, at: null, opacity: null }))
     const pair = partsOf(couple.current)
+    const water = { parts: partsOf(stream.current) }
+    const bird = { node: eagle.current, parts: partsOf(eagle.current), shown: null, opacity: null }
+    const onPage = layer && pageEagle.current ? { node: pageEagle.current, parts: partsOf(pageEagle.current), shown: null } : null
+    // What the eagle and the river are placed on: the layer over the page, or else the sketch itself.
+    const ground = layer ?? root.current
 
     // The stretch of the drawing in view, in its own units: on narrow screens the stage is wider than the page, and cropped.
     const view = { left: 0, right: VIEW_W }
+    const sky = { left: 0, right: VIEW_W }
     const measure = () => {
       const outer = root.current?.getBoundingClientRect()
       const inner = stage.current?.getBoundingClientRect()
       if (!outer || !inner || inner.width <= 0) return
-      view.left = Math.min(VIEW_W, Math.max(0, ((outer.left - inner.left) / inner.width) * VIEW_W))
-      view.right = Math.min(VIEW_W, Math.max(view.left, ((outer.right - inner.left) / inner.width) * VIEW_W))
+      Object.assign(view, viewIn(outer, inner))
+      // Where the page's text lies over the upper part of the drawing, the sky to its right: the right half of the
+      // view at least, as the page also lays a pale wash over the drawing behind its text. The drawing stands on the
+      // sketch's foot, however far it is raised now.
+      sky.left = view.left
+      sky.right = view.right
+      const top = outer.bottom - inner.height
+      const text = root.current.closest('section')?.querySelector('[data-art-clear]')?.getBoundingClientRect()
+      if (text && text.width > 0 && text.top < top + inner.height * 0.55 && text.bottom > top) {
+        const clear = ((text.right - inner.left) / inner.width) * VIEW_W
+        sky.left = Math.min(view.right, Math.max(clear, (view.left + view.right) / 2))
+      }
     }
     measure()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    // Where on the page the eagle can land, and where the drawing is: looked for again every half second, as text
+    // loads and wraps. What is in view is looked at every frame.
+    const title = onPage ? titleNear(root.current) : null
+    let landing = null
+    let drawing = null
+    let anchor = null
+    // How far the page is scrolled, as the browser has told of it, before this frame.
+    const scrolled = followViewport()
+    let looked = Infinity
+    // How far the picture is raised, as it was last written; not yet, here.
+    let raised = null
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      measure()
+      looked = Infinity
+    })
     observer?.observe(root.current)
     observer?.observe(stage.current)
 
@@ -464,6 +629,17 @@ function useLife(running, { root, stage, herd, couple }) {
       // Seconds since the last frame; never a leap, even after the tab was in the background.
       const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
+      looked += dt
+      if (looked > 0.5) {
+        drawing = drawingIn(ground, stage.current)
+        anchor = anchorOf(ground)
+        scrolled.look()
+        if (title) landing = landingPlace(title, layer) ?? landing
+        looked = 0
+      }
+      // What is in view, from where the page is scrolled: nothing is measured here, so the page is not laid out mid-frame.
+      const screen = screenAt(anchor, landing?.nav ?? 0, scrolled.viewport)
+      const place = landing && { ...landing, screen, drawing }
       doeAndYearling.update(dt, view)
       doeAndYearling.members.forEach((member, index) => {
         const figure = deer[index]
@@ -479,58 +655,173 @@ function useLife(running, { root, stage, herd, couple }) {
           figure.node.style.transform = at
           figure.at = at
         }
+        // Fading in, where they first appear.
+        const opacity = member.opacity.toFixed(2)
+        if (figure.opacity !== opacity) {
+          figure.node.style.opacity = opacity
+          figure.opacity = opacity
+        }
         pose(figure.parts, member.frame)
       })
       brideAndGroom.update(dt)
       pose(pair, brideAndGroom.frame)
+      // The river, framed: raised while the eagle fishes it. What lives in it is drawn while any of it is in view.
+      river.settle(dt, drawing, screen, { x: driftX.get(), y: driftY.get() })
+      const tilt = Math.round(river.raised * 100) / 100
+      if (tilt !== raised) {
+        stage.current.style.transform = tilt ? `translate3d(0, ${-tilt}px, 0)` : ''
+        raised = tilt
+      }
+      const shown = river.shown(screen)
+      river.update(dt, shown)
+      // The eagle, over the page or the range: hidden while it is away; faded in, and into the haze, by its opacity;
+      // each part redrawn.
+      baldEagle.update(dt, sky, place, river)
+      if (onPage && place) drawOnPage(onPage, perching, place, river)
+      if (shown) drawRiver(water, river)
+      if (bird.shown !== soaring.visible) {
+        bird.node.style.visibility = soaring.visible ? 'visible' : 'hidden'
+        bird.shown = soaring.visible
+      }
+      if (soaring.visible) {
+        const opacity = soaring.opacity.toFixed(2)
+        if (bird.opacity !== opacity) {
+          bird.node.style.opacity = opacity
+          bird.opacity = opacity
+        }
+        soaring.parts.forEach((part, index) => {
+          write(bird.parts[`eagle${index}`], 'd', part.d)
+          write(bird.parts[`eagle${index}`], 'fill', part.fill)
+          write(bird.parts[`eagleDetail${index}`], 'd', part.detail)
+          write(bird.parts[`eagleDetail${index}`], 'stroke-opacity', part.detailOpacity)
+        })
+      }
       id = requestAnimationFrame(frame)
     }
     id = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(id)
       observer?.disconnect()
+      scrolled.stop()
     }
-  }, [running, root, stage, herd, couple])
+  }, [running, layer, root, stage, herd, couple, stream, eagle, pageEagle, driftX, driftY])
+}
+
+/** With nothing moving, the eagle stands on the page's title, where it can; else it stays over the range. The picture is where it rests. */
+function useStillPerch(still, layer, { root, stage, eagle, pageEagle }) {
+  useEffect(() => {
+    if (still) stage.current?.style.removeProperty('transform')
+    if (!still || !layer || !pageEagle.current || !eagle.current) return undefined
+    const overRange = { node: eagle.current }
+    const onPage = { node: pageEagle.current, parts: partsOf(pageEagle.current), shown: null }
+    const draw = () => {
+      const place = landingPlace(titleNear(root.current), layer)
+      const perched = place ? perchedStill(place) : null
+      drawOnPage(onPage, perched ?? { visible: false }, place)
+      overRange.node.style.visibility = perched ? 'hidden' : 'visible'
+    }
+    draw()
+    document.fonts?.ready.then(draw)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(draw)
+    observer?.observe(layer)
+    return () => observer?.disconnect()
+  }, [still, layer, root, stage, eagle, pageEagle])
+}
+
+/**
+ * With nothing moving, the doe and her yearling stand where they stop to
+ * graze when they come: where the drawing's left is cropped, as on phones,
+ * moved right just as far, so they are in sight. Placed again as the page
+ * is resized.
+ */
+function useStillHerd(still, { root, stage, herd }) {
+  useEffect(() => {
+    if (!still || !root.current || !stage.current || !herd.current) return undefined
+    const deer = [...herd.current.querySelectorAll('[data-deer]')]
+    const place = () => {
+      const outer = root.current?.getBoundingClientRect()
+      const inner = stage.current?.getBoundingClientRect()
+      if (!outer || !inner || inner.width <= 0) return
+      stillShifts(viewIn(outer, inner)).forEach((shift, index) => {
+        const node = deer[index]
+        if (!node) return
+        if (shift) node.style.setProperty('transform', `translate3d(${pct(shift / HERD_LAYOUT[index].box.w)}, 0, 0)`)
+        else node.style.removeProperty('transform')
+      })
+    }
+    place()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    observer?.observe(root.current)
+    observer?.observe(stage.current)
+    return () => observer?.disconnect()
+  }, [still, root, stage, herd])
 }
 
 /**
  * An animated, hand-drawn panorama of the Rockies at Banff, built around the
  * studio's own mountain engagement photo. The pen sets down the skylines
  * first, then shades the peaks stroke by stroke, then draws the valley, the
- * footbridge and the river, and the bride and groom; colour washes in last.
- * Then the scene comes alive: clouds and mist drift, trees sway, birds cross
- * the sky, a pair of ducks paddle on the river, a doe and her yearling come
- * along the bank from the left to graze and look about, then turn and go back
- * the way they came, the bride and groom turn to each other and hold hands,
- * and the planes part gently with scroll and pointer. With reduced motion it appears finished and still. Purely
- * decorative: it never captures the pointer or the scroll.
+ * footbridge and the river, and the bride and groom; colour washes in last,
+ * and a rainbow comes softly into the sky opposite the morning sun.
+ * Then the scene comes alive: clouds and mist drift, trees sway, small birds
+ * cross the sky far off, a pair of ducks paddle on the river and trout swim
+ * in it, a doe and her yearling come along the bank from the left to graze
+ * and look about, then turn and go back the way they came, the bride and
+ * groom turn to each other and hold hands, and the planes part gently with
+ * scroll and pointer. A bald eagle flies down to stand on the page's title,
+ * looks about, sees a trout rise, drops on it and carries it off; then it
+ * soars over the range, and so on. With reduced motion it appears finished
+ * and still. Purely decorative: it never captures the pointer or the scroll.
+ *
+ * `paused`: shown under the scene's 3D view (BanffSceneViewer), it holds still with
+ * every plane where the drawing has it, so the two match as one fades into the
+ * other, and the eagle over the page fades away; it carries on when unpaused.
  */
-export function BanffSketch({ className }) {
+export function BanffSketch({ className, paused = false }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const herdRef = useRef(null)
   const coupleRef = useRef(null)
+  const riverRef = useRef(null)
+  const eagleRef = useRef(null)
+  const pageEagleRef = useRef(null)
+  const layer = useContext(ArtLayerContext)
   const reduceMotion = useReducedMotion()
   const scene = useIdleScene()
   const started = useInView(ref, { once: true, amount: 0.2 })
   const visible = useInView(ref)
   const play = reduceMotion ? 'static' : started && scene ? 'on' : 'off'
   const still = play === 'static'
-  useLife(play === 'on' && visible, { root: ref, stage: stageRef, herd: herdRef, couple: coupleRef })
+  const stillTrout = useMemo(() => (still ? stillSchool() : null), [still])
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const pointer = usePointer(!reduceMotion)
   const moving = reduceMotion ? 0 : 1
-  const glow = useDepth(scrollYProgress, pointer, 36 * moving, 2 * moving)
-  const clouds = useDepth(scrollYProgress, pointer, 44 * moving, 3 * moving)
-  const far = useDepth(scrollYProgress, pointer, 28 * moving, 4 * moving)
-  const range = useDepth(scrollYProgress, pointer, 18 * moving, 7 * moving)
-  const birds = useDepth(scrollYProgress, pointer, 30 * moving, 6 * moving)
-  const mist = useDepth(scrollYProgress, pointer, 22 * moving, 9 * moving)
-  const mid = useDepth(scrollYProgress, pointer, 10 * moving, 11 * moving)
-  const near = useDepth(scrollYProgress, pointer, 0, 14 * moving)
-  const trees = useDepth(scrollYProgress, pointer, -14 * moving, 18 * moving)
-  const particles = useDepth(scrollYProgress, pointer, -26 * moving, 22 * moving)
+  // Paused, the planes ease back to where the drawing has them.
+  const settled = useMotionValue(1)
+  useEffect(() => {
+    const easing = animate(settled, paused ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, ease: [0.4, 0, 0.2, 1] })
+    return () => easing.stop()
+  }, [paused, reduceMotion, settled])
+  const glow = useDepth(scrollYProgress, pointer, 36 * moving, 2 * moving, settled)
+  const clouds = useDepth(scrollYProgress, pointer, 44 * moving, 3 * moving, settled)
+  const far = useDepth(scrollYProgress, pointer, 28 * moving, 4 * moving, settled)
+  const range = useDepth(scrollYProgress, pointer, 18 * moving, 7 * moving, settled)
+  const birds = useDepth(scrollYProgress, pointer, 30 * moving, 6 * moving, settled)
+  const mist = useDepth(scrollYProgress, pointer, 22 * moving, 9 * moving, settled)
+  const mid = useDepth(scrollYProgress, pointer, 10 * moving, 11 * moving, settled)
+  const near = useDepth(scrollYProgress, pointer, 0, 14 * moving, settled)
+  const trees = useDepth(scrollYProgress, pointer, -14 * moving, 18 * moving, settled)
+  const particles = useDepth(scrollYProgress, pointer, -26 * moving, 22 * moving, settled)
+
+  const figures = { root: ref, stage: stageRef, herd: herdRef, couple: coupleRef, river: riverRef, eagle: eagleRef, pageEagle: pageEagleRef }
+  useLife(play === 'on' && visible && !paused, layer, figures, [near.x, near.y])
+  useStillPerch(still && scene !== null, layer, figures)
+  useStillHerd(still && scene !== null, figures)
+  // Paused, the picture is not raised (as it is while the eagle fishes the river), so it is just where the drawing has it.
+  useEffect(() => {
+    if (paused) stageRef.current?.style.removeProperty('transform')
+  }, [paused])
 
   // Keep the pencil lines a fine, even weight on screen however large the drawing is shown: they thin a little on
   // small screens, where the hatching packs closer, so the shading keeps its tone.
@@ -549,34 +840,36 @@ export function BanffSketch({ className }) {
     <div
       ref={ref}
       role="img"
-      aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, with deer grazing along the bank, a pair of ducks on the water and birds overhead."
+      aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, with deer grazing along the bank, a pair of ducks on the water, trout in the river, a rainbow over the peaks to the right, birds far overhead and a bald eagle that soars above the peaks and fishes the river."
       data-play={play}
-      data-active={visible ? 'true' : 'false'}
+      data-active={visible && !paused ? 'true' : 'false'}
       className={cn('sk-root pointer-events-none select-none', className)}
     >
       <div ref={stageRef} className="sk-stage">
         {scene ? (
           <>
-            {/* Soft morning light from the left, over a pale sky. */}
+            {/* Soft morning light from the left, over a pale sky; moonlight in the dark theme. */}
             <Layer depth={glow}>
               <div className="sk-fade absolute inset-0" style={timing(0.2, 3)}>
+                <div className="sk-sky absolute inset-x-0 -top-[10%] h-[65%]" />
                 <div
-                  className="absolute inset-x-0 -top-[10%] h-[65%]"
-                  style={{
-                    background:
-                      'linear-gradient(to bottom, rgba(214, 225, 235, 0), rgba(214, 225, 235, 0.44) 24%, rgba(214, 225, 235, 0))',
-                  }}
-                />
-                <div
-                  className="sk-breathe absolute rounded-full"
+                  className="sk-glow sk-breathe absolute rounded-full"
                   style={{
                     ...boxStyle({ x: -420, y: -420, w: 1500, h: 1100 }),
-                    background: 'radial-gradient(closest-side, rgba(240, 224, 190, 0.7), rgba(240, 224, 190, 0))',
                     '--p': '16s',
                     '--o1': 0.5,
                     '--o2': 0.95,
                   }}
                 />
+              </div>
+            </Layer>
+
+            {/* A rainbow opposite the low sun, coming softly once the drawing is washed in colour: as far off as the sky, behind the clouds and the land. */}
+            <Layer depth={glow}>
+              <div className="sk-fade absolute inset-0" style={timing(TIMING.washes + 1.2, 7)}>
+                <div className="sk-breathe absolute inset-0" style={{ '--p': '23s', '--o1': 0.78, '--o2': 1 }}>
+                  <SketchRainbow />
+                </div>
               </div>
             </Layer>
 
@@ -615,9 +908,8 @@ export function BanffSketch({ className }) {
                     }}
                   >
                     <div
-                      className="sk-breathe size-full"
+                      className="sk-mist sk-breathe size-full"
                       style={{
-                        background: 'radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0))',
                         '--o1': band.opacity * 0.55,
                         '--o2': band.opacity,
                         '--p': `${band.period * 0.6}s`,
@@ -649,6 +941,15 @@ export function BanffSketch({ className }) {
                   </div>
                 ))}
               </div>
+              {/* A bald eagle soaring over the range: out of sight until it comes. */}
+              <div
+                ref={eagleRef}
+                key={still ? 'still' : 'living'}
+                className="absolute inset-0"
+                style={{ visibility: still ? 'visible' : 'hidden' }}
+              >
+                <SketchEagle parts={still ? EAGLE_STILL : null} />
+              </div>
             </Layer>
 
             <Layer depth={mid}>
@@ -668,6 +969,17 @@ export function BanffSketch({ className }) {
                     <SketchDeer frame={member.still} />
                   </div>
                 ))}
+              </div>
+            </Layer>
+
+            {/* The river: its wash, the trout that live in it, and over them the lines of its ripples and its banks. */}
+            <Layer depth={near}>
+              <SketchWater water={scene.water} />
+            </Layer>
+
+            <Layer depth={near}>
+              <div className="sk-fade absolute" style={{ ...boxStyle(RIVER_BOX), ...timing(TIMING.washes + 0.6, 2.4) }}>
+                <SketchRiver key={still ? 'still' : 'living'} ref={riverRef} trout={stillTrout} />
               </div>
             </Layer>
 
@@ -715,7 +1027,7 @@ export function BanffSketch({ className }) {
                   {scene.particles.map((particle, index) => (
                     <span
                       key={index}
-                      className="sk-fall absolute rounded-full bg-[#8c98a5]"
+                      className="sk-fall absolute rounded-full bg-(--sk-fleck)"
                       style={{
                         left: pctX(particle.x),
                         top: pctY(particle.y),
@@ -738,6 +1050,15 @@ export function BanffSketch({ className }) {
           </>
         ) : null}
       </div>
+      {/* The eagle again, over the page: out of sight until it comes to stand on the title. */}
+      {layer
+        ? createPortal(
+            <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: paused ? 0 : 1 }}>
+              <PageEagle key={still ? 'still' : 'living'} ref={pageEagleRef} />
+            </div>,
+            layer,
+          )
+        : null}
     </div>
   )
 }

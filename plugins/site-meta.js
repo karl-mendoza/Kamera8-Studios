@@ -1,6 +1,7 @@
 import { loadEnv } from 'vite'
 import { resolveSite } from '../src/data/site.js'
 import { buildSrcSet } from '../src/utils/image.js'
+import { themeScript } from '../src/utils/theme.js'
 
 const ROUTES = ['/', '/about', '/weddings', '/work', '/engagements', '/contact', '/disclaimer']
 const PLACEHOLDER_EMAIL = /@example\.(com|org|net)$/i
@@ -71,7 +72,7 @@ export function siteMeta() {
         }
         const output = Object.entries(replacements).reduce(
           (result, [token, value]) => result.replaceAll(token, escapeHtml(value)),
-          html,
+          html.replace('{{THEME_SCRIPT}}', () => themeScript),
         )
 
         const tags = [

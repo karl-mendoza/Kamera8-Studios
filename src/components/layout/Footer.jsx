@@ -9,7 +9,7 @@ import { Reveal } from '@/components/ui/reveal'
 const YEAR = new Date().getFullYear()
 
 function ColumnTitle({ children }) {
-  return <h2 className="label-caps mb-5 text-white/45">{children}</h2>
+  return <h2 className="label-caps mb-5 text-white/55">{children}</h2>
 }
 
 /** Closing call to action + contact details, links and copyright. */
@@ -18,7 +18,7 @@ export function Footer() {
   const showCredits = mode === 'sample' || site.usesSampleImagery
 
   return (
-    <footer className="bg-ink text-white">
+    <footer className="on-ink bg-ink text-white dark:border-t dark:border-border">
       <div className="shell pt-24 pb-10 md:pt-32">
         <Reveal className="border-b border-white/15 pb-16 md:pb-24">
           <p className="label-caps mb-6 text-white/55">Available for commissions</p>
@@ -63,7 +63,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-white/15 pt-8 text-xs text-white/45 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 border-t border-white/15 pt-8 text-xs text-white/55 md:flex-row md:items-center md:justify-between">
           <p>
             © {YEAR} {site.name}. All rights reserved.
             <PrefetchLink to="/disclaimer" className="link-underline block text-white/70 hover:text-white md:ml-3 md:inline">

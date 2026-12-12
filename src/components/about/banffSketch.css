@@ -1,5 +1,200 @@
 /* Banff sketch (About page). Loaded only with the About page. */
 
+/* ── Colours ────────────────────────────────────────────────────────────── */
+
+/*
+ * The drawing's colours, used by its shapes as `var(--sk-…)`. On :root, not on
+ * the sketch, as the eagle is also drawn over the page, outside it. Morning in
+ * pencil on paper by day; in the dark theme the same drawing by moonlight.
+ */
+:root {
+  /* The landscape: pencil lines, and the paper that hides what is behind. */
+  --sk-ink: #26231f;
+  --sk-paper: var(--background, #f6f5f1);
+  --sk-distant: #3d4752;
+  --sk-ochre: #a3854c;
+  --sk-wood: #4b3727;
+
+  /* Colour washes over it. */
+  --sk-wash-far: #9fb0c1;
+  --sk-wash-rock: #8d9aa8;
+  --sk-wash-hills: #6f8169;
+  --sk-wash-forest: #4f6049;
+  --sk-wash-wood: #7a5b40;
+  --sk-wash-footing: #8b8e88;
+  --sk-wash-water: #b9c8d4;
+  --sk-stone: #8b867b;
+
+  /* Air and light. */
+  --sk-sky: rgb(214 225 235 / 0.44);
+  --sk-glow: rgb(240 224 190 / 0.7);
+  --sk-mist: rgb(255 255 255 / 0.95);
+  --sk-fleck: #8c98a5;
+
+  /* The people and animals. */
+  --sk-dark: #26231f;
+  --sk-pale: #f6f5f1;
+  --sk-suit: #26231f;
+  --sk-plume-top: #5a4838;
+  --sk-plume-under: #33291f;
+  --sk-plume-body: #3d3026;
+
+  /* The river: its trout, the light on the water, its rings and the water thrown up from it. */
+  --sk-trout-back: #4c5638;
+  --sk-trout-side: #b9a878;
+  --sk-trout-belly: #efe9d8;
+  --sk-trout-fin: #a08a5a;
+  --sk-trout-flush: #c9785c;
+  --sk-trout-spot: #231f1a;
+  --sk-trout-iris: #c9a24a;
+  --sk-gleam: #fff;
+  --sk-ripple: #5f7486;
+  --sk-spray: #fff;
+  --sk-spray-edge: #7c93a5;
+
+  /* The rainbow (SketchRainbow.jsx): soft colours over the pale morning sky; the sky a little brighter inside it and darker between it and the second bow; how strongly each bow shows. */
+  --sk-bow-red: #d46a5a;
+  --sk-bow-orange: #e2985a;
+  --sk-bow-yellow: #e6c96e;
+  --sk-bow-green: #8dbd7b;
+  --sk-bow-blue: #6e9ecf;
+  --sk-bow-indigo: #7276bd;
+  --sk-bow-violet: #9a78bd;
+  --sk-bow-lift: #fff;
+  --sk-bow-lift-strength: 0.22;
+  --sk-bow-between: #607080;
+  --sk-bow-between-strength: 0.07;
+  --sk-bow-strength: 0.62;
+  --sk-bow-second: 0.36;
+}
+
+[data-theme='dark'] {
+  --sk-ink: #8391a0;
+  --sk-distant: #6d7d90;
+  --sk-ochre: #a08a55;
+  --sk-wood: #937a62;
+
+  --sk-wash-far: #7d93ad;
+  --sk-wash-rock: #1a222c;
+  --sk-wash-hills: #6f8a80;
+  --sk-wash-forest: #4f6f62;
+  --sk-wash-wood: #7d6550;
+  --sk-wash-footing: #8b929a;
+  --sk-wash-water: #7f99b5;
+  --sk-stone: #8a95a1;
+
+  --sk-sky: #29323f;
+  --sk-sky-low: #222b36;
+  /* The forest as its wash leaves it, so the bank below carries on from it. */
+  --sk-ground: #212e2a;
+  --sk-glow: rgb(150 174 212 / 0.2);
+  --sk-mist: rgb(176 194 216 / 0.3);
+  --sk-fleck: #c3ceda;
+
+  --sk-dark: #14110e;
+  --sk-pale: #d9d7cf;
+  --sk-suit: #5d6676;
+  --sk-plume-top: #8b7359;
+  --sk-plume-under: #5f4e3e;
+  --sk-plume-body: #6e5a47;
+
+  --sk-trout-back: #2b3a36;
+  --sk-trout-side: #8c9a8c;
+  --sk-trout-belly: #c9cfc9;
+  --sk-trout-fin: #6f7768;
+  --sk-trout-flush: #a8705f;
+  --sk-trout-spot: #12181a;
+  --sk-trout-iris: #b0904a;
+  --sk-gleam: #e6eef6;
+  --sk-ripple: #b9c9d8;
+  --sk-spray: #dfe9f2;
+  --sk-spray-edge: #4d6073;
+
+  /* By moonlight the bow is a moonbow: its colours paler and cooler, and fainter. */
+  --sk-bow-red: #c7918a;
+  --sk-bow-orange: #cda98a;
+  --sk-bow-yellow: #d2c79c;
+  --sk-bow-green: #9cbba0;
+  --sk-bow-blue: #8eaacd;
+  --sk-bow-indigo: #9193c5;
+  --sk-bow-violet: #a796c5;
+  --sk-bow-lift: #c9d7ea;
+  --sk-bow-lift-strength: 0.1;
+  --sk-bow-between: #0a0f15;
+  --sk-bow-between-strength: 0.14;
+  --sk-bow-strength: 0.36;
+  --sk-bow-second: 0.32;
+}
+
+/*
+ * By moonlight each plane has its own paper, so the snow on the peaks is the
+ * palest thing in the scene and the forest nearly the darkest, and its own
+ * pencil: dark on the snow, pale on the trees and water.
+ */
+[data-theme='dark'] .sk-plane-cloud {
+  --sk-paper: #303a47;
+  --sk-ink: #7f8fa2;
+}
+
+[data-theme='dark'] .sk-plane-far {
+  --sk-paper: #242d38;
+}
+
+[data-theme='dark'] .sk-plane-range {
+  --sk-paper: #5b6a7c;
+  --sk-ink: #10151b;
+}
+
+[data-theme='dark'] .sk-plane-foothills {
+  --sk-paper: #1f2a2d;
+  --sk-ink: #5b706f;
+}
+
+[data-theme='dark'] .sk-plane-forest {
+  --sk-paper: #18211f;
+  --sk-ink: #4f6460;
+}
+
+[data-theme='dark'] .sk-plane-bridge {
+  --sk-paper: #241d17;
+}
+
+[data-theme='dark'] .sk-plane-near {
+  --sk-paper: #232b33;
+}
+
+[data-theme='dark'] .sk-plane-tree {
+  --sk-paper: #121a19;
+  --sk-ink: #5d736d;
+}
+
+/* The rainbow and its second bow, as strongly as each shows in this light. */
+.sk-rainbow {
+  opacity: var(--sk-bow-strength);
+}
+
+.sk-bow-second {
+  opacity: var(--sk-bow-second);
+}
+
+.sk-sky {
+  background: linear-gradient(to bottom, transparent, var(--sk-sky) 24%, transparent);
+}
+
+/* On dark paper what lies behind the planes shows between them, so the night sky comes down to the bank. */
+[data-theme='dark'] .sk-sky {
+  height: 110%;
+  background: linear-gradient(to bottom, transparent, var(--sk-sky) 22%, var(--sk-sky-low) 52%, var(--sk-ground) 68%);
+}
+
+.sk-glow {
+  background: radial-gradient(closest-side, var(--sk-glow), transparent);
+}
+
+.sk-mist {
+  background: radial-gradient(closest-side, var(--sk-mist), transparent);
+}
+
 /*
  * The root fills whatever box the page gives it. The stage inside keeps the
  * drawing's proportions (2400 × 1100), sits on the root's bottom edge and is
@@ -33,6 +228,19 @@
 /* Line weight multiplier, set from the stage's width so lines keep their weight on screen. */
 .sk-line {
   stroke-width: calc(var(--w) * var(--sk-k));
+}
+
+/*
+ * A trout's lines are as heavy as it is large (--len, its length in the units
+ * it is drawn in), and keep a pencil's weight; its spots, and the light on it,
+ * are a share of its length (--w).
+ */
+.sk-trout-line {
+  stroke-width: calc(clamp(0.5px, var(--len) * 0.013px, 1.5px) * var(--w) * var(--sk-k, 1));
+}
+
+.sk-trout-spot {
+  stroke-width: calc(var(--len) * var(--w) * 1px);
 }
 
 /* ── Drawing on ─────────────────────────────────────────────────────────── */

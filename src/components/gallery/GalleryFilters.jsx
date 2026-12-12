@@ -1,10 +1,10 @@
 import { CATEGORIES } from '@/data/categories'
 import { cn } from '@/utils/cn'
 
-/** Category filter row (scrolls horizontally on small screens). */
+/** Category filter row (scrolls horizontally on small screens; the padding leaves room for the focus ring, which scrolling would cut off). */
 export function GalleryFilters({ value, onChange, counts }) {
   return (
-    <div role="group" aria-label="Filter work by category" className="-mx-1 flex gap-x-7 overflow-x-auto px-1 scrollbar-none md:gap-x-10">
+    <div role="group" aria-label="Filter work by category" className="-m-1.5 flex gap-x-7 overflow-x-auto p-1.5 scrollbar-none md:gap-x-10">
       {CATEGORIES.map((category) => {
         const active = category.id === value
         return (
@@ -21,7 +21,7 @@ export function GalleryFilters({ value, onChange, counts }) {
           >
             {category.label}
             {counts ? (
-              <sup className="ml-1 text-[0.58rem] tracking-normal tabular-nums opacity-70">{counts[category.id] ?? 0}</sup>
+              <sup className="ml-1 text-[0.58rem] tracking-normal tabular-nums">{counts[category.id] ?? 0}</sup>
             ) : null}
           </button>
         )

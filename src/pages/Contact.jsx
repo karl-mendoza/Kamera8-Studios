@@ -19,7 +19,7 @@ export default function Contact() {
           <h1 className="font-display text-[clamp(4.25rem,16.5vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Contact</h1>
         </Reveal>
 
-        <div className="mt-14 grid gap-16 border-t border-border pt-12 md:mt-20 lg:grid-cols-12 lg:gap-6">
+        <div className="mt-(--title-gap) grid gap-16 border-t border-border pt-10 lg:grid-cols-12 lg:gap-6">
           <Reveal delay={0.05} className="lg:col-span-4">
             <p className="font-display text-[1.75rem] leading-snug md:text-[2rem]">{site.contact.intro}</p>
             <dl className="mt-12 space-y-7">

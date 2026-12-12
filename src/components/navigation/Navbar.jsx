@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { NAV_LINKS } from '@/data/navigation'
 import { site } from '@/data/site'
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { useNavScroll } from '@/hooks/useNavScroll'
 import { cn } from '@/utils/cn'
 import { Logo } from './Logo'
@@ -15,7 +16,7 @@ const rightLinks = NAV_LINKS.slice(half)
 
 function NavLinks({ links, className }) {
   return (
-    <ul className={cn('hidden items-center gap-10 md:flex', className)}>
+    <ul className={cn('hidden items-center gap-4 md:flex min-[860px]:gap-7 lg:gap-10', className)}>
       {links.map((link) => (
         <li key={link.to}>
           <PrefetchNavLink to={link.to} end={link.end} className="label-caps link-underline py-2">
@@ -29,7 +30,9 @@ function NavLinks({ links, className }) {
 
 /**
  * Links spread to both edges with the logo centred between them. Transparent with light text over the home hero,
+ * clear over the page's own paper at the top of a page (so what flies over the page passes behind the links),
  * solid paper once scrolled; tucks away while scrolling down and returns on scroll up.
+ * The theme switch ends the row; on phones it sits opposite the menu button.
  */
 export function Navbar() {
   const { pathname } = useLocation()
@@ -47,8 +50,8 @@ export function Navbar() {
         'fixed inset-x-0 top-0 z-50 transition-[translate,background-color,color,border-color] duration-500 ease-out-expo',
         hidden && '-translate-y-full',
         overHero
-          ? 'border-b border-transparent bg-transparent text-white'
-          : cn('border-b text-foreground', scrolled ? 'border-border/70 bg-background/88 backdrop-blur-md' : 'border-transparent bg-background'),
+          ? 'on-ink border-b border-transparent bg-transparent text-white'
+          : cn('border-b text-foreground', scrolled ? 'border-border/70 bg-background/88 backdrop-blur-md' : 'border-transparent bg-transparent'),
       )}
     >
       {overHero ? (
@@ -58,14 +61,18 @@ export function Navbar() {
         />
       ) : null}
       <nav aria-label="Main" className="shell grid h-(--nav-height) grid-cols-[1fr_auto_1fr] items-center gap-6">
-        <NavLinks links={leftLinks} className="justify-self-start" />
+        <div className="flex justify-start">
+          <NavLinks links={leftLinks} />
+          <ThemeToggle className="-ml-3 md:hidden" />
+        </div>
 
         <Link to="/" aria-label={`${site.name} — home`} className="col-start-2 -my-2 py-2">
           <Logo />
         </Link>
 
-        <div className="col-start-3 flex justify-end">
+        <div className="col-start-3 flex items-center justify-end gap-2 lg:gap-6">
           <NavLinks links={rightLinks} />
+          <ThemeToggle className="-mr-3 hidden md:flex" />
           <MobileMenu className="md:hidden" />
         </div>
       </nav>

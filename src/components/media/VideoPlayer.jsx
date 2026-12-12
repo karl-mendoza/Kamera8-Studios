@@ -125,7 +125,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
   if (failed) {
     return (
       <div
-        className={cn('relative flex items-center justify-center overflow-hidden bg-black text-white', className)}
+        className={cn('on-ink relative flex items-center justify-center overflow-hidden bg-black text-white', className)}
         style={{ aspectRatio }}
       >
         {poster ? <img src={poster} alt="" className="absolute inset-0 size-full object-cover opacity-35" /> : null}
@@ -146,7 +146,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       ref={containerRef}
-      className={cn('group/player relative overflow-hidden bg-black', !controlsVisible && 'cursor-none', className)}
+      className={cn('group/player on-ink relative overflow-hidden bg-black', !controlsVisible && 'cursor-none', className)}
       style={{ aspectRatio }}
       onPointerMove={wake}
       onPointerDown={(event) => {
@@ -233,7 +233,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
             {muted ? <VolumeX className="size-4.5" strokeWidth={1.5} /> : <Volume2 className="size-4.5" strokeWidth={1.5} />}
           </ControlButton>
           <span className="ml-1 text-xs text-white/80 tabular-nums">
-            {formatDuration(time)} <span className="text-white/45">/ {formatDuration(duration)}</span>
+            {formatDuration(time)} <span className="text-white/70">/ {formatDuration(duration)}</span>
           </span>
           <span className="flex-1" />
           <ControlButton label={fullscreen ? 'Exit full screen (F)' : 'Full screen (F)'} onClick={toggleFullscreen}>

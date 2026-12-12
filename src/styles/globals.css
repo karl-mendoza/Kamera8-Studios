@@ -1,8 +1,20 @@
 @import 'tailwindcss';
 
+/* `dark:` follows the site's theme (set on <html>, see src/utils/theme.js), not the system's directly. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* ------------------------------------------------------------------
  * Design tokens — paper, ink and quiet neutrals.
  * The photographs provide the colour; the interface stays out of the way.
+ *
+ * Both themes define the same tokens; use them (`bg-background`,
+ * `text-muted-foreground`, …) rather than fixed colours and a component is
+ * right in both. Text tokens keep at least 4.5:1 against every surface, and
+ * `--input` (the edges of controls) 3:1 against the page: checked in
+ * src/utils/theme.test.js.
+ *
+ * `--ink` is the exception: the near-black stage behind photographs and film
+ * (hero, viewer, player, footer), the same in both themes, always with white on it.
  * ------------------------------------------------------------------ */
 :root {
   --background: #f6f5f1;
@@ -12,18 +24,47 @@
   --muted: #ebe9e3;
   --muted-foreground: #64625c;
   --border: #dedbd3;
-  --input: #c4c1b8;
+  --input: #8b877c;
   --ring: #121212;
   --primary: #121212;
   --primary-foreground: #f6f5f1;
   --destructive: #b42318;
   --success: #1f6f43;
+  /* The light that passes over loading placeholders. */
+  --shimmer: rgb(255 255 255 / 0.45);
+
+  /* From a page's title down to the rule beneath it, on every page. */
+  --title-gap: 1.25rem;
 
   --nav-height: 4.5rem;
   /* Updated by the navbar: how much of the top edge it currently covers. */
   --nav-offset: var(--nav-height);
 
   color-scheme: light;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --title-gap: 1.75rem;
+  }
+}
+
+[data-theme='dark'] {
+  --background: #141311;
+  --foreground: #f1efe9;
+  --paper: #1c1a17;
+  --muted: #272420;
+  --muted-foreground: #aba69b;
+  --border: #35322c;
+  --input: #7d786c;
+  --ring: #f1efe9;
+  --primary: #f1efe9;
+  --primary-foreground: #141311;
+  --destructive: #f4816f;
+  --success: #6fc08d;
+  --shimmer: rgb(255 255 255 / 0.07);
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -40,6 +81,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-shimmer: var(--shimmer);
 }
 
 @theme {
@@ -122,13 +164,18 @@
   }
 
   ::selection {
-    background-color: var(--color-ink);
+    background-color: var(--color-foreground);
     color: var(--color-background);
   }
 
   :focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--ring);
     outline-offset: 3px;
+  }
+
+  /* Embedded players keep their own colours; a different scheme would give them an opaque white backing. */
+  iframe {
+    color-scheme: light;
   }
 
   h1,
@@ -184,6 +231,11 @@
   padding-inline: clamp(1.25rem, 4vw, 3.5rem);
 }
 
+/* On the dark stage of photographs and film, in either theme: the focus ring is white. */
+@utility on-ink {
+  --ring: #fff;
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
 
@@ -209,7 +261,7 @@
   background: linear-gradient(
     to right,
     #fff var(--progress, 0%),
-    rgb(255 255 255 / 0.28) var(--progress, 0%)
+    rgb(255 255 255 / 0.45) var(--progress, 0%)
   );
 }
 
@@ -233,7 +285,7 @@
 .video-range::-moz-range-track {
   height: 2px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.45);
 }
 
 .video-range::-moz-range-progress {

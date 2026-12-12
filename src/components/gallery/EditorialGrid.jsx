@@ -49,7 +49,7 @@ export function EditorialGrid({ items }) {
             </MediaFrame>
             <div className="mt-4 flex items-baseline justify-between gap-6 border-b border-transparent pb-1">
               <div className="flex min-w-0 items-baseline gap-4">
-                <span className="label-caps text-muted-foreground tabular-nums">{pad(index + 1)}</span>
+                <span aria-hidden="true" className="label-caps text-muted-foreground tabular-nums">{pad(index + 1)}</span>
                 <h3
                   className={cn(
                     'truncate font-display text-[1.65rem] leading-tight tracking-[-0.01em] transition-opacity duration-500 group-hover:opacity-65 md:text-[2rem]',
@@ -58,7 +58,7 @@ export function EditorialGrid({ items }) {
                   {item.title}
                 </h3>
               </div>
-              <span className="label-caps shrink-0 text-muted-foreground">{categoryLabel(item)}</span>
+              <span aria-hidden="true" className="label-caps shrink-0 text-muted-foreground">{categoryLabel(item)}</span>
             </div>
           </PrefetchLink>
         </li>

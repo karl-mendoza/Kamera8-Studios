@@ -12,9 +12,11 @@
  * for the parts, and `createCouple` decides, moment by moment, what they do.
  */
 import { add, apply, band, between, circle, clamp, compose, ease, lerp, limbAtRest, matrix, pick, point, reach, rotate, scale, smooth, translate } from './banffRig'
-import { COUPLE_AT, INK, PACE, TIMING } from './banffScene'
+import { COUPLE_AT, PACE, TIMING } from './banffScene'
 
 const GOWN = '#fffefb'
+/** His suit and their hair: near black by day, lifted a little at night so they stand out from the bank. */
+const SUIT = 'var(--sk-suit)'
 const BLUSH = '#c4877f'
 const SAGE = '#7c8c68'
 /** Faces and hands, left almost the paper's own colour, as in a fashion sketch. */
@@ -77,22 +79,22 @@ const HIM = {
 }
 const HIM_SHAPES = {
   legs: [
-    { d: 'M-6.3 -21.6L-0.9 -21.6L-1.5 -0.6L-4.5 -0.6ZM0.9 -21.6L6.3 -21.6L4.7 -0.6L1.7 -0.6Z', fill: INK, opacity: 0.92 },
-    { d: 'M-5.3 -0.9h3.7v1.2h-3.7ZM1.6 -0.9h3.7v1.2h-3.7Z', fill: INK },
+    { d: 'M-6.3 -21.6L-0.9 -21.6L-1.5 -0.6L-4.5 -0.6ZM0.9 -21.6L6.3 -21.6L4.7 -0.6L1.7 -0.6Z', fill: SUIT, opacity: 0.92 },
+    { d: 'M-5.3 -0.9h3.7v1.2h-3.7ZM1.6 -0.9h3.7v1.2h-3.7Z', fill: SUIT },
   ],
   // His other arm at his side, the jacket, shirt, bow tie and boutonnière.
   upper: [
-    { d: 'M5.8 -39.5Q8 -32 7.8 -24L6.2 -24Q6.4 -32 4.4 -38.6Z', fill: INK, opacity: 0.92 },
+    { d: 'M5.8 -39.5Q8 -32 7.8 -24L6.2 -24Q6.4 -32 4.4 -38.6Z', fill: SUIT, opacity: 0.92 },
     outlined(circle([7, -23.1], 0.9), SKIN, 0.6, 0.3),
-    { d: 'M-5.6 -40.4Q-4 -41.7 0 -41.6Q4 -41.7 5.6 -40.4L6.5 -30L6.9 -21.5L-6.9 -21.5L-6.5 -30Z', fill: INK, opacity: 0.92 },
+    { d: 'M-5.6 -40.4Q-4 -41.7 0 -41.6Q4 -41.7 5.6 -40.4L6.5 -30L6.9 -21.5L-6.9 -21.5L-6.5 -30Z', fill: SUIT, opacity: 0.92 },
     { d: 'M-1.7 -41.3L0 -32.6L1.7 -41.3Z', fill: GOWN },
-    { d: 'M-1.6 -40.5L0 -39.8L1.6 -40.5L1.6 -39L0 -39.8L-1.6 -39Z', fill: INK },
+    { d: 'M-1.6 -40.5L0 -39.8L1.6 -40.5L1.6 -39L0 -39.8L-1.6 -39Z', fill: SUIT },
     { d: circle([3.4, -36.8], 0.8), fill: BLUSH },
   ],
-  arm: { d: band([-5.5, -39.4], [-6.6, -31.7], [[-0.1, 1.25, 1.25], [0, 1.2, 1.2], [1, 1, 1]]), fill: INK, opacity: 0.92 },
+  arm: { d: band([-5.5, -39.4], [-6.6, -31.7], [[-0.1, 1.25, 1.25], [0, 1.2, 1.2], [1, 1, 1]]), fill: SUIT, opacity: 0.92 },
   forearm: [
-    { d: circle([-6.6, -31.7], 1), fill: INK, opacity: 0.92 },
-    { d: band([-6.6, -31.7], [-7, -24.1], [[0, 1, 1], [0.88, 0.86, 0.86], [1, 0.82, 0.82]]), fill: INK, opacity: 0.92 },
+    { d: circle([-6.6, -31.7], 1), fill: SUIT, opacity: 0.92 },
+    { d: band([-6.6, -31.7], [-7, -24.1], [[0, 1, 1], [0.88, 0.86, 0.86], [1, 0.82, 0.82]]), fill: SUIT, opacity: 0.92 },
     // The white of his shirt cuff, and his hand.
     { d: band([-6.95, -25], [-7, -24.1], [[0, 0.88, 0.88], [1, 0.84, 0.84]]), fill: GOWN },
     outlined(ellipse([-7.04, -23.25], 0.78, 1), SKIN, 0.6, 0.3),
@@ -106,7 +108,7 @@ export const COUPLE = {
   place: matrix(compose(translate(COUPLE_AT.x, COUPLE_AT.y), scale(COUPLE_AT.scale))),
   her: HER_SHAPES,
   him: HIM_SHAPES,
-  hair: { fill: INK, opacity: 0.9 },
+  hair: { fill: SUIT, opacity: 0.9 },
 }
 
 /* ── how they move ─────────────────────────────────────────────────────── */
@@ -205,7 +207,7 @@ const STILL = { look: 0, tilt: 0, lean: 0, sway: 0, hold: 0, veil: 0 }
 /** As they appear: side by side, facing us, their hands at their sides. */
 export const COUPLE_START = poseCouple({ her: STILL, him: STILL })
 /** Holding hands, turned to each other: how they stand when nothing moves. */
-const FOND = { her: { look: 0.8, tilt: 3.5, lean: 0.5 }, him: { look: -0.75, tilt: -2.5, lean: -0.4 } }
+export const FOND = { her: { look: 0.8, tilt: 3.5, lean: 0.5 }, him: { look: -0.75, tilt: -2.5, lean: -0.4 } }
 export const COUPLE_STILL = poseCouple({
   her: { ...STILL, ...FOND.her, hold: 1, veil: 1.5 },
   him: { ...STILL, ...FOND.him, hold: 1 },
@@ -240,7 +242,8 @@ function person(rand) {
  * together, leaning in close, one glancing away while the other keeps
  * looking, their joined hands swaying, and now and then letting go, only to
  * turn back and reach for each other again. Who moves first, and how long
- * the other takes to follow, varies every time.
+ * the other takes to follow, varies every time. `pose` is the same pose as
+ * numbers (see poseCouple).
  */
 export function createCouple(rand = Math.random) {
   const her = person(rand)
@@ -319,6 +322,8 @@ export function createCouple(rand = Math.random) {
 
   const couple = {
     frame: COUPLE_START,
+    /** The pose itself, as poseCouple takes it (for the 3D scene, which poses them in its own way). */
+    pose: { her: STILL, him: STILL, swing: 0 },
     update(dt) {
       time += dt
       for (let index = plan.length - 1; index >= 0; index -= 1) {
@@ -339,11 +344,12 @@ export function createCouple(rand = Math.random) {
         sway: 0.35 * k * wave(who.sway),
         hold: who.hold,
       })
-      couple.frame = poseCouple({
+      couple.pose = {
         her: { ...living(her, 1), veil: 1.5 + 2.6 * Math.sin((2 * Math.PI * time) / 4.6) + 1.2 * Math.sin((2 * Math.PI * time) / 2.9 + 1) },
         him: living(him, 0.85),
         swing: 0.45 * swinging.value * Math.sin((2 * Math.PI * time) / 2.8),
-      })
+      }
+      couple.frame = poseCouple(couple.pose)
     },
   }
   return couple

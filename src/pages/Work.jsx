@@ -199,12 +199,12 @@ export default function Work() {
 
   return (
     <div className="pt-(--nav-height)">
-      <header className="shell pt-14 pb-10 md:pt-24 md:pb-16">
+      <header className="shell pt-14 pb-8 md:pt-24">
         <Reveal>
           <p className="label-caps mb-5 text-muted-foreground">Portfolio</p>
           <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>
         </Reveal>
-        <Reveal delay={0.1} className="mt-10 grid gap-6 md:grid-cols-12 md:items-end">
+        <Reveal delay={0.1} className="mt-(--title-gap) grid gap-6 md:grid-cols-12 md:items-end">
           <p className="leading-relaxed text-muted-foreground md:col-span-6 lg:col-span-5">
             Photographs and films from weddings and events. Choose a category, or
             open any frame to view it full screen.

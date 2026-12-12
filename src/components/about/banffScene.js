@@ -16,11 +16,19 @@ import { CLOUD_TOP, RANGE, RIDGE_TRACE } from './banffPhoto'
 export const VIEW_W = 2400
 export const VIEW_H = 1100
 
-export const INK = '#26231f'
-export const PAPER = '#f6f5f1'
-const FAR = '#3d4752'
-const OCHRE = '#a3854c'
-const WOOD = '#4b3727'
+/*
+ * The colours are custom properties, set for each theme in banffSketch.css:
+ * changing the theme recolours the drawing without drawing it again.
+ */
+/** Pencil lines of the landscape, and the paper that hides what is behind each plane of it. */
+export const INK = 'var(--sk-ink)'
+export const PAPER = 'var(--sk-paper)'
+const FAR = 'var(--sk-distant)'
+const OCHRE = 'var(--sk-ochre)'
+const WOOD = 'var(--sk-wood)'
+/** The people's and animals' own darks (outlines, eyes) and whites, dark and pale in either theme. */
+export const DARK = 'var(--sk-dark)'
+export const PALE = 'var(--sk-pale)'
 
 /**
  * When each part of the drawing begins: the skylines first, then the shading
@@ -684,7 +692,8 @@ function skyline(rand, outline, { start, at, speed, weight, width: [thin0, thick
 const PHOTO_SCALE = 0.62
 const PHOTO_X = 1185
 const PHOTO_Y = 402
-const fromPhoto = ([x, y]) => [PHOTO_X + (x - 640) * PHOTO_SCALE, PHOTO_Y + (y - 729) * PHOTO_SCALE]
+/** A point traced on the photo, in the drawing's units. */
+export const fromPhoto = ([x, y]) => [PHOTO_X + (x - 640) * PHOTO_SCALE, PHOTO_Y + (y - 729) * PHOTO_SCALE]
 const photoX = (x) => 640 + (x - PHOTO_X) / PHOTO_SCALE
 const photoY = (y) => 729 + (y - PHOTO_Y) / PHOTO_SCALE
 
@@ -733,6 +742,9 @@ function photoTone(px, py) {
  */
 const photoInk = (tone) => (tone < 0 ? tone : clamp((tone - 0.3) / 0.6, 0, 1) ** 1.6)
 
+/** The photo's darkness at a point of the drawing (0 sunlit snow … 1 rock in shadow), or −1 off the range. */
+export const rangeTone = (x, y) => photoTone(photoX(x), photoY(y))
+
 /** The direction the photo's rock and snow run at a point (photo pixels), in radians. */
 function photoAngle(px, py) {
   const fx = clamp((px - RANGE.x) / RANGE.flowCell - 0.5, 0, FLOW_COLS - 1.001)
@@ -749,13 +761,13 @@ function photoAngle(px, py) {
 }
 
 /** The skyline: the photo's (traced by hand), with the left peak's long west flank running down into the valley. */
-const RIDGE = [
+export const RIDGE = [
   [560, 702], [640, 686], [720, 668], [784, 646], [832, 628], [872, 610], [906, 598], [936, 602], [962, 590],
   [988, 568], [1012, 544], [1040, 520], [1062, 506], [1080, 508], [1100, 490], [1128, 466], [1158, 444],
   ...RIDGE_TRACE.map(fromPhoto),
   [2410, 726], [2470, 740],
 ]
-const RANGE_BASE = 718
+export const RANGE_BASE = 718
 const LEFT_SUMMIT = fromPhoto([751, 729])
 const MAIN_SUMMIT = fromPhoto([1880, 903])
 
@@ -891,7 +903,7 @@ function buildRange(rand, coverAt) {
  * dip slope rising to each summit, then a cliff — and peaks showing between
  * the near summits on the right. Paler and finer, as distance makes it.
  */
-const FAR_RIDGE = [
+export const FAR_RIDGE = [
   [-60, 622], [-10, 604], [40, 584], [92, 566], [140, 548], [170, 538], [186, 548], [204, 576], [228, 598], [262, 610],
   [320, 598], [380, 576], [432, 554], [474, 530], [500, 520], [516, 536], [536, 568], [560, 594], [596, 608],
   [660, 598], [716, 578], [768, 556], [800, 548], [816, 562], [840, 590], [872, 608],
@@ -900,7 +912,7 @@ const FAR_RIDGE = [
   [1990, 580], [2050, 572], [2080, 566], [2110, 578], [2150, 590], [2250, 606], [2340, 626], [2470, 652],
 ]
 const FAR_SUMMITS = [170, 500, 800, 1052, 1790, 2080]
-const FAR_BASE = 726
+export const FAR_BASE = 726
 
 function buildFar(rand, hiddenAt) {
   const outline = tremor(rugged(FAR_RIDGE, rand, { depth: 2, factor: 0.06 }), rand, { step: 9, amount: 0.45 })
@@ -958,14 +970,14 @@ function buildFar(rand, hiddenAt) {
 /* ── foothills and forest ────────────────────────────────────────────────── */
 
 /** The forested hills along the left of the valley. */
-const FOOTHILLS = [
+export const FOOTHILLS = [
   [-60, 670], [40, 652], [130, 638], [230, 644], [330, 662], [430, 674], [520, 666], [610, 678], [700, 696], [790, 710],
   [880, 722], [980, 736], [1080, 748], [1180, 760], [1300, 772], [1420, 784],
 ]
 const foothillsAt = heightTable(FOOTHILLS)
 /** The valley-floor forest: where its spruce tips stand, and the far shore at its foot. */
-const forestTopAt = (x) => 812 + 8 * Math.sin(x / 150) + 5 * Math.sin(x / 53 + 1)
-const FAR_SHORE = 896
+export const forestTopAt = (x) => 812 + 8 * Math.sin(x / 150) + 5 * Math.sin(x / 53 + 1)
+export const FAR_SHORE = 896
 
 /**
  * A skyline of spruce tips along `baseAt`, as a pencil draws a far forest:
@@ -1126,20 +1138,152 @@ function buildForest(rand) {
 /* ── the footbridge ──────────────────────────────────────────────────────── */
 
 /**
+ * The trestle the footbridge's near end stands on: two squared timber posts
+ * from the beam down to the bank, the outer one raked, braced with crossed
+ * planks and set on stone footings. The wood is filled like the deck, grained,
+ * and shaded on its far side and under the beam. It is seeded on its own, so
+ * adding it leaves the rest of the drawing as it was.
+ */
+/**
+ * The trestle's two posts, from the bridge's near end (x0): across, where
+ * each meets the beam (`top`) and the bank (`foot`); how far below the far
+ * shore it stands (`ground`); and how wide it is drawn at the top and foot.
+ */
+export const TRESTLE = [
+  { top: 4, foot: -2, ground: 6, width: [9.2, 10.6] },
+  { top: 32, foot: 33.5, ground: 4, width: [8.4, 9.8] },
+]
+
+function buildTrestle(topA, topB, x0) {
+  const rand = random(1368)
+  const posts = TRESTLE.map((post, index) => ({
+    top: [x0 + post.top, index ? topB : topA],
+    foot: [x0 + post.foot, FAR_SHORE + post.ground],
+    width: post.width,
+  })).map(({ top, foot, width }) => ({
+    top,
+    foot,
+    left: [[top[0] - width[0] / 2, top[1]], [foot[0] - width[1] / 2, foot[1]]],
+    right: [[top[0] + width[0] / 2, top[1]], [foot[0] + width[1] / 2, foot[1]]],
+  }))
+  const along = ([[ax, ay], [bx, by]], t) => [lerp(ax, bx, t), lerp(ay, by, t)]
+  // A point on a post: `s` across it (0 its near side … 1 its far side), `t` down it (0 the beam … 1 the bank).
+  const on = (post, s, t) => {
+    const [lx, ly] = along(post.left, t)
+    const [rx, ry] = along(post.right, t)
+    return [lerp(lx, rx, s), lerp(ly, ry, s)]
+  }
+  const shape = (points) => `${line(points)}Z`
+  const [near, far] = posts
+
+  // Crossed planks between the posts, bolted to their faces; the one behind is broken where the other crosses it.
+  const plank = (from, to) => [[from[0], from[1] - 1.6], [to[0], to[1] - 1.6], [to[0], to[1] + 1.6], [from[0], from[1] + 1.6]]
+  const front = plank(along(near.right, 0.16), along(far.left, 0.84))
+  const behind = plank(along(near.right, 0.84), along(far.left, 0.16))
+  const part = (points, t0, t1) => [along([points[0], points[1]], t0), along([points[0], points[1]], t1)]
+  const braces =
+    shape(front) +
+    line(part(behind, 0, 0.42)) +
+    line(part(behind, 0.58, 1)) +
+    line(part([behind[3], behind[2]], 0, 0.42)) +
+    line(part([behind[3], behind[2]], 0.58, 1))
+
+  // Grain: a few long, broken strokes down each post.
+  const grain = []
+  for (const post of posts) {
+    for (const s of [0.3, 0.62]) {
+      for (let t = between(rand, 0.06, 0.14); t < 0.94; ) {
+        const length = between(rand, 0.18, 0.4)
+        const end = Math.min(0.95, t + length)
+        grain.push(line(tremor([on(post, s + between(rand, -0.06, 0.06), t), on(post, s + between(rand, -0.06, 0.06), end)], rand, { step: 9, amount: 0.25 })))
+        t = end + between(rand, 0.05, 0.12)
+      }
+    }
+  }
+
+  // Shade: the far side of each post hatched down its length, and the beam's shadow across its top.
+  const shade = []
+  for (const post of posts) {
+    const height = post.foot[1] - post.top[1]
+    for (let t = 0.02; t < 0.97; t += between(rand, 1.8, 2.6) / height) {
+      shade.push([on(post, 0.56, t), on(post, 0.97, t + 3 / height)])
+    }
+    for (let t = 0.01; t < 9 / height; t += between(rand, 1.3, 1.8) / height) {
+      shade.push([on(post, 0.04, t), on(post, 0.6, t + 2.4 / height)])
+    }
+  }
+
+  // The footings: squared stones under each post, half sunk in the bank.
+  const footings = posts
+    .map(({ foot: [x, y] }) => shape([[x - 7.4, y - 2.6], [x + 7.2, y - 3], [x + 7.8, y + 2.4], [x - 7.9, y + 2.8]]))
+    .join('')
+  const footingMarks = posts.map(({ foot: [x, y] }) => line([[x - 5, y + 0.4], [x - 1.5, y + 0.6]]) + line([[x + 2, y - 0.6], [x + 5.5, y - 0.2]])).join('')
+
+  return {
+    wood: posts.map((post) => shape([post.left[0], post.right[0], post.right[1], post.left[1]])).join('') + shape(front) + shape(behind),
+    footings,
+    strokes: [
+      stroke(posts.map((post) => shape([post.left[0], post.left[1], post.right[1], post.right[0]])).join(''), {
+        width: 0.95,
+        opacity: 0.82,
+        at: TIMING.bridge + 0.15,
+        dur: 1,
+        color: WOOD,
+      }),
+      stroke(footings, { width: 0.7, opacity: 0.6, at: TIMING.bridge + 0.5, dur: 0.6 }),
+      stroke(footingMarks, { width: 0.5, opacity: 0.45, at: TIMING.bridge + 0.9, dur: 0.4 }),
+      stroke(braces, { width: 0.75, opacity: 0.78, at: TIMING.bridge + 0.6, dur: 0.7, color: WOOD }),
+      stroke(grain.join(''), { width: 0.4, opacity: 0.5, at: TIMING.bridge + 1, dur: 0.8, color: WOOD }),
+      stroke(compact(shade), { width: 0.55, opacity: 0.62, at: TIMING.bridge + 1.2, dur: 0.8, color: WOOD }),
+    ],
+    // Upside down in the river: each post as broken uprights down its two sides and its middle.
+    reflection: (mirror) => {
+      const marks = []
+      for (const post of posts) {
+        const reach = mirror(post.top[1]) - post.foot[1]
+        for (const s of [0.08, 0.5, 0.92]) {
+          for (let d = between(rand, 2, 5); d < reach * 0.85; ) {
+            const length = between(rand, 5, 13)
+            const [x] = on(post, s, 1)
+            marks.push([[x + between(rand, -0.6, 0.6), post.foot[1] + d], [x + between(rand, -0.9, 0.9), post.foot[1] + d + length]])
+            d += length + between(rand, 3, 7) * (1 + d / reach)
+          }
+        }
+      }
+      return marks
+    },
+  }
+}
+
+/**
  * The wooden footbridge from the photo, nearer at its left end: a heavy
  * handrail on a gentle arch, a post at every bay with a V of braces rising
  * from the deck to the rail, and the deep fascia beam in shadow below. The
  * mesh between the posts is left open, as it looks from afar.
  */
+const bridgeSize = (u) => lerp(1, 0.64, u)
+const bridgeRail = (u) => lerp(710, 728, u) - Math.sin(Math.PI * u) * 8
+const bridgeDeck = (u) => bridgeRail(u) + 60 * bridgeSize(u)
+
+/**
+ * The footbridge's line across the drawing: from its near end, over the
+ * trestle (`x0`), to its far end (`x1`). Along it (`u`, 0 … 1) how large it
+ * is drawn, and how high its parts are: the top of the handrail, the rail's
+ * underside, the deck, and the foot of the fascia beam below it.
+ */
+export const BRIDGE = {
+  x0: 1368,
+  x1: 2366,
+  size: bridgeSize,
+  rail: bridgeRail,
+  railLow: (u) => bridgeRail(u) + 6 * bridgeSize(u),
+  deck: bridgeDeck,
+  beam: (u) => bridgeDeck(u) + 24 * bridgeSize(u),
+}
+
 function buildBridge(rand) {
-  const x0 = 1368
-  const x1 = 2366
+  const { x0, x1, size, rail, railLow, deck, beam } = BRIDGE
   const at = (x) => clamp((x - x0) / (x1 - x0), 0, 1)
-  const size = (u) => lerp(1, 0.64, u)
-  const rail = (u) => lerp(710, 728, u) - Math.sin(Math.PI * u) * 8
-  const railLow = (u) => rail(u) + 6 * size(u)
-  const deck = (u) => rail(u) + 60 * size(u)
-  const beam = (u) => deck(u) + 24 * size(u)
   const run = (fn) =>
     tremor(
       Array.from({ length: 33 }, (_, index) => {
@@ -1155,10 +1299,8 @@ function buildBridge(rand) {
     line(run(railLow)) +
     line(run(deck)) +
     line(run(beam)) +
-    line([[x0, rail(0)], [x0 - 1, beam(0)]]) +
-    // The near end rests on a short pier on the bank.
-    line([[x0 + 4, beam(0)], [x0 - 4, FAR_SHORE + 6]]) +
-    line([[x0 + 30, beam(at(x0 + 30))], [x0 + 32, FAR_SHORE + 4]])
+    line([[x0, rail(0)], [x0 - 1, beam(0)]])
+  const trestle = buildTrestle(beam(0), beam(at(x0 + 31)), x0)
 
   // A post at every bay, closer together as the bridge recedes; each with its V of braces.
   const bays = []
@@ -1196,6 +1338,7 @@ function buildBridge(rand) {
       x += length + between(rand, 4, 16)
     }
   }
+  reflection.push(...trestle.reflection(mirror))
   for (const { x } of bays) {
     const u = at(x)
     for (let y = mirror(deck(u)) + 2; y < mirror(railLow(u)) - 3; ) {
@@ -1212,9 +1355,11 @@ function buildBridge(rand) {
   }
   return {
     reflection,
-    wood: band(deck, beam) + band(rail, railLow),
+    wood: band(deck, beam) + band(rail, railLow) + trestle.wood,
+    footings: trestle.footings,
     strokes: [
       stroke(frame, { width: 0.9, opacity: 0.72, at: TIMING.bridge, dur: 2.2, color: WOOD }),
+      ...trestle.strokes,
       ...bays.map(({ x, width, d }) =>
         stroke(d, { width, opacity: 0.8, at: TIMING.bridge + 0.6 + at(x) * 1.9, dur: 0.5, color: WOOD }),
       ),
@@ -1226,16 +1371,21 @@ function buildBridge(rand) {
 /* ── the riverbank ───────────────────────────────────────────────────────── */
 
 /** Where the land meets the water: the near bank sweeping in from the bottom left, then the far gravel bar. */
-const SHORE = [
+export const SHORE = [
   [-60, 1046], [60, 1032], [200, 1016], [340, 1000], [480, 984], [620, 968], [760, 953], [900, 939], [1040, 926],
   [1160, 915], [1260, 907], [1340, 902], [1460, 900], [1600, 901], [1800, 903], [2000, 901], [2200, 904], [2470, 907],
 ]
 
 /**
- * Where the bride and groom stand on the bank: her feet at x, y, his to her
- * right, drawn twice the size of their own units (banffCouple.js draws them).
+ * Where the bride and groom stand on the bank, at the water's edge: her feet
+ * at x, y, his to her right, drawn twice the size of their own units
+ * (banffCouple.js draws them).
  */
-export const COUPLE_AT = { x: 1290, y: 904, scale: 2 }
+export const COUPLE_AT = { x: 975, y: 930, scale: 2 }
+
+/** Where no stones lie on the bank: a bare patch by the bridge's foot, and where the bride and groom stand. */
+const bare = (x, y) => x > 1260 && x < 1350 && y < 918
+const underCouple = (x, y) => x > COUPLE_AT.x - 30 && x < COUPLE_AT.x + 60 && y < COUPLE_AT.y + 14
 
 /**
  * A rounded river stone, lit from the upper left: a contour over its top,
@@ -1320,6 +1470,15 @@ function shrub(rand, x, y, width, height) {
   return d
 }
 
+/** Bare bushes on the bank: by the bridge's foot, and under its far end (`[x, y, width, height]`, y where they stand). */
+export const BUSHES = [
+  [1236, 902, 70, 66],
+  [1200, 900, 40, 44],
+  [2040, 898, 84, 70],
+  [2110, 900, 60, 54],
+  [1990, 898, 40, 36],
+]
+
 function buildShore(rand) {
   const strokes = penLine(rand, tremor(SHORE, rand, { step: 14, amount: 0.9 }), {
     at: TIMING.shore,
@@ -1340,14 +1499,18 @@ function buildShore(rand) {
     const near = clamp((y - FAR_SHORE) / 150, 0, 1)
     // Mostly small stones, now and then a big one.
     const size = lerp(6, 20, near) * (rand() < 0.14 ? between(rand, 1.3, 1.7) : between(rand, 0.45, 1.05))
-    if (x > COUPLE_AT.x - 30 && x < COUPLE_AT.x + 60 && y < COUPLE_AT.y + 14) continue
+    // The bare patch is passed over here, the couple's spot only once the stones are drawn: so wherever they stand,
+    // the bank takes the same share of the seeded stream, and everything drawn after it comes out the same.
+    if (bare(x, y)) continue
     const crowded = stones.some((stone) => Math.hypot((stone.cx - x) / (stone.rx + size), (stone.cy - y) / (stone.ry + size * 0.5)) < 0.95)
     if (!crowded) stones.push({ cx: x, cy: y, rx: size, ry: size * between(rand, 0.4, 0.6) })
   }
   stones.sort((a, b) => a.cy - b.cy)
-  const drawn = stones.map((stone) => riverStone(rand, stone))
+  const drawn = stones
+    .map((stone) => ({ ...riverStone(rand, stone), x: stone.cx, y: stone.cy }))
+    .filter((stone) => !underCouple(stone.x, stone.y))
   // Stone by stone, left to right, as the pen works along the bank.
-  const byX = drawn.map((stone, index) => ({ ...stone, x: stones[index].cx })).sort((a, b) => a.x - b.x)
+  const byX = [...drawn].sort((a, b) => a.x - b.x)
   for (let index = 0; index < byX.length; index += 6) {
     const group = byX.slice(index, index + 6)
     const t = TIMING.shore + 0.4 + clamp((group[0].x + 40) / 1370, 0, 1) * 2.4
@@ -1377,20 +1540,14 @@ function buildShore(rand) {
   ].map(([x, y, size]) => tuft(rand, x, y, size))
   strokes.push(stroke(grass.join(''), { width: 0.6, opacity: 0.7, at: TIMING.shore + 1.6, dur: 0.9, color: OCHRE }))
 
-  const bushes = [
-    shrub(rand, 1236, 902, 70, 66),
-    shrub(rand, 1200, 900, 40, 44),
-    shrub(rand, 2040, 898, 84, 70),
-    shrub(rand, 2110, 900, 60, 54),
-    shrub(rand, 1990, 898, 40, 36),
-  ]
+  const bushes = BUSHES.map(([x, y, width, height]) => shrub(rand, x, y, width, height))
   strokes.push(stroke(bushes.join(''), { width: 0.5, opacity: 0.45, at: TIMING.shore + 1.4, dur: 1.3 }))
   return { strokes, stoneFill: drawn.map((stone) => stone.fill).join('') }
 }
 
 /* ── the water ───────────────────────────────────────────────────────────── */
 
-const WATER_STONES = [
+export const WATER_STONES = [
   { cx: 2050, cy: 1004, rx: 96, ry: 30 },
   { cx: 2192, cy: 1016, rx: 28, ry: 10 },
   { cx: 1732, cy: 1084, rx: 76, ry: 24 },
@@ -1522,7 +1679,7 @@ function buildCouple(rand) {
 
 /* ── trees: each in its own layer, so it can sway without redrawing the scene ── */
 
-const SPRUCES = [
+export const SPRUCES = [
   { x: -22, base: 1052, height: 560, width: 150, at: TIMING.trees + 0.3 },
   { x: 54, base: 1040, height: 390, width: 108, at: TIMING.trees + 0.5 },
   { x: 2196, base: 902, height: 300, width: 74, at: TIMING.trees + 0.6 },
@@ -1531,7 +1688,7 @@ const SPRUCES = [
   { x: 2408, base: 914, height: 700, width: 160, at: TIMING.trees },
 ]
 
-const ASPENS = [
+export const ASPENS = [
   { x: 2150, base: 900, height: 330, at: TIMING.trees + 1 },
   { x: 2228, base: 904, height: 420, at: TIMING.trees + 0.9 },
   { x: 2296, base: 908, height: 520, at: TIMING.trees + 0.8 },
@@ -1667,7 +1824,7 @@ function towers(x0, x1, base, list) {
  * over the valley to the west and a small one high in the east. Each has the
  * line its top follows and the level of its flat base.
  */
-const CLOUD_PLACES = [
+export const CLOUD_PLACES = [
   {
     id: 'bank',
     top: CLOUD_TOP.y.slice(0, 92).map((y, index) => fromPhoto([CLOUD_TOP.x + index * CLOUD_TOP.step, y])),
@@ -1838,11 +1995,13 @@ const BIRD = 'M-1 0.15C-0.7 -0.35 -0.32 -0.42 -0.05 0.02C-0.02 0.1 0.02 0.1 0.05
  * few far off, higher and smaller. `x`, `y` is where each flock is seen
  * when the drawing is still; `members` are offsets from its leader.
  */
-const FLOCKS = [
+export const FLOCKS = [
   { x: 1560, y: 250, size: 22, speed: 44, members: [[0, 0], [-34, 14], [-64, 30], [-28, 36], [-96, 22]] },
   { x: 2010, y: 168, size: 15, speed: 32, members: [[0, 0], [-26, 10]] },
   { x: 880, y: 150, size: 13, speed: 28, members: [[0, 0], [-30, -8]] },
 ]
+/** How large the birds are drawn, against their flock's `size`: small, so they never vie with the eagle. */
+const BIRD_SIZE = 0.5
 
 /**
  * Each flock's flight: from just past the left edge of the drawing to just
@@ -1861,13 +2020,14 @@ function buildBirds(rand) {
       period: Math.round(period * 10) / 10,
       delay: Math.round((TIMING.birds * PACE - between(rand, 0.2, 0.7) * period) * 10) / 10,
       birds: members.map(([dx, dy]) => {
-        const span = size * between(rand, 0.82, 1.1)
+        // Drawn at half their flock's size: small and far off, beside the eagle.
+        const span = size * between(rand, 0.82, 1.1) * BIRD_SIZE
         const height = span / 1.5
         return {
           box: { x: x + dx - span / 2, y: y + dy - height * 0.625, w: span, h: height },
-          // Line weight in the bird's own units (2.4 across the box): about 1.3 in the drawing's.
-          width: Math.round(((1.3 * 2.4) / span) * 1000) / 1000,
-          opacity: Math.round(clamp(0.3 + span / 40, 0.4, 0.8) * 100) / 100,
+          // Line weight in the bird's own units (2.4 across the box): about 0.8 in the drawing's.
+          width: Math.round(((0.8 * 2.4) / span) * 1000) / 1000,
+          opacity: Math.round(clamp(0.3 + span / BIRD_SIZE / 40, 0.4, 0.8) * 100) / 100,
           flap: Math.round(between(rand, 2.8, 3.9) * 100) / 100,
           phase: Math.round(between(rand, 0, 4) * 100) / 100,
           bob: Math.round(between(rand, 5.5, 8.5) * 10) / 10,
@@ -1893,16 +2053,17 @@ const DUCK_WING = 'M-7.6 -9.6Q4 -11.4 19.6 -8.4Q11 -4.2 -2.6 -4.8Q-7.6 -6 -7.6 -
 const DUCK_SPECULUM = { d: 'M7.6 -6.4Q10.4 -6.9 13 -7.4', stroke: '#45607e', line: 0.85, width: 1 }
 const DUCK_WAKE = {
   d: 'M-22 0.6Q-6 1.3 12 0.7M15 -0.5q5 -0.7 10 -1.5M27.6 -2.5q4 -0.5 7.6 -1.1M38.4 -3.7q2.6 -0.3 4.8 -0.6M15.6 1.2q5 1.1 10 2.3M28.2 3.9q4 0.9 7.6 1.8M38.8 6.2q2.6 0.6 4.8 1.1M23.4 0.6h4M33.4 1.2h3M-27 1Q-24 -0.4 -20.6 0.2',
+  stroke: INK,
   line: 0.4,
   width: 0.55,
 }
-const DUCK_REFLECTION = { d: 'M-16 2.8h25M-14 4.7h20M-11 6.6h14M-8 8.5h8', line: 0.16, width: 1.3 }
+const DUCK_REFLECTION = { d: 'M-16 2.8h25M-14 4.7h20M-11 6.6h14M-8 8.5h8', stroke: INK, line: 0.16, width: 1.3 }
 /** The head's reflection, further down than the body's. */
 const duckHeadReflection = (color, line) => ({ d: 'M-20 6.4h6.8M-19 8.3h4.8M-18 10.2h3', stroke: color, line, width: 1.2 })
 const DRAKE = {
   water: [DUCK_WAKE, DUCK_REFLECTION, duckHeadReflection('#2c3a30', 0.32)],
   body: [
-    { d: DUCK_BODY, fill: PAPER },
+    { d: DUCK_BODY, fill: PALE },
     { d: DUCK_BODY, fill: '#9aa0a5', opacity: 0.26 },
     {
       d: 'M-20.2 -18.4Q-19.4 -21.8 -15.6 -22.2Q-11.6 -22.2 -11.2 -18.4Q-11 -15.6 -10.3 -13.6Q-13.8 -13.6 -17.3 -12.6Q-17.6 -14.6 -20.2 -15.4Z',
@@ -1912,7 +2073,7 @@ const DRAKE = {
     { d: 'M-17.4 -11.4Q-18.6 -8.6 -17.6 -5.2Q-15.6 -0.8 -9.6 -0.4Q-11.8 -5 -10.4 -11Q-13.8 -12 -17.4 -11.4Z', fill: '#7a4a32', opacity: 0.72 },
     { d: DUCK_WING, fill: '#6b6760', opacity: 0.3, line: 0.4, width: 0.4 },
     DUCK_SPECULUM,
-    { d: 'M16.2 -9.8Q19.4 -9.6 22.4 -8.6Q19.8 -6 15.6 -3.6Q15 -7 16.2 -9.8Z', fill: INK, opacity: 0.85 },
+    { d: 'M16.2 -9.8Q19.4 -9.6 22.4 -8.6Q19.8 -6 15.6 -3.6Q15 -7 16.2 -9.8Z', fill: DARK, opacity: 0.85 },
     { d: 'M17.4 -9.8Q17.2 -12.6 19.6 -12.4', line: 0.75, width: 0.55 },
     { d: DUCK_BODY, line: 0.75, width: 0.7 },
     { d: DUCK_BILL, fill: '#c2a24f', opacity: 0.9, line: 0.6, width: 0.45 },
@@ -1921,7 +2082,7 @@ const DRAKE = {
 const HEN = {
   water: [DUCK_WAKE, DUCK_REFLECTION, duckHeadReflection('#5a4433', 0.22)],
   body: [
-    { d: DUCK_BODY, fill: PAPER },
+    { d: DUCK_BODY, fill: PALE },
     { d: DUCK_BODY, fill: '#8f6c4b', opacity: 0.46 },
     { d: 'M-20 -18.6Q-19 -21.8 -15.6 -22.2Q-11.8 -22.2 -11.3 -18.8Q-15.4 -19.4 -20 -18.6Z', fill: '#5a4433', opacity: 0.5 },
     {
@@ -1932,7 +2093,7 @@ const HEN = {
     { d: DUCK_WING, fill: '#5f4a37', opacity: 0.3, line: 0.4, width: 0.4 },
     DUCK_SPECULUM,
     { d: 'M-19.6 -17.8Q-15.6 -17.5 -11.6 -17.2', line: 0.55, width: 0.5 },
-    { d: 'M-16.4 -18.8a0.7 0.7 0 1 0 0.01 0Z', fill: INK },
+    { d: 'M-16.4 -18.8a0.7 0.7 0 1 0 0.01 0Z', fill: DARK },
     { d: DUCK_BODY, line: 0.75, width: 0.7 },
     { d: DUCK_BILL, fill: '#b07a45', opacity: 0.85, line: 0.6, width: 0.45 },
   ],
@@ -1943,7 +2104,7 @@ const HEN = {
  * come back: `swim` units each way at `speed`. The drake leads one way and
  * the hen the other.
  */
-const DUCKS = {
+export const DUCKS = {
   swim: 480,
   speed: 12,
   pair: [
@@ -1972,7 +2133,7 @@ function buildDucks(rand) {
 
 /* ── atmosphere ──────────────────────────────────────────────────────────── */
 
-const MIST = [
+export const MIST = [
   // Low cloud lying along the valley, between the foot of the range and the forest.
   { x: 380, y: 752, w: 980, h: 78, opacity: 0.5, drift: 60, period: 38 },
   { x: 1180, y: 764, w: 760, h: 70, opacity: 0.55, drift: 44, period: 30 },

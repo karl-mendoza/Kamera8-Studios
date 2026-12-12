@@ -84,7 +84,7 @@ export function HeroTimeline({ clock }) {
         </div>
       </div>
 
-      <span className="hidden shrink-0 text-white/40 md:block">{formatTimecode(sample.duration)}</span>
+      <span className="hidden shrink-0 text-white/60 md:block">{formatTimecode(sample.duration)}</span>
     </div>
   )
 }

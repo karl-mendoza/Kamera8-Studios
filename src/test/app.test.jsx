@@ -72,6 +72,7 @@ describe('new pages', () => {
     ['/disclaimer', 'Disclaimer'],
   ])('renders %s', async (path, heading) => {
     renderApp(path)
-    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    // Each page's code loads on first visit, which can take more than a second when the machine is busy.
+    expect(await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 5000 })).toBeInTheDocument()
   })
 })

@@ -29,7 +29,7 @@ function NavButton({ direction, disabled, onClick, className }) {
       disabled={disabled}
       aria-label={direction < 0 ? 'Previous' : 'Next'}
       className={cn(
-        'flex items-center justify-center rounded-full border border-white/20 text-white/85 transition-[background-color,border-color,color,opacity] duration-300 hover:border-white hover:bg-white hover:text-ink disabled:pointer-events-none disabled:opacity-25',
+        'flex items-center justify-center rounded-full border border-white/40 text-white/85 transition-[background-color,border-color,color,opacity] duration-300 hover:border-white hover:bg-white hover:text-ink disabled:pointer-events-none disabled:opacity-25',
         className,
       )}
     >
@@ -140,13 +140,13 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
         <Dialog.Content
           {...describedBy}
           onKeyDown={onKeyDown}
-          className="fixed inset-0 z-[81] flex flex-col text-white outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+          className="fixed inset-0 on-ink z-[81] flex flex-col text-white outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         >
           <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-3 sm:px-6">
             <div className="flex items-center gap-3">
               <NavButton direction={-1} disabled={position <= 0} onClick={() => go(-1)} className="size-10 sm:hidden" />
               <p className="label-caps text-white/65 tabular-nums" aria-hidden="true">
-                {pad(position + 1)} <span className="text-white/35">/ {pad(items.length)}</span>
+                {pad(position + 1)} <span className="text-white/55">/ {pad(items.length)}</span>
               </p>
               <NavButton
                 direction={1}
@@ -246,7 +246,7 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
             <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-12">
               <div className="min-w-0">
                 <Dialog.Title className="font-display text-2xl leading-tight md:text-[2rem]">{item.title}</Dialog.Title>
-                {meta ? <p className="label-caps mt-1.5 text-white/50">{meta}</p> : null}
+                {meta ? <p className="label-caps mt-1.5 text-white/55">{meta}</p> : null}
               </div>
               <div className="flex min-w-0 flex-col gap-2 md:items-end md:text-right">
                 {item.caption ? (

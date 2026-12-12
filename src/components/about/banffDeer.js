@@ -34,26 +34,26 @@ import {
   translate,
   unit,
 } from './banffRig'
-import { curve, INK, PACE, PAPER, TIMING } from './banffScene'
+import { COUPLE_AT, curve, DARK, PACE, PALE, TIMING } from './banffScene'
 
 /* ── how a deer is drawn ───────────────────────────────────────────────── */
 
 const COAT = '#c4b19c'
-const NEAR_LEG = '#86664a'
+export const NEAR_LEG = '#86664a'
 const FAR_LEG = '#5a4634'
 
 /** The body, from the withers along the back, round the rump, under the belly and up the chest. */
-const BODY = [
+export const BODY = [
   [-14.6, -53.4], [-8, -51.8], [4, -50.6], [16, -51.4], [27.6, -52.4], [33.2, -49.8], [35.2, -45.4],
   [34.2, -40.2], [30.8, -34.8], [26.4, -30.2], [19, -30.6], [14, -30.8], [6, -28.6], [-6, -27.4],
   [-17.6, -27.8], [-24.2, -29.8], [-27.8, -35], [-29, -41], [-26.2, -47], [-20.4, -51.6],
 ]
 /** Where the neck meets the body: the withers, the brisket, and two points inside the shoulder it closes through. */
-const WITHERS = [-14.6, -53.4]
-const BRISKET = [-28.4, -42.6]
+export const WITHERS = [-14.6, -53.4]
+export const BRISKET = [-28.4, -42.6]
 const NECK_ROOT = [[-20, -42], [-16.4, -48.6]]
 /** The body tips about the hips, forward to graze and with each stride. */
-const PITCH_PIVOT = [21, -38]
+export const PITCH_PIVOT = [21, -38]
 
 /** Shade under the belly: short strokes up from its line (fixed, so every deer is drawn alike). */
 function bellyShade() {
@@ -77,12 +77,12 @@ function bellyShade() {
   return `${d}M30.2 -40.6l2.4 4.2M28 -38.2l2.4 3.8M-24.6 -40l1.6 3.4M-22.8 -38.6l1.4 3`
 }
 
-const TAIL = {
+export const TAIL = {
   pivot: [33.6, -49.4],
   shapes: [
     { d: 'M33 -50.4Q37.4 -49.2 38 -44.6Q38.2 -41.4 36.6 -40.2Q34.6 -42.6 33.6 -46.6Z', fill: COAT, line: 0.72, width: 0.7 },
     // The white of its underside.
-    { d: 'M36.9 -41.2Q35.3 -42.8 34.3 -46.2', stroke: PAPER, line: 0.9, width: 0.8 },
+    { d: 'M36.9 -41.2Q35.3 -42.8 34.3 -46.2', stroke: PALE, line: 0.9, width: 0.8 },
   ],
 }
 
@@ -107,7 +107,7 @@ const LEG_FORM = {
     bend: -1,
   },
 }
-const LEGS = [
+export const LEGS = [
   { kind: 'fore', near: false, footfall: 0.75, splay: -1.6, hip: [-16.6, -33.4], knee: [-17.8, -15.8], hoof: [-18, -0.6] },
   { kind: 'hind', near: false, footfall: 0.5, splay: 0, hip: [18.8, -36.4], knee: [24, -16.2], hoof: [21, -0.6] },
   { kind: 'fore', near: true, footfall: 0.25, splay: 2.4, hip: [-21, -33], knee: [-22.2, -15.4], hoof: [-22.4, 0] },
@@ -115,7 +115,7 @@ const LEGS = [
 ].map((leg) => ({ ...leg, ...LEG_FORM[leg.kind], rest: limbAtRest(leg.hip, leg.knee, leg.hoof) }))
 
 /** The head, about the joint where it meets the neck (0, 0), muzzle to the left. */
-const HEAD = [
+export const HEAD = [
   [1, -3.8], [-3.6, -5], [-7.4, -4.4], [-12.2, -2.6], [-15.8, -0.9], [-17.3, 0.9], [-16.9, 2.6],
   [-14.6, 3.2], [-12.2, 4.1], [-6.6, 5], [-2, 5.4], [1.8, 3.4], [2.6, -0.2],
 ]
@@ -145,8 +145,8 @@ export const DEER = {
   head: [
     { d: curve(HEAD, true), fill: COAT, line: 0.75, width: 0.75 },
     // The white of the chin, the eye and the nose.
-    { d: 'M-14.4 3.2Q-12.4 4.3 -10.2 4.2', stroke: PAPER, line: 0.85, width: 0.9 },
-    { d: `${circle([-7, -1.9], 0.95)}${circle([-16.7, 1.1], 1.1)}`, fill: INK, opacity: 0.9 },
+    { d: 'M-14.4 3.2Q-12.4 4.3 -10.2 4.2', stroke: PALE, line: 0.85, width: 0.9 },
+    { d: `${circle([-7, -1.9], 0.95)}${circle([-16.7, 1.1], 1.1)}`, fill: DARK, opacity: 0.9 },
   ],
   nearEar: [
     { d: EAR_NEAR.d, fill: COAT, line: 0.7, width: 0.6 },
@@ -157,9 +157,9 @@ export const DEER = {
 /* ── how a deer moves ──────────────────────────────────────────────────── */
 
 /** Fraction of a stride each hoof is on the ground. */
-const DUTY = 0.62
+export const DUTY = 0.62
 /** How far a planted hoof passes back under the body in one stride at an easy walk. */
-const TRAVEL = 17.5
+export const TRAVEL = 17.5
 /** An easy walk, in units of the drawing a second; strides are timed so the hooves never slide. */
 const SPEED = 22
 
@@ -172,7 +172,7 @@ const HEAD_POSE = {
 }
 
 /** The middle of the body (x in the drawing), which a deer turns about. */
-const MIDDLE = 3
+export const MIDDLE = 3
 /** How broad a deer still looks end-on as it turns round: its girth, as a share of its length. */
 const GIRTH = 0.32
 /** How far its head comes round ahead of its body as a deer turns (radians, halfway round). */
@@ -359,14 +359,18 @@ export function poseDeer(p) {
 /* ── how a deer behaves ────────────────────────────────────────────────── */
 
 /**
- * Where the doe and her yearling graze: the open stretch of bank between the
- * page's buttons and the bride and groom. Each comes in from the left edge of
- * the view, stops at its place (`doe`, `yearling`: where its legs stand, x in
- * the drawing; the doe in front), and goes no further: no part of either deer
- * ever reaches past `boundary`. Where the left of the drawing is cropped, as
- * on phones, both places move right just enough to stay in view.
+ * Where the doe and her yearling graze: on the bank at the left, below the
+ * page's buttons (`doe`, `yearling`: where its legs stand, x in the drawing;
+ * the doe in front). That is where they first appear; on every visit after,
+ * each comes in from the left edge of the view and stops at its place, and
+ * goes no further: no part of either deer ever reaches past the doe's nose
+ * as she stands there.
  */
-export const GRAZING = { doe: 1000, yearling: 880, boundary: 1060 }
+export const GRAZING = { doe: 330, yearling: 120 }
+/** Moved to stay in view, the furthest right the doe stands: her nose well clear of the bride's train. */
+const FURTHEST = COUPLE_AT.x - 160
+/** How far apart they stand, at the least, when moved. */
+const SPACING = 125
 
 /** The doe and her yearling as drawn when nothing moves: grazing at their places, she with her head down, it looking our way. */
 const HERD = [
@@ -384,6 +388,9 @@ const restful = (overrides) => ({
   ...overrides,
 })
 
+/** The doe and her yearling as drawn when nothing moves, as poses (for the 3D scene): each at its place (`x`), with its `scale`. */
+export const STILL_HERD = HERD.map(({ scale, home, still }) => ({ ...restful(still), scale, x: home }))
+
 /**
  * Each deer's place on the page: its box (it faces right, so the box is
  * mirrored), its still pose, and `pivot`: where its body's middle sits across
@@ -397,8 +404,26 @@ export const HERD_LAYOUT = HERD.map(({ scale: k, home, still }) => ({
   still: poseDeer(restful(still)),
 }))
 
-/** How far the places move right where the drawing's left is cropped: the yearling's rump stays inside the view's edge. */
-const placesIn = (view) => Math.min(160, Math.max(0, view.left + 50 - GRAZING.yearling))
+/**
+ * Where each stops in this view: at its place, or, where the drawing's left
+ * is cropped (as on phones), moved right just enough that the yearling's rump
+ * is inside the view's edge, the doe a little ahead of it.
+ */
+function placesIn(view) {
+  const yearling = Math.max(GRAZING.yearling, view.left + 50)
+  const doe = Math.min(FURTHEST, Math.max(GRAZING.doe, yearling + SPACING))
+  return { doe, yearling: Math.min(yearling, doe - SPACING) }
+}
+
+/**
+ * With nothing moving, how far along the bank each deer (in HERD_LAYOUT's
+ * order) stands from its home in this view: where it would stop to graze, so
+ * that where the drawing's left is cropped it is still in sight.
+ */
+export function stillShifts(view) {
+  const places = placesIn(view)
+  return [places.doe - GRAZING.doe, places.yearling - GRAZING.yearling]
+}
 
 /** How a deer, looking about, holds its head: turned (`yaw`), tipped (`angle`) and raised (`x`, `y`). */
 const LOOK = {
@@ -436,13 +461,16 @@ function stay(rand) {
   return list
 }
 
-function createDeer({ scale: k, home }, rand) {
+function createDeer({ scale: k, home, still }, rand) {
   return {
     scale: k,
     home,
+    still,
     rand,
     mode: 'away',
     x: -1e4,
+    // How far it has faded in (it fades in only where it first appears, standing at its place).
+    shown: 1,
     wait: 0,
     routine: [],
     activity: null,
@@ -490,6 +518,7 @@ function nextActivity(d) {
  */
 function live(d, dt, time, view, place, lead) {
   if (d.mode === 'away') return false
+  d.shown = Math.min(1, d.shown + dt / 1.6)
   const { rand } = d
   const k = d.scale
   let want = 0
@@ -629,7 +658,24 @@ function enter(d, view) {
   Object.assign(d, restful({ walk: 1, phase: d.phase, headX: HEAD_POSE.walk.x, headY: HEAD_POSE.walk.y, headAngle: HEAD_POSE.walk.angle }))
   d.speed = {}
   d.mode = 'enter'
+  d.shown = 1
   d.x = view.left - 58 * d.scale
+}
+
+/**
+ * Start a deer already standing at its place, as it is drawn when nothing
+ * moves, fading in as the drawing finishes: the doe grazing, the yearling
+ * looking our way before it looks round. Then on with its time there.
+ */
+function settle(d, place, rand, first = []) {
+  Object.assign(d, restful({ ...d.still, phase: d.phase }))
+  d.speed = {}
+  d.mode = 'stay'
+  d.shown = 0
+  d.x = place
+  d.routine = [...first, ...stay(rand)]
+  d.activity = null
+  nextActivity(d)
 }
 
 /** Start a deer turning to go home. */
@@ -648,29 +694,36 @@ function turn(d) {
  * page squashes its drawing about the body's middle: 1 facing right, −1
  * left; between, it is turning) and `frame`.
  *
- * Over and over: the doe walks in from the left edge, her yearling a few
- * steps behind; each slows to a stop at its place, grazes, lifts its head to
- * look round, grazes again. When the doe has had her last look round, back
- * the way they came, the yearling turns for home and the doe after it, and
- * they walk back out of sight on the left; a little later they come again.
- * How long each thing takes varies every time. The doe first comes along at
- * TIMING.deer in the drawing's schedule.
+ * They start at their places, fading in at TIMING.deer in the drawing's
+ * schedule: they graze, lift their heads to look round, graze again. When
+ * the doe has had her last look round, back the way they came, the yearling
+ * turns for home and the doe after it, and they walk back out of sight on
+ * the left. A little later they come again: the doe walks in from the left
+ * edge, her yearling a few steps behind, each slows to a stop at its place,
+ * and so on, over and over. How long each thing takes varies every time.
+ * Each member also has `opacity`, for that first fading in.
  */
 export function createHerd(rand = Math.random) {
   const [doe, yearling] = HERD.map((member) => createDeer(member, rand))
   doe.wait = TIMING.deer * PACE
+  let first = true
   let follow = 140
   let time = 0
-  const members = [doe, yearling].map((d) => ({ deer: d, visible: false, shift: 0, facing: 1, frame: null }))
+  const members = [doe, yearling].map((d) => ({ deer: d, visible: false, shift: 0, facing: 1, opacity: 1, frame: null }))
   return {
     members,
     update(dt, view) {
       time += dt
-      const shift = placesIn(view)
-      // A new visit: the doe comes in once the last has gone and she has waited; the yearling once she is well in.
+      const places = placesIn(view)
+      // A visit: the first time, they are there as the drawing finishes; after, the doe comes in once the last
+      // visit is over and she has waited, the yearling once she is well in.
       if (doe.mode === 'away' && yearling.mode === 'away') {
         doe.wait -= dt
-        if (doe.wait <= 0) {
+        if (doe.wait <= 0 && first) {
+          first = false
+          settle(doe, places.doe, rand)
+          settle(yearling, places.yearling, rand, [{ kind: 'look', glances: [{ look: LOOK.toward, time: between(rand, 2, 3.5) }, ...sweep(rand)] }])
+        } else if (doe.wait <= 0) {
           enter(doe, view)
           follow = between(rand, 110, 170)
         }
@@ -694,14 +747,15 @@ export function createHerd(rand = Math.random) {
         } else if (yearling.mode !== 'enter' && (yearling.mode !== 'turn' || yearling.turnTime > 1.4)) turn(doe)
       }
       const shown = [
-        live(doe, dt, time, view, Math.min(GRAZING.doe, GRAZING.boundary - 56) + shift, yearling.mode === 'leave' || yearling.mode === 'turn' ? yearling : null),
-        live(yearling, dt, time, view, GRAZING.yearling + shift, yearling.mode === 'enter' ? doe : null),
+        live(doe, dt, time, view, places.doe, yearling.mode === 'leave' || yearling.mode === 'turn' ? yearling : null),
+        live(yearling, dt, time, view, places.yearling, yearling.mode === 'enter' ? doe : null),
       ]
       if (doe.mode === 'away' && yearling.mode === 'away' && doe.wait <= 0) doe.wait = between(rand, 5, 11)
       members.forEach((member, index) => {
         member.visible = shown[index]
         if (!member.visible) return
         member.shift = member.deer.x - member.deer.home
+        member.opacity = smooth(member.deer.shown)
         member.frame = poseDeer(member.deer)
         member.facing = member.frame.face
       })

@@ -58,8 +58,8 @@ export function SocialLinks({ variant = 'icons', profiles = {}, className, tone 
             className={cn(
               'flex size-10 items-center justify-center rounded-full border transition-colors duration-300',
               tone === 'light'
-                ? 'border-white/30 text-white hover:border-white hover:bg-white hover:text-ink'
-                : 'border-foreground/20 hover:border-foreground hover:bg-foreground hover:text-background',
+                ? 'border-white/40 text-white hover:border-white hover:bg-white hover:text-ink'
+                : 'border-input hover:border-foreground hover:bg-foreground hover:text-background',
             )}
           >
             <Icon className="size-[1.05rem]" />

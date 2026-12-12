@@ -81,7 +81,7 @@ export function Hero() {
     <section
       aria-label="Introduction"
       data-paused={paused || undefined}
-      className="group/hero relative h-svh min-h-[600px] w-full overflow-hidden bg-ink text-white"
+      className="group/hero on-ink relative h-svh min-h-[600px] w-full overflow-hidden bg-ink text-white"
     >
       <div className="absolute inset-0">
         {hero.video ? (
@@ -131,7 +131,8 @@ export function Hero() {
           >
             {hero.eyebrow}
           </motion.p>
-          <h1 className="max-w-[14ch] font-display text-[clamp(2.9rem,10.5vw,10rem)] leading-[0.9] tracking-[-0.025em]">
+          {/* The shadow keeps the letters clear where they cross snow or sky. On the whole heading, as the words' own masks would cut it off. */}
+          <h1 className="max-w-[14ch] [filter:drop-shadow(0_0_3px_rgb(0_0_0/0.65))_drop-shadow(0_2px_22px_rgb(0_0_0/0.4))] font-display text-[clamp(2.9rem,10.5vw,10rem)] leading-[0.9] tracking-[-0.025em]">
             <HeadlineWords text={hero.title} delay={0.25} />
           </h1>
         </div>
@@ -176,7 +177,7 @@ export function Hero() {
                 type="button"
                 onClick={togglePaused}
                 aria-label={paused ? 'Play background motion' : 'Pause background motion'}
-                className="flex size-9 items-center justify-center rounded-full border border-white/35 transition-colors hover:border-white hover:bg-white hover:text-ink"
+                className="flex size-9 items-center justify-center rounded-full border border-white/50 transition-colors hover:border-white hover:bg-white hover:text-ink"
               >
                 {paused ? <Play className="size-3.5 fill-current" strokeWidth={0} /> : <Pause className="size-3.5 fill-current" strokeWidth={0} />}
               </button>
@@ -185,7 +186,7 @@ export function Hero() {
             {animated ? (
               <div className="flex items-center gap-4">
                 <span className="label-caps text-white/75 tabular-nums">
-                  {pad(active + 1)} <span className="text-white/40">/ {pad(slides.length)}</span>
+                  {pad(active + 1)} <span className="text-white/60">/ {pad(slides.length)}</span>
                 </span>
                 <div className="hidden items-center gap-1.5 sm:flex">
                   {slides.map((slide, index) => (
@@ -197,7 +198,7 @@ export function Hero() {
                       aria-current={index === active || undefined}
                       className="group/dot flex h-6 items-center"
                     >
-                      <span className="relative block h-px w-10 overflow-hidden bg-white/30 transition-colors group-hover/dot:bg-white/60">
+                      <span className="relative block h-px w-10 overflow-hidden bg-white/45 transition-colors group-hover/dot:bg-white/70">
                         {index === active ? (
                           <span
                             key={active}

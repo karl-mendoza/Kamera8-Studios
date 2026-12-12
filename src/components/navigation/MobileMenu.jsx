@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { NAV_LINKS } from '@/data/navigation'
 import { site } from '@/data/site'
 import { SocialLinks } from '@/components/social/SocialLinks'
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { EASE_OUT_EXPO } from '@/utils/motion'
 import { pad } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -39,12 +40,15 @@ export function MobileMenu({ className }) {
           <Dialog.Title className="sr-only">Menu</Dialog.Title>
           <div className="shell flex h-(--nav-height) shrink-0 items-center justify-between">
             <Logo />
-            <Dialog.Close asChild>
-              <button type="button" className="-mr-2 flex h-11 items-center gap-3 px-2" aria-label="Close menu">
-                <span className="label-caps">Close</span>
-                <X className="size-5" strokeWidth={1.5} />
-              </button>
-            </Dialog.Close>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Dialog.Close asChild>
+                <button type="button" className="-mr-2 flex h-11 items-center gap-3 px-2" aria-label="Close menu">
+                  <span className="label-caps">Close</span>
+                  <X className="size-5" strokeWidth={1.5} />
+                </button>
+              </Dialog.Close>
+            </div>
           </div>
 
           <nav aria-label="Main" className="shell flex flex-1 flex-col justify-center py-12">
