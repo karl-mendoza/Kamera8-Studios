@@ -35,7 +35,8 @@ export const PALE = 'var(--sk-pale)'
  * of the peaks, then the valley and the river, colour last. Like every stroke's
  * `at` and `dur`, these are in beats of the drawing's schedule; PACE turns
  * them into seconds on the page. The mountains' beats, from `far` to
- * `contours`, are gathered in further (MOUNTAINS, below).
+ * `contours`, are gathered in further (MOUNTAINS, below); the foothills are
+ * begun as their last shading is drawn, so that the pen never stops.
  */
 export const TIMING = {
   far: 0.3,
@@ -43,7 +44,7 @@ export const TIMING = {
   contours: 2.7,
   farShade: 2,
   shade: 2.4,
-  foothills: 3,
+  foothills: 2.6,
   clouds: 3.4,
   bridge: 4.2,
   shore: 4.6,
@@ -64,15 +65,18 @@ export const TIMING = {
 export const PACE = 0.69
 
 /**
- * The mountains come together far sooner than the rest: their part of the
- * schedule, from TIMING.far on, is gathered in by MOUNTAINS. Every one of
- * their lines comes in the same order as before, the skylines' pen as much
- * quicker. Each stroke of shading, and each contour, takes MOUNTAIN_STROKES of
- * its own time to draw, so that it is still drawn on, never simply there. So
- * the ranges stand complete 0.8 seconds after the drawing starts.
+ * The mountains are drawn in about two seconds, at the same steady pace as the
+ * rest of the landscape: their part of the schedule, from TIMING.far on, is
+ * gathered in by MOUNTAINS. Their skylines come first, then their rock and
+ * snow are shaded in, every line in its order; each stroke of shading, and
+ * each contour, takes MOUNTAIN_STROKES of its own time, so that it is drawn
+ * on, never simply there. The skylines are done two seconds after the drawing
+ * starts, and their last shading a moment later, as the foothills are begun
+ * (TIMING.foothills): so the pen goes on from the peaks to the valley without
+ * a pause.
  */
-const MOUNTAINS = 0.088
-const MOUNTAIN_STROKES = 0.3
+const MOUNTAINS = 0.32
+const MOUNTAIN_STROKES = 0.9
 const mountainBeat = (beats) => TIMING.far + (beats - TIMING.far) * MOUNTAINS
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
