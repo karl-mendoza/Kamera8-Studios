@@ -95,6 +95,9 @@ function random(seed) {
   }
 }
 
+/** The same seeded stream, begun `draws` in: its state steps by the same amount at every draw, so it can start anywhere. */
+const randomFrom = (seed, draws) => random(seed + Math.imul(draws, 0x6d2b79f5))
+
 const round = (value) => Math.round(value * 10) / 10
 const lerp = (a, b, t) => a + (b - a) * t
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
@@ -673,9 +676,11 @@ const substantial = (minLength, minExtent) => (points) => {
 
 /**
  * A skyline as the pen draws it, outward from `start` in both directions:
- * heavier where dark rock falls away beneath it, lighter over snow.
+ * heavier where dark rock falls away beneath it, lighter over snow. Its pace
+ * is measured along `outline`; `place` sets each point where it is drawn (the
+ * ranges are drawn raised, at the pace of the photo's proportions).
  */
-function skyline(rand, outline, { start, at, speed, weight, width: [thin0, thick], opacity: [light, dark], color = INK }) {
+function skyline(rand, outline, { start, at, speed, weight, width: [thin0, thick], opacity: [light, dark], color = INK, place = (point) => point }) {
   let split = outline.findIndex(([x]) => x >= start)
   if (split < 0) split = outline.length - 1
   const strokes = []
@@ -689,7 +694,7 @@ function skyline(rand, outline, { start, at, speed, weight, width: [thin0, thick
         end += 1
         length += Math.hypot(run[end][0] - run[end - 1][0], run[end][1] - run[end - 1][1])
       }
-      const points = run.slice(index, end + 1)
+      const points = run.slice(index, end + 1).map(place)
       const [mx, my] = points[points.length >> 1]
       const w = clamp(weight(mx, my), 0, 1)
       strokes.push(
@@ -718,6 +723,25 @@ const PHOTO_Y = 402
 export const fromPhoto = ([x, y]) => [PHOTO_X + (x - 640) * PHOTO_SCALE, PHOTO_Y + (y - 729) * PHOTO_SCALE]
 const photoX = (x) => 640 + (x - PHOTO_X) / PHOTO_SCALE
 const photoY = (y) => 729 + (y - PHOTO_Y) / PHOTO_SCALE
+
+/** The valley floor at the foot of the ranges. */
+export const RANGE_BASE = 718
+/**
+ * The mountains stand taller than the photo has them: every height above the
+ * valley floor is RAISE times the photo's, the summit high over the valley,
+ * while each peak keeps its place across the page and the foot of the range
+ * stays in the valley's mist. Their pencil work is laid on the raised forms
+ * at its own spacing and length, never stretched; and each line is timed from
+ * its place in the photo's proportions, so the mountains are drawn as fast as
+ * before, and in the same order.
+ */
+const RAISE = 1.36
+const raise = (y) => RANGE_BASE - (RANGE_BASE - y) * RAISE
+/** A height on the raised mountains, back in the photo's proportions. */
+const lower = (y) => RANGE_BASE - (RANGE_BASE - y) / RAISE
+const raised = ([x, y]) => [x, raise(y)]
+/** A direction in the photo's proportions, as it runs on the raised mountains. */
+const steeper = (angle) => Math.atan2(Math.sin(angle) * RAISE, Math.cos(angle))
 
 const TONE_COLS = RANGE.tone[0].length
 const TONE_ROWS = RANGE.tone.length
@@ -764,8 +788,8 @@ function photoTone(px, py) {
  */
 const photoInk = (tone) => (tone < 0 ? tone : clamp((tone - 0.3) / 0.6, 0, 1) ** 1.6)
 
-/** The photo's darkness at a point of the drawing (0 sunlit snow … 1 rock in shadow), or −1 off the range. */
-export const rangeTone = (x, y) => photoTone(photoX(x), photoY(y))
+/** The photo's darkness at a point of the drawing's raised range (0 sunlit snow … 1 rock in shadow), or −1 off it. */
+export const rangeTone = (x, y) => photoTone(photoX(x), photoY(lower(y)))
 
 /** The direction the photo's rock and snow run at a point (photo pixels), in radians. */
 function photoAngle(px, py) {
@@ -782,27 +806,32 @@ function photoAngle(px, py) {
   return 0.5 * Math.atan2(vy, vx)
 }
 
-/** The skyline: the photo's (traced by hand), with the left peak's long west flank running down into the valley. */
-export const RIDGE = [
+/** The skyline as traced: the photo's (by hand), with the left peak's long west flank running down into the valley. */
+const TRACED_RIDGE = [
   [560, 702], [640, 686], [720, 668], [784, 646], [832, 628], [872, 610], [906, 598], [936, 602], [962, 590],
   [988, 568], [1012, 544], [1040, 520], [1062, 506], [1080, 508], [1100, 490], [1128, 466], [1158, 444],
   ...RIDGE_TRACE.map(fromPhoto),
   [2410, 726], [2470, 740],
 ]
-export const RANGE_BASE = 718
+/** The range's skyline in the drawing: the traced one, raised. */
+export const RIDGE = TRACED_RIDGE.map(raised)
 const LEFT_SUMMIT = fromPhoto([751, 729])
 const MAIN_SUMMIT = fromPhoto([1880, 903])
 
-/** The pen reaches each part of the range from its two great summits outward. */
+/** The pen reaches each part of the range from its two great summits outward (in the photo's proportions). */
 const rangeOrder = (x, y) =>
   Math.min(Math.hypot(x - LEFT_SUMMIT[0], (y - LEFT_SUMMIT[1]) * 1.4), 120 + Math.hypot(x - MAIN_SUMMIT[0], (y - MAIN_SUMMIT[1]) * 1.4)) / 720
 
 function buildRange(rand, coverAt) {
-  const outline = tremor(rugged(RIDGE, rand, { depth: 2, factor: 0.07 }), rand, { step: 7, amount: 0.45 })
+  // The skyline as the pencil has it, in the photo's proportions; raised, as it is drawn.
+  const tracedOutline = tremor(rugged(TRACED_RIDGE, rand, { depth: 2, factor: 0.07 }), rand, { step: 7, amount: 0.45 })
+  const tracedRidge = heightTable(tracedOutline)
+  const outline = tracedOutline.map(raised)
   const ridge = heightTable(outline)
   const noise = valueNoise(7)
 
-  // The west flank beyond the photo's edge: rock ribs between snow gullies running down to the left, then forest.
+  // The west flank beyond the photo's edge (in its proportions): rock ribs between snow gullies running down to the
+  // left, then forest.
   const treeline = (x) => 600 + 22 * Math.sin(x / 70)
   const flank = (x, y) => {
     const across = x * 0.925 + y * 0.38
@@ -815,30 +844,32 @@ function buildRange(rand, coverAt) {
   // Where the pencil leaves off at the foot of the range: an uneven line, with the valley mist below it.
   const fadeAt = (x) => Math.min(coverAt(x) + 30, RANGE_BASE - 30 + 18 * noise(x / 110 + 30, 3) + 9 * noise(x / 27 + 60, 7))
 
-  const field = sampleField({ x0: 560, x1: 2470, y0: 396, y1: RANGE_BASE }, 2.5, (x, y, out) => {
-    const top = ridge(x)
+  // Each point of the raised range takes its tone from the same place in the photo's proportions (`level`), the
+  // fade at its foot included, and the way its rock runs there, steeper.
+  const field = sampleField({ x0: 560, x1: 2470, y0: Math.floor(raise(396)), y1: RANGE_BASE }, 2.5, (x, y, out) => {
+    const level = lower(y)
     const fade = fadeAt(x)
-    if (y < top + 1.2 || y > fade) return false
+    if (y < ridge(x) + 1.2 || level > fade) return false
     const px = photoX(x)
-    const py = photoY(y)
+    const py = photoY(level)
     const photo = px >= 640 ? photoInk(photoTone(px, py)) : -1
     const blend = clamp((704 - px) / 64, 0, 1)
     if (photo < 0 || blend >= 1) {
-      out.tone = flank(x, y)
-      out.angle = flankAngle(x, y)
+      out.tone = flank(x, level)
+      out.angle = steeper(flankAngle(x, level))
     } else {
-      out.tone = blend > 0 ? lerp(photo, flank(x, y), blend) : photo
-      out.angle = photoAngle(px, py)
+      out.tone = blend > 0 ? lerp(photo, flank(x, level), blend) : photo
+      out.angle = steeper(photoAngle(px, py))
     }
-    out.tone *= 1 - smoothstep(-44, 0, y - fade) * 0.85
+    out.tone *= 1 - smoothstep(-44, 0, level - fade) * 0.85
     return true
   })
 
   // Four passes of hatching, each laid only where the rock is dark enough for it: sunlit snow stays white paper,
-  // the darkest rock gets all four, crossing.
-  const order = (x, y) => rangeOrder(x, y)
+  // the darkest rock gets all four, crossing. Each patch is timed from its place in the photo's proportions.
+  const order = (x, y) => rangeOrder(x, lower(y))
   // The foot of the range pales into the valley's mist: air between it and the eye.
-  const dim = (x, y) => 1 - 0.6 * smoothstep(fadeAt(x) - 110, fadeAt(x), y)
+  const dim = (x, y) => 1 - 0.6 * smoothstep(fadeAt(x) - 110, fadeAt(x), lower(y))
   const pass = (options, look) =>
     patches(rand, hatchField(rand, field, options), { order, dim, dur: 0.6 * MOUNTAIN_STROKES, jitter: 0.15 * MOUNTAINS, ...look })
   const shading = [
@@ -865,11 +896,12 @@ function buildRange(rand, coverAt) {
     }),
   )
   // Only where snow meets rock sharply does the pencil draw the edge: softer changes are left to the hatching.
+  // The edges are found, measured and timed in the photo's proportions, and drawn raised.
   const sharpness = (x, y) => {
     let low = 1
     let high = 0
     for (let turn = 0; turn < 8; turn += 1) {
-      const tone = field.tone(x + 6 * Math.cos((turn * Math.PI) / 4), y + 6 * Math.sin((turn * Math.PI) / 4))
+      const tone = field.tone(x + 6 * Math.cos((turn * Math.PI) / 4), raise(y + 6 * Math.sin((turn * Math.PI) / 4)))
       if (tone < 0) continue
       low = Math.min(low, tone)
       high = Math.max(high, tone)
@@ -883,12 +915,12 @@ function buildRange(rand, coverAt) {
       .flatMap((points) => pieces(points, rand, [14, 44], [2, 6]))
       .filter((points) => {
         const [x, y] = points[points.length >> 1]
-        return y > ridge(x) + 3 && y < fadeAt(x) - 30 && sharpness(x, y) > 0.35
+        return y > tracedRidge(x) + 3 && y < fadeAt(x) - 30 && sharpness(x, y) > 0.35
       })
   const contourStrokes = (lines, options) =>
     lines.map((points) => {
       const [x, y] = points[points.length >> 1]
-      return stroke(line(points), {
+      return stroke(line(points.map(raised)), {
         ...options,
         opacity: options.opacity * between(rand, 0.8, 1.1),
         at: mountainBeat(TIMING.contours + 3.4 * clamp(rangeOrder(x, y), 0, 1) + between(rand, 0, 0.2)),
@@ -901,26 +933,28 @@ function buildRange(rand, coverAt) {
     ...shading,
     // The snowfields' edges: where the photo turns from snow to rock.
     ...contourStrokes(traced(0.4, 30, 16), { width: 0.75, opacity: 0.62 }),
-    ...skyline(rand, outline, {
+    ...skyline(rand, tracedOutline, {
       start: LEFT_SUMMIT[0],
       at: mountainBeat(TIMING.ridge),
       speed: 430 / MOUNTAINS,
       weight: (x, y) => (field.tone(x, y + 9) + 0.05) / 0.75,
       width: [1.05, 1.8],
       opacity: [0.62, 0.96],
+      place: raised,
     }),
     // A lighter second pass, slightly offset — the way a pencil goes over a line twice.
-    ...skyline(rand, tremor(outline.filter((_, index) => index % 3 === 0).map(([x, y]) => [x + 0.8, y + 1.4]), rand, { step: 16, amount: 1 }), {
+    ...skyline(rand, tremor(tracedOutline.filter((_, index) => index % 3 === 0).map(([x, y]) => [x + 0.8, y + 1.4]), rand, { step: 16, amount: 1 }), {
       start: LEFT_SUMMIT[0],
       at: mountainBeat(TIMING.ridge + 0.5),
       speed: 400 / MOUNTAINS,
       weight: () => 0,
       width: [0.6, 0.6],
       opacity: [0.28, 0.28],
+      place: raised,
     }),
   ]
   const fill = `${line(outline)}L2470 ${RANGE_BASE + 60}L560 ${RANGE_BASE + 60}Z`
-  return { strokes, fill, ridge }
+  return { strokes, fill, ridge, tracedRidge }
 }
 
 /* ── the distant range ───────────────────────────────────────────────────── */
@@ -929,8 +963,9 @@ function buildRange(rand, coverAt) {
  * The range beyond: tilted slabs like Mount Rundle's along the left — a long
  * dip slope rising to each summit, then a cliff — and peaks showing between
  * the near summits on the right. Paler and finer, as distance makes it.
+ * Raised with the near range (RAISE), so they stand as they did together.
  */
-export const FAR_RIDGE = [
+const TRACED_FAR_RIDGE = [
   [-60, 622], [-10, 604], [40, 584], [92, 566], [140, 548], [170, 538], [186, 548], [204, 576], [228, 598], [262, 610],
   [320, 598], [380, 576], [432, 554], [474, 530], [500, 520], [516, 536], [536, 568], [560, 594], [596, 608],
   [660, 598], [716, 578], [768, 556], [800, 548], [816, 562], [840, 590], [872, 608],
@@ -938,18 +973,22 @@ export const FAR_RIDGE = [
   [1280, 606], [1420, 586], [1540, 566], [1640, 550], [1700, 534], [1760, 518], [1790, 512], [1820, 532], [1880, 560],
   [1990, 580], [2050, 572], [2080, 566], [2110, 578], [2150, 590], [2250, 606], [2340, 626], [2470, 652],
 ]
+export const FAR_RIDGE = TRACED_FAR_RIDGE.map(raised)
 const FAR_SUMMITS = [170, 500, 800, 1052, 1790, 2080]
 export const FAR_BASE = 726
 
 function buildFar(rand, hiddenAt) {
-  const outline = tremor(rugged(FAR_RIDGE, rand, { depth: 2, factor: 0.06 }), rand, { step: 9, amount: 0.45 })
+  // As the near range: the skyline as the pencil has it, measured in the traced proportions, raised as it is drawn.
+  const tracedOutline = tremor(rugged(TRACED_FAR_RIDGE, rand, { depth: 2, factor: 0.06 }), rand, { step: 9, amount: 0.45 })
+  const outline = tracedOutline.map(raised)
   const ridge = heightTable(outline)
   const side = fallSides(FAR_SUMMITS, ridge)
   const noise = valueNoise(11)
-  const field = sampleField({ x0: -60, x1: 2470, y0: 500, y1: FAR_BASE }, 3, (x, y, out) => {
+  const field = sampleField({ x0: -60, x1: 2470, y0: Math.floor(raise(500)), y1: FAR_BASE }, 3, (x, y, out) => {
     const top = ridge(x)
     if (y < top + 1.5 || y > hiddenAt(x) + 34) return false
-    const depth = y - top
+    // How far down from the crest, in the traced proportions.
+    const depth = (y - top) / RAISE
     if (side(x) < 0) {
       // The dip slope, facing the light: snow lying along the bedding planes.
       out.tone = 0.08 + 0.36 * smoothstep(0.45, 0.9, noise(x / 40, depth / 8))
@@ -957,14 +996,14 @@ function buildFar(rand, hiddenAt) {
     } else {
       // The cliff, in shade, its gullies running straight down.
       out.tone = 0.42 + 0.3 * smoothstep(0.3, 0.8, noise(x / 7, depth / 40))
-      out.angle = 1.32 + 0.3 * (noise(x / 25 + 9, depth / 25) - 0.5)
+      out.angle = steeper(1.32 + 0.3 * (noise(x / 25 + 9, depth / 25) - 0.5))
     }
     out.tone *= 1 - smoothstep(36, 140, depth)
     return true
   })
   const order = (x) => (x + 60) / 2530
   const strokes = [
-    ...skyline(rand, outline, {
+    ...skyline(rand, tracedOutline, {
       start: -60,
       at: mountainBeat(TIMING.far),
       speed: 800 / MOUNTAINS,
@@ -972,6 +1011,7 @@ function buildFar(rand, hiddenAt) {
       width: [0.8, 1.2],
       opacity: [0.42, 0.62],
       color: FAR,
+      place: raised,
     }),
     ...patches(rand, hatchField(rand, field, { spacing: 5.2, length: [10, 22], light: 0.08, dark: 0.46 }), {
       at: mountainBeat(TIMING.farShade),
@@ -2189,11 +2229,19 @@ function buildParticles(rand) {
 
 /* ── the scene ───────────────────────────────────────────────────────────── */
 
+/**
+ * How far into the seeded stream the range beyond, and then the rest of the
+ * drawing, begin: where they began before the mountains were raised (RAISE)
+ * and their shading laid afresh over the taller forms, which takes more of
+ * the stream. So every other line of the drawing comes out as it always has.
+ */
+const STREAM = { far: 254634, rest: 345766 }
+
 export function buildScene(seed = 2016) {
-  const rand = random(seed)
   // Nearer planes first: each one hides what lies behind it, so nothing hidden is drawn.
-  const { ridge, ...range } = buildRange(rand, (x) => Math.min(RANGE_BASE, foothillsAt(x) + 10))
-  const far = buildFar(rand, (x) => Math.min(ridge(x), foothillsAt(x) + 10))
+  const { ridge, tracedRidge, ...range } = buildRange(random(seed), (x) => Math.min(RANGE_BASE, foothillsAt(x) + 10))
+  const far = buildFar(randomFrom(seed, STREAM.far), (x) => Math.min(ridge(x), foothillsAt(x) + 10))
+  const rand = randomFrom(seed, STREAM.rest)
   const forest = buildForest(rand)
   const bridge = buildBridge(rand)
   const scene = {
@@ -2206,7 +2254,8 @@ export function buildScene(seed = 2016) {
     water: buildWater(rand, forest.tips, bridge.reflection),
     couple: buildCouple(rand),
     trees: buildTrees(rand),
-    clouds: CLOUD_PLACES.map((place) => buildCloud(rand, place, place.id === 'bank' ? (x) => ridge(x) + 6 : undefined)),
+    // The bank lies along the photo's peaks: where the raised ones stand in front of it, their paper hides it.
+    clouds: CLOUD_PLACES.map((place) => buildCloud(rand, place, place.id === 'bank' ? (x) => tracedRidge(x) + 6 : undefined)),
     mist: MIST,
     particles: buildParticles(rand),
     birds: buildBirds(rand),
