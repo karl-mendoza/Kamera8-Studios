@@ -11,6 +11,7 @@ import { createPerch } from './banffPerch'
 import { between, clamp, ease, lerp, smooth } from './banffRig'
 import { PACE, TIMING } from './banffScene'
 import { DEG, wrap } from './banffSpace'
+import { createVoice, pick } from './banffVoice'
 
 /* ── how it flies ────────────────────────────────────────────────────────── */
 
@@ -36,6 +37,11 @@ const TREES = 2140
 const HAZE = { near: 900, far: 3500 }
 /** How deep in the drawing it comes from, and goes to, when it comes out of the haze or goes into it. */
 const FAR = 3400
+/**
+ * Seconds from the start of a visit to the page until the eagle comes into view: it sets off from just past the
+ * left edge, the same few of its own lengths away on a page of any size (banffPerch.js).
+ */
+const INTO_VIEW = 0.55
 
 /**
  * A visit, as legs to fly: in from the right (or, after the first, out of
@@ -98,7 +104,7 @@ const outRight = (sky, rand) => ({
 })
 
 /** The bird as it is drawn when nothing moves: soaring over the peaks on the right, banked a little. */
-function stillState() {
+export function stillState() {
   return {
     at: placeAt([1720, 360], 260),
     heading: Math.PI + 0.3,
@@ -121,7 +127,8 @@ export const EAGLE_STILL = drawEagle(stillState())
  * planVisit) in the stretch of sky it may use (`left`, `right`, in the
  * drawing's units: in view and clear of the page's text), or returns false if
  * that is too narrow; then `update(dt, sky)` each frame until it is `done`.
- * `opacity` and `parts` say how to draw it.
+ * `opacity` and `parts` say how to draw it. Now and then it calls as it soars,
+ * far off: `voice` (banffVoice.js).
  */
 export function createSoaring(rand = Math.random) {
   const state = {
@@ -151,14 +158,29 @@ export function createSoaring(rand = Math.random) {
     seed: between(rand, 0, 10),
     // How fast each eased quantity is changing (see ease in banffRig.js).
     speed: {},
+    // How many visits it has made, and whether it calls on this one, which call, how high, and when (see begin).
+    visits: 0,
+    says: null,
   }
-  const soaring = { visible: false, done: true, opacity: 0, parts: [] }
+  const voice = createVoice()
+  const soaring = { visible: false, done: true, opacity: 0, parts: [], voice }
 
   function begin(sky) {
     const usable = { left: sky.left + SKY.margin, right: Math.min(sky.right - SKY.margin, TREES) }
     if (usable.right - usable.left < 360) return false
     state.legs = planVisit(state, usable, rand, state.first).map((leg) => ({ ...leg, flaps: leg.flaps.map((flap) => [...flap]) }))
     Object.assign(state, { first: false, legTime: 0, turnRate: 0, rise: 0, velocity: GLIDE, soar: 0.3, speed: {} })
+    // Whether it calls on this visit, and when: decided from its seed, so that its flight is as it would be anyway.
+    state.visits += 1
+    const salt = 10 + state.visits * 4
+    state.says = {
+      calls: pick(state.seed, salt) < 0.65,
+      when: lerp(1.5, 4.5, pick(state.seed, salt + 1)),
+      call: pick(state.seed, salt + 2) < 0.5 ? 'callShort' : 'call',
+      rate: lerp(0.97, 1.03, pick(state.seed, salt + 3)),
+      time: 0,
+    }
+    voice.hush()
     Object.assign(soaring, { visible: true, done: false })
     return true
   }
@@ -217,6 +239,7 @@ export function createSoaring(rand = Math.random) {
   }
 
   function update(dt, sky) {
+    voice.frame()
     if (soaring.done) return soaring
     state.time += dt
     fly(dt, sky)
@@ -254,7 +277,17 @@ export function createSoaring(rand = Math.random) {
     const leg = state.legs[0]
     if ((haze <= 0.01 || x > sky.right + 260) && (!leg || leg.away)) return Object.assign(soaring, { visible: false, done: true })
     soaring.opacity = Math.round(smooth(state.presence) * haze * 100) / 100
-    soaring.parts = drawEagle({ ...state, wings: holdWings(state, state.time) })
+    // Once, now and then, it calls, once it can be seen well; its bill opens with each note, its head lifting.
+    const { says } = state
+    says.time += dt
+    if (says.calls && says.time >= says.when && soaring.opacity >= 0.4) {
+      says.calls = false
+      voice.say(says.call, 'soaring', says.rate)
+    }
+    voice.update(dt)
+    // As it is drawn: `pose` for the scene's 3D view to pose its own eagle so (banff3d/eagleRig.js).
+    soaring.pose = { ...state, wings: holdWings(state, state.time), gape: voice.gape, lift: voice.lift }
+    soaring.parts = drawEagle(soaring.pose)
     return soaring
   }
 
@@ -276,8 +309,9 @@ export function createEagle(rand = Math.random) {
   const eagle = { soaring, perching }
   let visit = null
   let pageNext = true
-  // The first visit comes once the drawing is done.
-  let wait = (TIMING.birds + 3.4) * PACE + 2.5
+  // The first visit is timed so that the eagle comes into view as the footbridge starts to be drawn: it flies in
+  // while the bridge is being sketched, and lands on the title before the bridge is finished.
+  let wait = TIMING.bridge * PACE - INTO_VIEW
 
   eagle.update = (dt, sky, page = null, river = null) => {
     if (!visit) {

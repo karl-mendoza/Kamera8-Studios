@@ -73,8 +73,8 @@ const SCALLOPS = [0.075, 0.035, -0.035].flatMap((v, row) =>
   Array.from({ length: 6 }, (_, k) => 0.07 + k * 0.077 + row * 0.026).map((u) => [[u - 0.026, v + 0.006], [u, v - 0.026], [u + 0.026, v + 0.006]]),
 )
 /** As a wing closes, its joints fold first and its feathers stack as they do. */
-const jointsFolded = (tuck) => smooth(clamp(tuck * 1.15, 0, 1))
-const feathersStacked = (tuck) => smooth(clamp((tuck - 0.12) / 0.88, 0, 1))
+export const jointsFolded = (tuck) => smooth(clamp(tuck * 1.15, 0, 1))
+export const feathersStacked = (tuck) => smooth(clamp((tuck - 0.12) / 0.88, 0, 1))
 
 /**
  * The body, and the head on its neck: rings along them, each `[x, half its
@@ -87,7 +87,7 @@ const BODY = [
   [0.11, 0.082, 0.078, -0.005], [0.17, 0.06, 0.062, 0], [0.2, 0.048, 0.052, 0.005],
 ]
 /** How wide and deep the body is, halved, `x` along it. */
-function girth(x) {
+export function girth(x) {
   const i = clamp(BODY.findIndex((ring) => ring[0] >= x), 1, BODY.length - 1)
   const [a, b] = [BODY[i - 1], BODY[i]]
   const t = clamp((x - a[0]) / (b[0] - a[0]), 0, 1)
@@ -99,6 +99,41 @@ const HEAD = [
   [0.2, 0.036, 0.04, 0.006], [0.215, 0.022, 0.028, 0],
 ]
 const BILL = [[0.195, 0.022, 0.028, -0.002], [0.23, 0.017, 0.024, -0.008], [0.26, 0.01, 0.016, -0.016], [0.275, 0.004, 0.008, -0.026]]
+/**
+ * Its bill opens as it calls (banffVoice.js). The upper half keeps its shape
+ * and its hook; the lower, the mandible, swings down under it from the corner
+ * of its mouth. The two meet along the line of its mouth (`line`, points
+ * `[x, out, z]`, as it is drawn on either side of the head), back from where
+ * the hook comes down over the mandible (`jaw`, along the head); inside the
+ * hook the mandible narrows to its tip (`tip`). It turns about `hinge`
+ * (`[x, z]`), as far as `open` (radians) with the bill opened wide.
+ */
+const MOUTH = { line: [[0.186, 0.036, -0.015], [0.212, 0.021, -0.0135], [0.248, 0.011, -0.021]], jaw: 0.24, tip: 0.256, hinge: [0.188, -0.0148], open: 28 * DEG }
+/** How high the line of its mouth is, `x` along the head: through its points, and on past them as it goes. */
+export function mouthAt(x) {
+  const { line } = MOUTH
+  let i = line.findIndex(([at]) => at >= x)
+  if (i < 0) i = line.length - 1
+  i = clamp(i, 1, line.length - 1)
+  const [a, b] = [line[i - 1], line[i]]
+  return a[2] + ((b[2] - a[2]) * (x - a[0])) / (b[0] - a[0])
+}
+/** A point of the mandible, in the head's frame, with the bill opened so far (radians): swung down about the hinge. */
+export function swingJaw([x, y, z], angle) {
+  const [hx, hz] = MOUTH.hinge
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  return [hx + (x - hx) * c + (z - hz) * s, y, hz - (x - hx) * s + (z - hz) * c]
+}
+/** The bill's ring at `x` along the head, between two of its own: `[half its width, half its depth, its middle]`. */
+function billAt(x) {
+  let i = BILL.findIndex(([at]) => at >= x)
+  if (i < 0) i = BILL.length - 1
+  i = clamp(i, 1, BILL.length - 1)
+  const [a, b] = [BILL[i - 1], BILL[i]]
+  const t = clamp((x - a[0]) / (b[0] - a[0]), 0, 1)
+  return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]
+}
 /**
  * Seen close to, the head is a rounder skull (its rings from the same point)
  * on a white hood that comes down over the neck (rings from the base of the
@@ -146,6 +181,12 @@ export function hipOf({ at, heading, climb, pitch }) {
 /** A talon, from the tip of its toe (ahead, above): out of the toe, arching over and hooking down to a point. */
 const TALON = [[-0.007, 0.0075], [0.008, 0.008], [0.019, 0], [0.0205, -0.024], [0.0115, -0.008], [0.002, -0.005], [-0.007, -0.004]]
 
+/** The bird's shape, for the scene's 3D view to model it on (banff3d/eagleRig.js). */
+export const EAGLE_SHAPE = {
+  shoulder: SHOULDER, wrist: WRIST, leading: LEADING, trailing: TRAILING, fingers: FINGERS, coverts: COVERTS, lesser: LESSER, quills: QUILLS, folded: FOLDED,
+  body: BODY, neck: NECK, head: HEAD, bill: BILL, mouth: MOUTH, skull: SKULL, hood: HOOD, tail: TAIL, leg: LEG, talon: TALON,
+}
+
 /** Its browns are lighter at night (banffSketch.css). */
 const BROWN = { top: 'var(--sk-plume-top)', under: 'var(--sk-plume-under)', body: 'var(--sk-plume-body)' }
 const WHITE = { top: '#f7f5ef', under: '#dedad0' }
@@ -162,7 +203,7 @@ function mix(from, to, t) {
 /* ── posing the bird ─────────────────────────────────────────────────────── */
 
 /** The wing's arm and hand, for one side (1 its left, -1 its right), posed: each a frame to lay its outline in. */
-function wingFrames(body, side, pose) {
+export function wingFrames(body, side, pose) {
   const { f, l, u } = body
   const tuck = pose.tuck ?? 0
   const closed = jointsFolded(tuck)
@@ -192,7 +233,7 @@ function wingFrames(body, side, pose) {
 }
 
 /** A point of the flat wing in the world: the arm carries it up to the wrist, the hand beyond, and the two blend over the joint. */
-function wingPoint({ arm, hand }, [u, v], lift) {
+export function wingPoint({ arm, hand }, [u, v], lift) {
   const onArm = add(arm.at, add(add(times(arm.span, u), times(arm.chord, v)), times(arm.normal, lift)))
   const onHand = add(hand.at, add(add(times(hand.span, u - hand.from), times(hand.chord, v)), times(hand.normal, lift)))
   const t = smooth(clamp((u - WRIST + 0.06) / 0.12, 0, 1))
@@ -200,11 +241,11 @@ function wingPoint({ arm, hand }, [u, v], lift) {
 }
 
 /** The angles its fingers lie at (degrees forward of the span): splayed (0 … 1), and closed as the wing folds. */
-const fingerAngles = (splay, tuck) =>
+export const fingerAngles = (splay, tuck) =>
   FINGERS.reach.map((_, i) => lerp(lerp(FINGERS.glide[i], FINGERS.soar[i], splay), FOLDED.fingers[i], feathersStacked(tuck)))
 
 /** The outline of a wing laid flat, its fingers at `degrees`: `[u, v, sharp]`, the slots between the fingers sharp. */
-function wingOutline(degrees) {
+export function wingOutline(degrees) {
   const points = LEADING.map(([u, v]) => [u, v, false])
   const [ou, ov] = FINGERS.from
   const angles = degrees.map((angle) => angle * DEG)
@@ -228,7 +269,7 @@ function wingOutline(degrees) {
 const rooted = (points) => points.map(([u, v, sharp]) => [u, u < 0.05 ? v * lerp(0.5, 1, u / 0.05) : v, sharp])
 
 /** How far a point of the wing lies above its plane: the thickness at its leading edge, the tips curled up under the load. */
-const liftAt = (u, lead, curl) => (lead ? 0.018 * (1 - u) : 0) + curl * Math.max(0, u - 0.55) ** 2
+export const liftAt = (u, lead, curl) => (lead ? 0.018 * (1 - u) : 0) + curl * Math.max(0, u - 0.55) ** 2
 
 /** Rings around a body, as points in the world. */
 function rings(frame, list, count = 12) {
@@ -274,7 +315,7 @@ const shadedKnob = (at, radius) => SHADED_WAYS.map((way) => add(at, times(way, r
 export const HORIZON = 780
 const AXIS = VIEW_W / 2
 const FOCAL = 1300
-const METRE = 56
+export const METRE = 56
 
 /** How much nearer things look at depth Z. */
 export const nearness = (Z) => FOCAL / (FOCAL + Z)
@@ -328,6 +369,7 @@ export const pageDepth = (nearness) => PAGE_AWAY / nearness - PAGE_AWAY
  */
 export const overPage = (metre, below = 0) => ({
   metre,
+  below,
   close: true,
   view: (centre) => {
     const s = pageNearness(centre[2], metre)
@@ -359,7 +401,7 @@ const NOTHING = { depth: Infinity, layer: -1, d: '', fill: 'none', detail: '', d
  * midway between the two, which stand facing along `ahead`), or as near it as
  * the leg can reach. `stagger` sets its left foot so far before its right.
  */
-function legJoints(body, side, { feet, ahead, stagger = 0 }, m) {
+export function legJoints(body, side, { feet, ahead, stagger = 0 }, m) {
   const hip = place(body, [LEG.hip[0], LEG.hip[1] * side, LEG.hip[2]])
   const out = times(cross(UP, ahead), side)
   // The ball of the foot, its sole on the ground.
@@ -374,6 +416,26 @@ function legJoints(body, side, { feet, ahead, stagger = 0 }, m) {
   const bend = unit(sub(back, times(along, dot(back, along))))
   const hock = add(hip, add(times(along, down), times(bend, Math.sqrt(Math.max(0, thigh * thigh - down * down)))))
   return { hip, hock, ball: add(hip, times(along, reach)), out }
+}
+
+/**
+ * The toes of a foot, from its `ball` (see legJoints), its foot facing along
+ * `ahead`, `out` its outer side: each toe's knuckle and tip, which way its
+ * last joint points (`end`) and its upper side faces (`over`), where its
+ * talon hooks; `grip` and `clutch` as for drawLeg.
+ */
+export function toesOf(ball, ahead, out, { grip, clutch = 0 }, m) {
+  return LEG.toes.map(([angle, length]) => {
+    const hind = angle === 180
+    const spread = (hind ? angle : angle * lerp(1.25, 1, grip)) * DEG
+    const way = add(times(ahead, Math.cos(spread)), times(out, Math.sin(spread)))
+    // Reaching, it points down and ahead; gripping, it lies along the ground to its knuckle, and the front ones close over the edge.
+    const [toe] = turn(way, UP, lerp(lerp(hind ? -20 : -38, -4, grip), hind ? -40 : -30, clutch) * DEG)
+    const [end, over] = turn(way, UP, lerp(lerp(hind ? -20 : -46, hind ? -12 : -52, grip), hind ? -96 : -92, clutch) * DEG)
+    const knuckle = add(ball, times(toe, length * 0.6 * m))
+    const tip = add(knuckle, times(end, length * 0.4 * m))
+    return { knuckle, tip, end, over, hind }
+  })
 }
 
 /**
@@ -395,19 +457,105 @@ function drawLeg(body, side, { feet, ahead, grip, legs, clutch = 0, stagger = 0 
   )
   let foot = blob(knob(down(LEG.bare - 0.08), 0.013 * m), knob(ball, LEG.thick * m))
   let talons = ''
-  for (const [angle, length] of LEG.toes) {
-    const hind = angle === 180
-    const spread = (hind ? angle : angle * lerp(1.25, 1, grip)) * DEG
-    const way = add(times(ahead, Math.cos(spread)), times(out, Math.sin(spread)))
-    // Reaching, it points down and ahead; gripping, it lies along the ground to its knuckle, and the front ones close over the edge.
-    const [toe] = turn(way, UP, lerp(lerp(hind ? -20 : -38, -4, grip), hind ? -40 : -30, clutch) * DEG)
-    const [end, over] = turn(way, UP, lerp(lerp(hind ? -20 : -46, hind ? -12 : -52, grip), hind ? -96 : -92, clutch) * DEG)
-    const knuckle = add(ball, times(toe, length * 0.6 * m))
-    const tip = add(knuckle, times(end, length * 0.4 * m))
+  for (const { knuckle, tip, end, over } of toesOf(ball, ahead, out, { grip, clutch }, m)) {
     foot += blob(knob(ball, 0.011 * m), knob(knuckle, 0.0102 * m)) + blob(knob(knuckle, 0.0102 * m), knob(tip, 0.0074 * m))
     talons += outline(flatten(TALON.map(([x, y]) => add(tip, add(times(end, x * m), times(over, y * m))))), [false, false, false, true])
   }
   return { trousers: thighs(knob), shade: thighs(shadedKnob), foot, talons, sole: add(ball, times(UP, -LEG.thick * m)), middle: hock }
+}
+
+/**
+ * The frame of its body (see frameOf), `metre` long to the metre: where it is
+ * (bobbing to its wingbeats), heading, climbing and banked as it flies, and
+ * leaning back by its `pitch`.
+ */
+export function bodyFrame(state, metre) {
+  const { at, heading, climb, bank } = state
+  const forward = [Math.cos(heading) * Math.cos(climb), Math.sin(climb), Math.sin(heading) * Math.cos(climb)]
+  // Up, banked about the line of flight: a positive bank leans it toward the side its heading turns to as it grows.
+  const level = unit(cross(cross(forward, UP), forward))
+  const inside = [-Math.sin(heading), 0, Math.cos(heading)]
+  const up = add(times(level, Math.cos(bank)), times(inside, Math.sin(bank)))
+  return frameOf(add(at, times(up, metre * state.bob)), turn(forward, up, state.pitch * DEG)[0], up, metre)
+}
+
+/** Its tail's frame, hinged under the rump at `root`: pointing `back`, `lateral` to its left, `up`, tipped and twisted to steer; `half` its spread (radians). */
+export function tailFrame(state, body) {
+  const root = place(body, TAIL.root)
+  let back = times(body.f, -1)
+  let tUp = body.u
+  let lateral = body.l
+  ;[back, tUp] = turn(back, tUp, state.tailPitch * DEG)
+  ;[lateral, tUp] = turn(lateral, tUp, state.tailTwist * DEG)
+  return { root, back, lateral, up: tUp, half: state.tailSpread * DEG * 0.5 }
+}
+
+/**
+ * Its head's frame, turned and tipped to look about. Close to, it is held
+ * level however the body lies, as a bird's is, and drawn up off the shoulders
+ * as it stands; `neck` is then the frame at the base of its neck. Far off,
+ * it turns with the body.
+ */
+export function headFrame(state, body, metre, close) {
+  // As it calls (banffVoice.js), its head lifts a little at each note, and its neck stretches.
+  const tip = (state.headTip + (state.lift ?? 0)) * DEG
+  if (close) {
+    const { heading } = state
+    const ahead = [Math.cos(heading), 0, Math.sin(heading)]
+    const [lookF, lookL] = turn(ahead, cross(UP, ahead), state.headTurn * DEG)
+    const [headF, headU] = turn(lookF, UP, tip)
+    const base = place(body, NECK)
+    const neck = state.neck + (state.stretch ?? 0)
+    const drawnUp = add(times(UP, 0.085 * neck * metre), times(headF, -0.055 * neck * metre))
+    return { head: { at: add(base, drawnUp), f: times(headF, metre), l: times(lookL, metre), u: times(headU, metre) }, neck: { ...body, at: base } }
+  }
+  const [lookF, lookL] = turn(body.f, body.l, state.headTurn * DEG)
+  const [headF, headU] = turn(lookF, body.u, tip)
+  return { head: { at: place(body, NECK), f: headF, l: lookL, u: headU }, neck: null }
+}
+
+/**
+ * The bill open as it calls (`gape`, 0 … 1; see MOUTH): the upper half as it
+ * is, its underside along the line of its mouth back from the hook; the
+ * mandible swung down beneath it, narrowing inside the hook to its tip; and,
+ * between them, the dark of its mouth (`inside`, drawn with its eyes).
+ */
+function openBill(head, gape, flatten) {
+  const angle = gape * MOUTH.open
+  const upper = []
+  const lower = []
+  const from = BILL[0][0]
+  const to = BILL[BILL.length - 1][0]
+  const along = [...Array.from({ length: 11 }, (_, i) => lerp(from, to, i / 10)), MOUTH.jaw, MOUTH.tip].sort((a, b) => a - b)
+  for (const x of along) {
+    const [w, h, middle] = billAt(x)
+    const cut = mouthAt(x)
+    const taper = x <= MOUTH.jaw ? 1 : clamp((MOUTH.tip - x) / (MOUTH.tip - MOUTH.jaw), 0, 1)
+    for (let k = 0; k < 12; k += 1) {
+      const t = (k / 12) * Math.PI * 2
+      const point = [x, w * Math.cos(t), middle + h * Math.sin(t)]
+      if (x > MOUTH.jaw || point[2] >= cut) upper.push(point)
+      if (x <= MOUTH.tip && point[2] < cut) lower.push([x, point[1] * Math.sqrt(taper), cut - (cut - point[2]) * taper])
+    }
+    // Where the two halves meet, at the line of its mouth on either side.
+    const q = (cut - middle) / h
+    if (x <= MOUTH.jaw && Math.abs(q) < 1) {
+      const out = w * Math.sqrt(1 - q * q)
+      for (const side of [1, -1]) {
+        upper.push([x, out * side, cut])
+        lower.push([x, out * side, cut])
+      }
+    }
+  }
+  const swung = (point) => place(head, swingJaw(point, angle))
+  const d = outline(hull(flatten(upper.map((point) => place(head, point))))) + outline(hull(flatten(lower.map(swung))))
+  const edge = along.filter((x) => x <= MOUTH.jaw).map((x) => place(head, [x, 0, mouthAt(x)]))
+  const parted = along
+    .filter((x) => x <= MOUTH.tip)
+    .map((x) => swung([x, 0, mouthAt(x)]))
+    .reverse()
+  const mouth = flatten([...edge, ...parted])
+  return { d, inside: outline(mouth, mouth.map(() => true)) }
 }
 
 /**
@@ -426,14 +574,9 @@ function drawLeg(body, side, { feet, ahead, grip, legs, clutch = 0, stagger = 0 
  * in metres) and whether it is a `foot`.
  */
 export function drawEagle(state, seen = OVER_RANGE) {
-  const { at, heading, climb, bank, wings } = state
+  const { at, wings } = state
   const { metre, close } = seen
-  const forward = [Math.cos(heading) * Math.cos(climb), Math.sin(climb), Math.sin(heading) * Math.cos(climb)]
-  // Up, banked about the line of flight: a positive bank leans it toward the side its heading turns to as it grows.
-  const level = unit(cross(cross(forward, UP), forward))
-  const inside = [-Math.sin(heading), 0, Math.cos(heading)]
-  const up = add(times(level, Math.cos(bank)), times(inside, Math.sin(bank)))
-  const body = frameOf(add(at, times(up, metre * state.bob)), turn(forward, up, state.pitch * DEG)[0], up, metre)
+  const body = bodyFrame(state, metre)
   const view = seen.view(at)
   const flatten = (points) => points.map(view.point)
   // Which side of it is toward us (1 its left), and whether its back is: close to, its parts overlap by these.
@@ -484,14 +627,8 @@ export function drawEagle(state, seen = OVER_RANGE) {
 
   // The tail: hinged under the rump, fanned, tipped and twisted to steer.
   {
-    const root = place(body, TAIL.root)
-    let back = times(body.f, -1)
-    let tUp = body.u
-    let lateral = body.l
-    ;[back, tUp] = turn(back, tUp, state.tailPitch * DEG)
-    ;[lateral, tUp] = turn(lateral, tUp, state.tailTwist * DEG)
+    const { root, back, lateral, up: tUp, half } = tailFrame(state, body)
     const tailPoint = (t, s) => add(root, add(times(back, t), times(lateral, s)))
-    const half = state.tailSpread * DEG * 0.5
     const edge = []
     for (let k = 0; k <= 8; k += 1) {
       const angle = lerp(half, -half, k / 8)
@@ -549,18 +686,10 @@ export function drawEagle(state, seen = OVER_RANGE) {
 
   // The head on its neck, turned and tipped to look about, and its bill.
   {
-    let head
+    const { head, neck } = headFrame(state, body, metre, close)
     let face
     if (close) {
-      // Held level however the body lies, as a bird's is, and drawn up off the shoulders as it stands.
-      const ahead = [Math.cos(heading), 0, Math.sin(heading)]
-      const [lookF, lookL] = turn(ahead, cross(UP, ahead), state.headTurn * DEG)
-      const [headF, headU] = turn(lookF, UP, state.headTip * DEG)
-      const base = place(body, NECK)
-      const drawnUp = add(times(UP, 0.085 * state.neck * metre), times(headF, -0.055 * state.neck * metre))
-      head = { at: add(base, drawnUp), f: times(headF, metre), l: times(lookL, metre), u: times(headU, metre) }
       const skull = rings(head, SKULL)
-      const neck = { ...body, at: base }
       const [hx, hw, hh] = HOOD.ring
       const hood = rings(neck, [HOOD.ring])
       face = outline(hull(flatten([...skull, ...hood])))
@@ -571,10 +700,6 @@ export function drawEagle(state, seen = OVER_RANGE) {
         face += outline(hull(flatten([on(0.03, -0.36, 0.92), on(0.03, 0.36, 0.92), on(-long * 0.6, -0.13, 1.06), on(-long, 0, 1.08), on(-long * 0.6, 0.13, 1.06)])))
       }
       face = { d: face, shade: outline(hull(flatten([...shaded(head, skull, 12, 0.25), ...shaded(neck, hood, 12, 0.25)]))) }
-    } else {
-      const [lookF, lookL] = turn(body.f, body.l, state.headTurn * DEG)
-      const [headF, headU] = turn(lookF, body.u, state.headTip * DEG)
-      head = { at: place(body, NECK), f: headF, l: lookL, u: headU }
     }
     // Close to, its eyes under their heavy brows, on the sides of its head we see, and the line of its mouth.
     let eyes = ''
@@ -585,7 +710,7 @@ export function drawEagle(state, seen = OVER_RANGE) {
         const on = (list) => flatten(list.map(([x, y, z]) => place(head, [x, y * sideOf, z])))
         eyes += circle(on([[0.165, 0.048, 0.02]])[0].map((value) => Math.round(value * 100) / 100), Math.round(0.0088 * metre * 100) / 100)
         eyes += outline(hull(on([[0.146, 0.05, 0.034], [0.168, 0.0505, 0.036], [0.197, 0.034, 0.02], [0.196, 0.034, 0.0165], [0.168, 0.0505, 0.0285], [0.148, 0.05, 0.03]])))
-        mouth += strand(on([[0.186, 0.036, -0.015], [0.212, 0.021, -0.0135], [0.248, 0.011, -0.021]]))
+        mouth += strand(on(MOUTH.line))
       }
     }
     parts.push({
@@ -598,13 +723,16 @@ export function drawEagle(state, seen = OVER_RANGE) {
       detail: '',
       detailOpacity: 0,
     })
-    // The bill hides behind the head as it looks away from us; its eyes are then out of sight.
+    // The bill, closed, or open as it calls (`gape`, see openBill). It hides behind the head as it looks away from us;
+    // its eyes are then out of sight.
+    const gape = clamp(state.gape ?? 0, 0, 1)
+    const bill = gape > 0.01 ? openBill(head, gape, flatten) : { d: outline(hull(flatten(rings(head, BILL, 8)))), inside: '' }
     parts.push({
       depth: view.depth(place(head, [0.24, 0, -0.01])) - 0.02 * metre,
       layer: view.facing(head.f) > -0.45 ? 8 : 6.5,
-      d: outline(hull(flatten(rings(head, BILL, 8)))),
+      d: bill.d,
       fill: GOLD,
-      shade: eyes,
+      shade: eyes + bill.inside,
       shadeOpacity: 0.92,
       detail: mouth,
       detailOpacity: mouth ? 0.7 : 0,

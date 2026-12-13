@@ -85,6 +85,16 @@ export function createWater(rand = Math.random) {
     spray: ['back', 'front'].map(() => ({ sheet: '', opacity: 0, fine: '', heavy: '' })),
     /** The veil of fine spray over it: a soft round of white, `wide` and `high`. */
     mist: { x: 0, y: 0, wide: 0, high: 0, opacity: 0 },
+    /**
+     * The same as it is, not drawn, for the scene's 3D view to show
+     * (banff3d/Splash.jsx): the rings, each null or `x`, `y`, `reach`, `life`,
+     * `weight` and `age`; the drops; and the splash, while there is one: where
+     * its foot is and how `wide`, how high the water `heave`s, its tongues and
+     * the flecks of its foam.
+     */
+    touches: rings,
+    drops,
+    splashed: null,
   }
 
   /** A ring widening from a place to `reach`, over `life` seconds, `weight` strong, after a `delay`. */
@@ -168,6 +178,7 @@ export function createWater(rand = Math.random) {
     const wide = lerp(9, 33, smooth(clamp(age / 0.4, 0, 1)))
     // The water heaves up where it was struck, and sinks back.
     const heave = 11 * Math.sin(Math.PI * clamp(age / 0.62, 0, 1))
+    const shown = { x, y, foot, wide, heave, age, tongues: [], flecks: [], sheet: 0, foam: 0 }
     sides.forEach((tongues, side) => {
       const level = y + (side === 1 ? 3 : -2)
       let d = heave > 0.4 ? outline([[-1.15, 0], [-0.7, 0.75], [-0.2, 1], [0.35, 0.85], [0.85, 0.5], [1.25, 0], [0.6, -0.22], [-0.5, -0.22]].map(([along, high]) => [foot + along * wide, level - high * heave])) : ''
@@ -175,10 +186,14 @@ export function createWater(rand = Math.random) {
         const t = (age - one.wait) / one.lasts
         if (t <= 0 || t >= 1) continue
         const high = one.tall * 4 * t * (1 - t)
-        if (high > 1.5) d += tongue(foot + one.along * wide, level, high, one, t)
+        if (high > 1.5) {
+          d += tongue(foot + one.along * wide, level, high, one, t)
+          shown.tongues.push({ x: foot + one.along * wide, y: level, high, lean: one.lean, broad: one.broad, t, front: side === 1 })
+        }
       }
       Object.assign(water.spray[side], { sheet: d, opacity: Math.round(clamp(1.2 - age / 0.8, 0, 0.8) * 100) / 100 })
     })
+    shown.sheet = water.spray[0].opacity
     // A veil of spray hangs over it a moment, and drifts on.
     const veil = clamp(age / 0.8, 0, 1)
     Object.assign(water.mist, {
@@ -196,8 +211,12 @@ export function createWater(rand = Math.random) {
       const r = size * lerp(0.7, 1, spread) * (0.35 + 0.65 * left)
       const [cx, cy] = [foot + 5 + Math.cos(angle) * far * lerp(10, 62, spread), y + 1 + Math.sin(angle) * far * lerp(10, 62, spread) * FLAT]
       foam += outline(edge.map((rough, i) => [cx + Math.cos((i / edge.length) * Math.PI * 2) * r * rough * 1.25, cy + Math.sin((i / edge.length) * Math.PI * 2) * r * rough * FLAT * 1.2]))
+      // Across and away from us alike: the drawing flattens the flecks as it sees the water, the 3D view as it does.
+      shown.flecks.push({ x: cx, y: y + 1 + Math.sin(angle) * far * lerp(10, 62, spread), r: r * 1.25 })
     }
     water.foam = { d: foam, opacity: Math.round(0.8 * left ** 1.2 * 100) / 100 }
+    shown.foam = water.foam.opacity
+    water.splashed = shown
   }
 
   function moveDrops(dt) {
@@ -254,6 +273,7 @@ export function createWater(rand = Math.random) {
         drawSplash()
         if (splash.age > SPLASH) {
           splash = null
+          water.splashed = null
           water.foam = { d: '', opacity: 0 }
           for (const spray of water.spray) Object.assign(spray, { sheet: '', opacity: 0 })
           water.mist.opacity = 0

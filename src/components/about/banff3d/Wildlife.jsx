@@ -1,17 +1,21 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry, TorusGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { stillState } from '../banffEagle'
+import { holdWings, METRE, nearness, project } from '../banffEagleModel'
 import { DUCKS, FLOCKS } from '../banffScene'
+import { createEagleRig } from './eagleRig'
 import { EYE, FOCAL, unproject } from './frame'
 import { BIRD_FLOCKS, MALLARDS } from './layout'
 import { random, smoothstep } from './noise'
 
 /**
- * The scene's wildlife besides the deer: the drawing's small birds, flock by
- * flock, crossing the sky as they do there (beating their wings a few times,
- * then gliding); a bald eagle soaring in wide circles over the river (the
- * page's own eagle rests while the 3D view is open); and the pair of
- * mallards paddling upstream and back.
+ * The scene's wildlife besides the deer and the trout: the drawing's small
+ * birds, flock by flock, crossing the sky as they do there (beating their
+ * wings a few times, then gliding); the bald eagle (eagleRig.js) soaring over
+ * the range when the drawing's does, as it does (when it comes down onto the
+ * page instead, it is drawn over the page, in 3D too: PageEagle.jsx); and the
+ * pair of mallards paddling upstream and back.
  */
 
 const ellipsoid = ([x, y, z], detail = [12, 9]) => new SphereGeometry(1, ...detail).scale(x, y, z)
@@ -30,9 +34,6 @@ function pivot([x, y, z], ...children) {
   if (children.length) group.add(...children)
   return group
 }
-
-/** A flat outline drawn from above (x forward, y out to the right), lying level. */
-const outline = (points) => new ShapeGeometry(new Shape(points.map(([x, y]) => ({ x, y })))).rotateX(Math.PI / 2)
 
 /** A pair of wings on hinges at the body, the left one the right mirrored (x forward, +z to the right). */
 function wings(geometry, surface, [x, y, z]) {
@@ -94,54 +95,43 @@ function beat(time, { flap, phase }) {
 
 /* ── the eagle ────────────────────────────────────────────────────────── */
 
-/** Where the eagle circles (high over the river beyond the bridge, in the sky the front view sees), how wide, and how fast (m/s). */
-const SOAR = { centre: [30, 32, -140], radius: 32, speed: 9 }
-/** Where on its circle the eagle is when the scene is still: nearest, crossing the view. */
-const SOAR_START = Math.PI / 2
+/**
+ * Where a point of the drawing's eagle over the range (banffEagle.js, in its
+ * own world: see banffEagleModel.js) is in this one, seen from the front:
+ * where it is drawn, as far off as a metre of the eagle is drawn large there.
+ */
+function soaringAt(point) {
+  const [x, y] = project(point)
+  return unproject([x, y], FOCAL / (METRE * nearness(point[2])))
+}
 
-/** A bald eagle, two metres across, facing +x: dark brown, its head and tail white, its broad wings fingered at the tips. */
-function eagle() {
-  const brown = material('#3a2a1e', 0.75, { side: DoubleSide })
-  const white = material('#efece4', 0.7, { side: DoubleSide })
-  const gold = material('#d9a632', 0.5)
-  const wing = outline([
-    [0.18, 0.05],
-    [0.16, 0.4],
-    [0.12, 0.7],
-    [0.06, 0.82],
-    [0.03, 1],
-    [0, 0.86],
-    [-0.03, 0.99],
-    [-0.06, 0.84],
-    [-0.09, 0.96],
-    [-0.12, 0.8],
-    [-0.15, 0.91],
-    [-0.17, 0.74],
-    [-0.2, 0.84],
-    [-0.22, 0.66],
-    [-0.22, 0.4],
-    [-0.2, 0.05],
-  ])
-  const tail = outline([
-    [-0.24, 0.05],
-    [-0.48, 0.13],
-    [-0.52, 0.04],
-    [-0.52, -0.04],
-    [-0.48, -0.13],
-    [-0.24, -0.05],
-  ])
-  const pair = wings(wing, brown, [0.02, 0.02, 0.04])
-  const root = pivot(
-    [0, 0, 0],
-    part(ellipsoid([0.3, 0.1, 0.11]), brown, [-0.02, 0, 0]),
-    part(ellipsoid([0.085, 0.07, 0.07]), white, [0.32, 0.03, 0]),
-    part(new ConeGeometry(0.026, 0.075, 8).rotateZ(-Math.PI / 2), gold, [0.42, 0.015, 0]),
-    part(tail, white, [0, 0.01, 0]),
-    pair.right,
-    pair.left,
-  )
-  root.rotation.order = 'YXZ'
-  return { root, pair }
+/** The drawing's eagle when nothing moves: soaring over the peaks on the right. */
+const STILL_SOARING = stillState()
+
+/**
+ * Where the depth buffer can no longer tell two surfaces apart, so far off (metres): for the eagle's feathers, laid
+ * one over another a millimetre or so apart, to be spread a little farther apart when it is far off.
+ */
+const where = new Vector3()
+function depthStep(camera, at) {
+  const far = camera.position.distanceTo(where.set(...at))
+  return (far * far) / (camera.near * 2 ** 24)
+}
+
+/**
+ * Pose the eagle (eagleRig.js) as the drawing's is (`state`, in its world):
+ * where it is, heading the way it goes there as seen here, banked into its
+ * turns, climbing and pitched, its wings, tail and head as they are; and
+ * `opacity` as it is drawn.
+ */
+function soar(rig, state, opacity, camera) {
+  const here = soaringAt(state.at)
+  const ahead = soaringAt([state.at[0] + Math.cos(state.heading) * METRE, state.at[1], state.at[2] + Math.sin(state.heading) * METRE])
+  const heading = Math.atan2(here[2] - ahead[2], ahead[0] - here[0])
+  const wings = state.wings ?? holdWings(state, state.time)
+  rig.pose({ ...state, at: [0, 0, 0], heading, wings }, { metre: 1, close: false, spread: Math.max(1, (2.5 * depthStep(camera, here)) / 0.0008) })
+  rig.root.position.set(...here)
+  rig.setOpacity(opacity)
 }
 
 /* ── the mallards ─────────────────────────────────────────────────────── */
@@ -210,13 +200,18 @@ function paddle(time) {
 
 /* ── together ─────────────────────────────────────────────────────────── */
 
-/** The birds, the eagle and the mallards; still, each stays where the drawing has it. */
-export function Wildlife({ still }) {
+/**
+ * The birds, the eagle and the mallards; still, each stays where the drawing
+ * has it. The eagle keeps to the drawing's life (`link`, see BanffSketch):
+ * shown while it soars over the range there; still, over the range unless it
+ * stands on the page's title.
+ */
+export function Wildlife({ still, link }) {
   const parts = useMemo(() => {
     const group = new Group()
     const birds = flocks()
     for (const flock of birds) for (const each of flock.birds) group.add(each.root)
-    const soaring = eagle()
+    const soaring = createEagleRig()
     const ducks = mallards()
     group.add(soaring.root, ...ducks.map((duck) => duck.root))
     return { group, birds, soaring, ducks }
@@ -231,6 +226,7 @@ export function Wildlife({ still }) {
         if (object.material) surfaces.add(object.material)
       })
       for (const each of [...geometries, ...surfaces]) each.dispose()
+      parts.soaring.dispose()
     },
     [parts],
   )
@@ -251,13 +247,12 @@ export function Wildlife({ still }) {
       }
     }
 
-    // Round and round with the circle's centre on its right, banked into the turn, a few slow beats now and then.
-    const { centre, radius, speed } = SOAR
-    const angle = SOAR_START + (speed / radius) * time
-    soaring.root.position.set(centre[0] + radius * Math.cos(angle), centre[1] + 2 * Math.sin(angle / 2), centre[2] + radius * Math.sin(angle))
-    soaring.root.rotation.set(0.36, -angle - Math.PI / 2, 0)
-    const cycle = time % 14
-    raise(soaring.pair, 0.08 + (cycle < 2.4 ? 0.3 * Math.sin(2 * Math.PI * 1.25 * cycle) : 0))
+    // The eagle, as the drawing's: over the range while it soars there, else away (or on the page, over this view).
+    const life = link?.current.life
+    const visit = life?.eagle.soaring
+    if (visit?.visible) soar(soaring, visit.pose ?? visit.state, visit.opacity, state.camera)
+    else if (!life && still && !link?.current.perched) soar(soaring, STILL_SOARING, 1, state.camera)
+    else soaring.root.visible = false
 
     const { along, facing } = paddle(time)
     for (const duck of ducks) {

@@ -90,16 +90,19 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
     return () => element.removeEventListener('wheel', wheel, { capture: true })
   }, [gl, fullscreen, onMove])
 
-  // Moved by hand: no longer at a view.
+  // Moved by hand (dragged, or turned, tilted or zoomed by key or button): no longer at a view.
+  const leaveView = useCallback(() => {
+    const current = state.current
+    current.moved = true
+    if (current.view !== null) {
+      current.view = null
+      onView?.(null)
+    }
+  }, [onView])
   useEffect(() => {
     const started = () => {
-      const current = state.current
-      if (current.move) return
-      current.moved = true
-      if (current.view !== null) {
-        current.view = null
-        onView?.(null)
-      }
+      if (state.current.move) return
+      leaveView()
       onMove?.('drag')
     }
     const changed = () => invalidate()
@@ -109,7 +112,7 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       controls.removeEventListener('start', started)
       controls.removeEventListener('change', changed)
     }
-  }, [controls, invalidate, onView, onMove])
+  }, [controls, invalidate, leaveView, onMove])
 
   useEffect(() => () => controls.dispose(), [controls])
 
@@ -138,20 +141,25 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
     api,
     () => ({
       setView: (name) => goTo(name),
-      recenter: () => goTo(state.current.view ?? state.current.lastView ?? 'iso'),
+      recenter: () => goTo(state.current.view ?? state.current.lastView ?? 'front'),
       zoom: (factor) => {
         if (state.current.move) return
+        leaveView()
         if (factor > 1) controls.dollyIn(factor)
         else controls.dollyOut(1 / factor)
         controls.update()
         invalidate()
       },
       turn: (degrees) => {
+        if (state.current.move) return
+        leaveView()
         controls.rotateLeft((degrees * Math.PI) / 180)
         controls.update()
         invalidate()
       },
       tilt: (degrees) => {
+        if (state.current.move) return
+        leaveView()
         controls.rotateUp((degrees * Math.PI) / 180)
         controls.update()
         invalidate()
@@ -161,7 +169,7 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       /** Whether the camera is at rest at the front view. */
       atFront: () => state.current.view === 'front' && !state.current.move,
     }),
-    [goTo, controls, invalidate],
+    [goTo, controls, invalidate, leaveView],
   )
 
   // A view asked for from outside (the controls), when it differs from where the camera is going.
@@ -173,7 +181,7 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
   useFrame((_, dt) => {
     const current = state.current
     if (!stage || stage.width <= 0) return
-    const goalPoint = principalPoint(current.view ?? current.lastView ?? 'iso', stage, size, wide)
+    const goalPoint = principalPoint(current.view ?? current.lastView ?? 'front', stage, size, wide)
     if (current.view) current.lastView = current.view
     if (!current.point) current.point = { ...goalPoint }
 

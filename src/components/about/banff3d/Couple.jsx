@@ -49,6 +49,13 @@ const STILL = {
 const standard = (hex, roughness, extra = {}) => new MeshStandardMaterial({ color: new Color(hex), roughness, metalness: 0, ...extra })
 
 /**
+ * By moonlight his suit and their hair are lifted to a dark blue-grey, as the
+ * drawing lifts his suit at night (banffSketch.css), so that they stand out
+ * from the dark bank; her gown and his shirt are pale enough as they are.
+ */
+const NIGHT = { suit: new Color('#4a5366'), jacket: new Color('#4a5366'), hair: new Color('#4d4744') }
+
+/**
  * His jacket, with his shirt front painted on it: a white V from his collar
  * to the jacket's button, satin lapels along its edges, and a black bow tie
  * at its top. Painted per pixel, it stays crisp however near we come.
@@ -86,7 +93,7 @@ function jacket() {
 }
 
 function materials() {
-  return {
+  const m = {
     gown: standard('#fffefb', 0.62),
     veil: standard('#ffffff', 0.75, { transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false }),
     skin: standard('#e4c6b0', 0.55),
@@ -99,6 +106,13 @@ function materials() {
     sage: standard('#7c8c68', 0.78),
     stem: standard('#68684a', 0.8),
   }
+  for (const key of Object.keys(NIGHT)) m[key].userData.day = m[key].color.clone()
+  return m
+}
+
+/** Their colours, `night` (0 … 1) of the way to their moonlit lift. */
+function light(m, night) {
+  for (const [key, colour] of Object.entries(NIGHT)) m[key].color.lerpColors(m[key].userData.day, colour, night)
 }
 
 /* ── shapes ───────────────────────────────────────────────────────────── */
@@ -445,7 +459,8 @@ function build() {
   him.root.position.set(...COUPLE.his.map((value, index) => (value - COUPLE.her[index]) / UNIT))
   him.root.scale.setScalar(1.07)
   group.add(her.root, him.root)
-  return { group, her, him, m, life: createCouple() }
+  // `night`: how far into the night their colours are lifted now (null until first lit).
+  return { group, her, him, m, life: createCouple(), night: null }
 }
 
 const at = { her: new Vector3(), him: new Vector3(), clasp: new Vector3(), hand: new Vector3(), target: new Vector3() }
@@ -488,9 +503,10 @@ function pose(scene, { her, him, swing = 0 }) {
 
 /**
  * The bride and groom, living as they do in the drawing; `still`, they stand
- * holding hands, turned to each other.
+ * holding hands, turned to each other. In the light of the scene's
+ * `atmosphere` (palette.js): his suit and their hair lifted at night.
  */
-export function Couple({ still }) {
+export function Couple({ still, atmosphere }) {
   const scene = useMemo(() => build(), [])
 
   useEffect(
@@ -503,6 +519,11 @@ export function Couple({ still }) {
 
   useFrame((_, dt) => {
     if (!still) scene.life.update(Math.min(dt, 0.05))
+    const night = atmosphere?.live.night ?? 0
+    if (night !== scene.night) {
+      scene.night = night
+      light(scene.m, night)
+    }
     pose(scene, still ? STILL : scene.life.pose)
   })
 

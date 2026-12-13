@@ -54,6 +54,12 @@ for (let i = 0, a = 0.37; SPOTS.length < 44; i += 1) {
 const SCALES = [44, 26, 8, -10, -28].flatMap((round, row) =>
   Array.from({ length: 21 }, (_, k) => [0.23 + k * 0.029 + (row % 2) * 0.0145, round]),
 )
+/** The lines of its head, `[s, degrees round from its side]`: the edge of the gill cover, the line of the mouth; and the lateral line down its side. */
+const GILL = [[0.152, 62], [0.185, 34], [0.197, 4], [0.188, -28], [0.16, -56]]
+const MOUTH = [[0.004, -10], [0.032, -22], [0.066, -30]]
+const LATERAL = [[0.2, 16], [0.35, 9], [0.55, 4], [0.72, 2], [0.86, 0]]
+/** Where its eye is, likewise. */
+const EYE_AT = [0.068, 20]
 
 /** How the body tapers at s: half its width, and its reach above and below the spine. */
 function girth(s) {
@@ -209,12 +215,12 @@ export function drawTrout(frame, view, { scull = 0, close = false, small = false
 
   const line = (list) => strand(list.map(([s, round]) => see(skin(s, onSide(round * RAD)))))
   // The head: the edge of the gill cover, the line of the mouth, and the lateral line down its side.
-  const gill = line([[0.152, 62], [0.185, 34], [0.197, 4], [0.188, -28], [0.16, -56]])
-  const mouth = line([[0.004, -10], [0.032, -22], [0.066, -30]])
-  const lateral = small ? '' : line([[0.2, 16], [0.35, 9], [0.55, 4], [0.72, 2], [0.86, 0]])
+  const gill = line(GILL)
+  const mouth = line(MOUTH)
+  const lateral = small ? '' : line(LATERAL)
 
-  const eye = skin(0.068, onSide(20 * RAD), 1)
-  const seenEye = faces(sub(skin(0.068, onSide(20 * RAD), 1.4), eye)) > 0.1 ? see(eye) : null
+  const eye = skin(EYE_AT[0], onSide(EYE_AT[1] * RAD), 1)
+  const seenEye = faces(sub(skin(EYE_AT[0], onSide(EYE_AT[1] * RAD), 1.4), eye)) > 0.1 ? see(eye) : null
   const dots = (size) => SPOTS.filter((spot) => spot[2] === size).map(([s, round]) => {
     const r = onSide(round * RAD)
     if (visible(s, r) < 0.12) return ''
@@ -257,6 +263,27 @@ export function drawTrout(frame, view, { scull = 0, close = false, small = false
 /** How large its eye is, and the pupil in it, in lengths of the fish. */
 export const EYE = 0.0155
 export const PUPIL = 0.009
+
+/**
+ * The trout's measurements, as above, for the 3D scene to model it by
+ * (banff3d/Trout.jsx): in lengths of the fish and degrees round its body.
+ */
+export const TROUT_SHAPE = {
+  body: BODY,
+  balance: BALANCE,
+  tail: TAIL,
+  dorsal: DORSAL,
+  adipose: ADIPOSE,
+  anal: ANAL,
+  pectoral: PECTORAL,
+  pelvic: PELVIC,
+  spots: SPOTS,
+  gill: GILL,
+  mouth: MOUTH,
+  lateral: LATERAL,
+  eye: EYE_AT,
+  wavelength: WAVELENGTH,
+}
 /** How far below the point it is held by its middle hangs: the depth of its back there. */
 export const HELD_AT = 0.094
 

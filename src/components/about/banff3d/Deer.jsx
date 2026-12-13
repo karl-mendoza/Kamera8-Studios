@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three'
-import { BODY, BRISKET, createHerd, DUTY, HEAD, LEGS, MIDDLE, NEAR_LEG, PITCH_PIVOT, STILL_HERD, TAIL, TRAVEL, WITHERS } from '../banffDeer'
+import { BODY, BRISKET, createHerd, DUTY, HEAD, LEGS, MIDDLE, PITCH_PIVOT, STILL_HERD, TAIL, TRAVEL, WITHERS } from '../banffDeer'
 import { deerAt, metresAt } from './layout'
 import { clamp, lerp, smoothstep } from './noise'
 
@@ -22,10 +22,18 @@ import { clamp, lerp, smoothstep } from './noise'
 
 const DEG = Math.PI / 180
 /**
- * A mule deer's summer coat, as it looks in daylight: the drawing's tan
- * (COAT in banffDeer.js) is a pencil tint, a little light for a lit hide.
+ * A mule deer's summer coat, as it looks in daylight: a warm brown, darker
+ * along the back and down the legs, with the pale belly, throat and rump that
+ * show its shape against the straw of the meadow. (The drawing's tan, COAT in
+ * banffDeer.js, is a pencil tint, too light for a lit hide in that grass.)
  */
-const HIDE = { coat: '#9c8068', back: '#77604e', pale: '#e9e1d4' }
+const HIDE = { coat: '#86634a', back: '#5f4635', pale: '#ece5d8', leg: '#6b4f3b', dark: '#1b1714' }
+/**
+ * By moonlight its colours are lifted, as the drawing keeps its deer pale on
+ * the dark page (banffSketch.css), so that they still show on the dark bank:
+ * so many times, and its darkest parts (eyes, nose, hooves) less.
+ */
+const NIGHT_LIFT = { hide: 4.5, dark: 2 }
 const mirror = ([x, y]) => [-x, -y]
 /** The stretch of the drawing they walk in and out of: out past its left edge, to the thicket there (world.js). */
 const VIEW = { left: -330, right: 2600 }
@@ -181,15 +189,24 @@ function shapes() {
   }
 }
 
-/** Each deer's own materials, so each can fade by itself (dithered, so it needs no sorting). */
+/** Each deer's own materials, so each can fade by itself (dithered, so it needs no sorting). Each keeps its colour by day, to be lifted from at night. */
 function materials() {
   const make = (options) => new MeshStandardMaterial({ roughness: 0.88, metalness: 0, alphaHash: true, ...options })
-  return {
+  const m = {
     coat: make({ vertexColors: true }),
     plain: make({ color: new Color(HIDE.coat) }),
     pale: make({ color: new Color(HIDE.pale) }),
-    leg: make({ color: new Color(NEAR_LEG) }),
-    dark: make({ color: new Color('#1b1714'), roughness: 0.35 }),
+    leg: make({ color: new Color(HIDE.leg) }),
+    dark: make({ color: new Color(HIDE.dark), roughness: 0.35 }),
+  }
+  for (const material of Object.values(m)) material.userData.day = material.color.clone()
+  return m
+}
+
+/** A deer's colours, `night` (0 … 1) of the way to their moonlit lift. */
+function light(d, night) {
+  for (const [key, material] of Object.entries(d.m)) {
+    material.color.copy(material.userData.day).multiplyScalar(lerp(1, key === 'dark' ? NIGHT_LIFT.dark : NIGHT_LIFT.hide, night))
   }
 }
 
@@ -343,9 +360,10 @@ function pose(d, p) {
 
 /**
  * The doe and her yearling, living as they do in the drawing; `still`, they
- * stand at their places as drawn when nothing moves.
+ * stand at their places as drawn when nothing moves. In the light of the
+ * scene's `atmosphere` (palette.js): lifted at night.
  */
-export function Deer({ still }) {
+export function Deer({ still, atmosphere }) {
   const herd = useMemo(() => {
     const s = shapes()
     const members = STILL_HERD.map(() => deer(s))
@@ -354,7 +372,8 @@ export function Deer({ still }) {
     const life = createHerd()
     // On, to where they first stand at their places, grazing and looking round, as the drawing has them by now.
     for (let time = 0; time < 30 && !life.members.every((member) => member.visible && member.opacity > 0.99); time += 0.1) life.update(0.1, VIEW)
-    return { s, members, group, life }
+    // `night`: how far into the night their colours are lifted now (null until first lit).
+    return { s, members, group, life, night: null }
   }, [])
 
   useEffect(
@@ -367,6 +386,11 @@ export function Deer({ still }) {
 
   useFrame((_, dt) => {
     if (!still) herd.life.update(Math.min(dt, 0.05), VIEW)
+    const night = atmosphere?.live.night ?? 0
+    if (night !== herd.night) {
+      herd.night = night
+      for (const d of herd.members) light(d, night)
+    }
     herd.members.forEach((d, index) => {
       const member = herd.life.members[index]
       const p = still ? STILL_HERD[index] : member.deer

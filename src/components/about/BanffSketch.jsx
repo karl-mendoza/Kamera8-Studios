@@ -3,6 +3,7 @@ import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'reac
 import { createPortal } from 'react-dom'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { cn } from '@/utils/cn'
+import { sceneSound } from './banffAudio'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
 import { createHerd, DEER, HERD_LAYOUT, stillShifts } from './banffDeer'
 import { drawRiver, partsOf, write } from './banffDraw'
@@ -12,6 +13,7 @@ import { anchorOf, drawingIn, drawOnPage, followViewport, landingPlace, screenAt
 import { perchedStill } from './banffPerch'
 import { createRiver, RIVER_BOX } from './banffRiver'
 import { buildScene, DARK, INK, PACE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
+import { createSoundTrack } from './banffSound'
 import { stillSchool } from './banffSchool'
 import { SketchRainbow } from './SketchRainbow'
 import { Mist, SketchRiver, Spray, Trout } from './SketchRiver'
@@ -373,16 +375,17 @@ export function PageEagle({ ref }) {
 
 /**
  * A deer, facing right: a jointed drawing whose parts carry their names
- * (`data-part`), so the page can pose it frame by frame (banffDeer.js). The
- * legs, far pair first, each a leg and a cannon hinged at the knee or hock;
- * the body over their tops; the tail; the neck, drawn afresh between body and
- * head; and the head with its ears.
+ * (`data-part`), so the page can pose it frame by frame (banffDeer.js). Its
+ * shadow on the bank; the legs, far pair first, each a leg and a cannon
+ * hinged at the knee or hock; the body over their tops; the tail; the neck,
+ * drawn afresh between body and head; and the head with its ears.
  */
 export function SketchDeer({ frame }) {
   const { transforms: t, paths } = frame
   return (
     <svg viewBox={DEER.view} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
       <g transform="scale(-1 1)">
+        <Shape shape={DEER.shadow} />
         {DEER.legs.map((leg, index) => (
           <g key={index} data-part={`upper${index}`} transform={t[`upper${index}`]}>
             <Shape shape={leg.upper} />
@@ -555,6 +558,9 @@ function pose(parts, frame) {
   for (const [key, value] of Object.entries(frame.paths)) write(parts[key], 'd', value)
 }
 
+/** The eagle over the page when it is not drawn here (drawOnPage). */
+const GONE = { visible: false }
+
 /**
  * The doe and her yearling, the bride and groom, the trout in the river and
  * the eagle, living: while `running`, every frame decides what each of them
@@ -568,15 +574,25 @@ function pose(parts, frame) {
  * does, the picture is raised as a camera tilts down (banffRiver.js), as far
  * as the water it fishes needs, and let down again after. `drift` is how far
  * the river's plane is moved, across and up, with the pointer.
+ *
+ * Under the scene's 3D view (`under`), the drawing is out of sight: what is in
+ * it holds still, but the eagle lives on over the page, and the river with
+ * it, for the 3D view to show (see `link` on BanffSketch); and once the 3D
+ * view can draw that eagle in three dimensions (`inThree`), it does, in place
+ * of the drawing's.
  */
-function useLife(running, layer, { root, stage, herd, couple, river: stream, eagle, pageEagle }, [driftX, driftY]) {
+function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, couple, river: stream, eagle, pageEagle }, [driftX, driftY]) {
   const life = useRef(null)
   useEffect(() => {
     if (!running || !root.current || !stage.current || !herd.current || !couple.current || !stream.current || !eagle.current) return undefined
-    life.current ??= { herd: createHerd(), couple: createCouple(), river: createRiver(), eagle: createEagle() }
-    const { herd: doeAndYearling, couple: brideAndGroom, river, eagle: baldEagle } = life.current
+    life.current ??= { herd: createHerd(), couple: createCouple(), river: createRiver(), eagle: createEagle(), sound: createSoundTrack() }
+    if (linkRef) linkRef.current.life = life.current
+    const { herd: doeAndYearling, couple: brideAndGroom, river, eagle: baldEagle, sound: track } = life.current
     const { soaring, perching } = baldEagle
-    const deer = [...herd.current.querySelectorAll('[data-deer]')].map((node) => ({ node, parts: partsOf(node), shown: null, at: null, opacity: null }))
+    // The eagle's bill keeps the time of its calls as they are heard, while they are (banffVoice.js).
+    perching.voice.clock = sceneSound.clock
+    soaring.voice.clock = sceneSound.clock
+    const deer =[...herd.current.querySelectorAll('[data-deer]')].map((node) => ({ node, parts: partsOf(node), shown: null, at: null, opacity: null }))
     const pair = partsOf(couple.current)
     const water = { parts: partsOf(stream.current) }
     const bird = { node: eagle.current, parts: partsOf(eagle.current), shown: null, opacity: null }
@@ -640,45 +656,62 @@ function useLife(running, layer, { root, stage, herd, couple, river: stream, eag
       // What is in view, from where the page is scrolled: nothing is measured here, so the page is not laid out mid-frame.
       const screen = screenAt(anchor, landing?.nav ?? 0, scrolled.viewport)
       const place = landing && { ...landing, screen, drawing }
-      doeAndYearling.update(dt, view)
-      doeAndYearling.members.forEach((member, index) => {
-        const figure = deer[index]
-        if (!figure) return
-        if (figure.shown !== member.visible) {
-          figure.node.style.visibility = member.visible ? 'visible' : 'hidden'
-          figure.shown = member.visible
-        }
-        if (!member.visible) return
-        // Along the bank, and turned about the middle of its body: facing right, left, or on its way round.
-        const at = `translate3d(${pct(member.shift / HERD_LAYOUT[index].box.w)}, 0, 0) scaleX(${member.facing.toFixed(3)})`
-        if (figure.at !== at) {
-          figure.node.style.transform = at
-          figure.at = at
-        }
-        // Fading in, where they first appear.
-        const opacity = member.opacity.toFixed(2)
-        if (figure.opacity !== opacity) {
-          figure.node.style.opacity = opacity
-          figure.opacity = opacity
-        }
-        pose(figure.parts, member.frame)
-      })
-      brideAndGroom.update(dt)
-      pose(pair, brideAndGroom.frame)
+      // Under the 3D view, the drawing's own figures hold still where they are.
+      const hidden = under.current
+      if (!hidden) {
+        doeAndYearling.update(dt, view)
+        doeAndYearling.members.forEach((member, index) => {
+          const figure = deer[index]
+          if (!figure) return
+          if (figure.shown !== member.visible) {
+            figure.node.style.visibility = member.visible ? 'visible' : 'hidden'
+            figure.shown = member.visible
+          }
+          if (!member.visible) return
+          // Along the bank, and turned about the middle of its body: facing right, left, or on its way round.
+          const at = `translate3d(${pct(member.shift / HERD_LAYOUT[index].box.w)}, 0, 0) scaleX(${member.facing.toFixed(3)})`
+          if (figure.at !== at) {
+            figure.node.style.transform = at
+            figure.at = at
+          }
+          // Fading in, where they first appear.
+          const opacity = member.opacity.toFixed(2)
+          if (figure.opacity !== opacity) {
+            figure.node.style.opacity = opacity
+            figure.opacity = opacity
+          }
+          pose(figure.parts, member.frame)
+        })
+        brideAndGroom.update(dt)
+        pose(pair, brideAndGroom.frame)
+      }
       // The river, framed: raised while the eagle fishes it. What lives in it is drawn while any of it is in view.
+      // Under the 3D view, it may be fished only while that looks at it as the drawing does.
+      river.open = linkRef?.current.fishing?.() ?? true
       river.settle(dt, drawing, screen, { x: driftX.get(), y: driftY.get() })
       const tilt = Math.round(river.raised * 100) / 100
       if (tilt !== raised) {
         stage.current.style.transform = tilt ? `translate3d(0, ${-tilt}px, 0)` : ''
+        linkRef?.current.raise?.(tilt)
         raised = tilt
       }
-      const shown = river.shown(screen)
+      const inSight = river.shown(screen)
+      const shown = !hidden && inSight
       river.update(dt, shown)
       // The eagle, over the page or the range: hidden while it is away; faded in, and into the haze, by its opacity;
-      // each part redrawn.
+      // each part redrawn. Over the range it is in the drawing, out of sight under the 3D view (which shows it there).
       baldEagle.update(dt, sky, place, river)
-      if (onPage && place) drawOnPage(onPage, perching, place, river)
+      // What is heard, from this same life whichever view shows it: so the drawing and the 3D view sound alike, and
+      // going from one to the other neither repeats a sound nor drops one (banffSound.js, banffAudio.js).
+      sceneSound.hear(track.listen(dt, { eagle: baldEagle, place, view, river, inSight }))
+      const solid = hidden && inThree.current ? linkRef?.current.pageEagle : null
+      solid?.draw(place ? perching : null, place)
+      if (onPage && place) drawOnPage(onPage, solid ? GONE : perching, place, solid ? null : river)
       if (shown) drawRiver(water, river)
+      if (hidden) {
+        id = requestAnimationFrame(frame)
+        return
+      }
       if (bird.shown !== soaring.visible) {
         bird.node.style.visibility = soaring.visible ? 'visible' : 'hidden'
         bird.shown = soaring.visible
@@ -703,12 +736,18 @@ function useLife(running, layer, { root, stage, herd, couple, river: stream, eag
       cancelAnimationFrame(id)
       observer?.disconnect()
       scrolled.stop()
+      sceneSound.hush()
     }
-  }, [running, layer, root, stage, herd, couple, stream, eagle, pageEagle, driftX, driftY])
+  }, [running, under, inThree, linkRef, layer, root, stage, herd, couple, stream, eagle, pageEagle, driftX, driftY])
 }
 
-/** With nothing moving, the eagle stands on the page's title, where it can; else it stays over the range. The picture is where it rests. */
-function useStillPerch(still, layer, { root, stage, eagle, pageEagle }) {
+/**
+ * With nothing moving, the eagle stands on the page's title, where it can;
+ * else it stays over the range. The picture is where it rests. `linkRef` hears
+ * which (see BanffSketch). Under the 3D view, once it can be (`inThree`), the
+ * eagle on the title is drawn in three dimensions there.
+ */
+function useStillPerch(still, linkRef, layer, inThree, { root, stage, eagle, pageEagle }) {
   useEffect(() => {
     if (still) stage.current?.style.removeProperty('transform')
     if (!still || !layer || !pageEagle.current || !eagle.current) return undefined
@@ -717,15 +756,18 @@ function useStillPerch(still, layer, { root, stage, eagle, pageEagle }) {
     const draw = () => {
       const place = landingPlace(titleNear(root.current), layer)
       const perched = place ? perchedStill(place) : null
-      drawOnPage(onPage, perched ?? { visible: false }, place)
+      const solid = inThree ? linkRef?.current.pageEagle : null
+      solid?.draw(perched, place)
+      drawOnPage(onPage, (solid ? null : perched) ?? GONE, place)
       overRange.node.style.visibility = perched ? 'hidden' : 'visible'
+      if (linkRef) linkRef.current.perched = Boolean(perched)
     }
     draw()
     document.fonts?.ready.then(draw)
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(draw)
     observer?.observe(layer)
     return () => observer?.disconnect()
-  }, [still, layer, root, stage, eagle, pageEagle])
+  }, [still, linkRef, layer, inThree, root, stage, eagle, pageEagle])
 }
 
 /**
@@ -775,9 +817,16 @@ function useStillHerd(still, { root, stage, herd }) {
  *
  * `paused`: shown under the scene's 3D view (BanffSceneViewer), it holds still with
  * every plane where the drawing has it, so the two match as one fades into the
- * other, and the eagle over the page fades away; it carries on when unpaused.
+ * other; it carries on when unpaused. The eagle over the page lives on all the
+ * while, and fishes the river the 3D view shows. `link` (a ref) is how the two
+ * keep together: the sketch puts its `life` there (the river with its trout
+ * and water, and the eagle) and whether, with nothing moving, the eagle is
+ * `perched` on the title; it asks it whether the river may be `fishing` now,
+ * and tells it how far the picture is raised (`raise`, in pixels). Once the
+ * 3D view can draw the eagle over the page in three dimensions (`eagleIn3d`),
+ * it draws it there (`pageEagle` on the link) in place of the drawing's.
  */
-export function BanffSketch({ className, paused = false }) {
+export function BanffSketch({ className, paused = false, link = null, eagleIn3d = false }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const herdRef = useRef(null)
@@ -815,13 +864,18 @@ export function BanffSketch({ className, paused = false }) {
   const particles = useDepth(scrollYProgress, pointer, -26 * moving, 22 * moving, settled)
 
   const figures = { root: ref, stage: stageRef, herd: herdRef, couple: coupleRef, river: riverRef, eagle: eagleRef, pageEagle: pageEagleRef }
-  useLife(play === 'on' && visible && !paused, layer, figures, [near.x, near.y])
-  useStillPerch(still && scene !== null, layer, figures)
-  useStillHerd(still && scene !== null, figures)
-  // Paused, the picture is not raised (as it is while the eagle fishes the river), so it is just where the drawing has it.
+  // Whether the drawing is under the 3D view now: read by its life each frame, which goes on regardless.
+  const under = useRef(paused)
   useEffect(() => {
-    if (paused) stageRef.current?.style.removeProperty('transform')
+    under.current = paused
   }, [paused])
+  const inThree = useRef(eagleIn3d)
+  useEffect(() => {
+    inThree.current = eagleIn3d
+  }, [eagleIn3d])
+  useLife(play === 'on' && visible, under, inThree, link, layer, figures, [near.x, near.y])
+  useStillPerch(still && scene !== null, link, layer, eagleIn3d, figures)
+  useStillHerd(still && scene !== null, figures)
 
   // Keep the pencil lines a fine, even weight on screen however large the drawing is shown: they thin a little on
   // small screens, where the hatching packs closer, so the shading keeps its tone.
@@ -1053,7 +1107,7 @@ export function BanffSketch({ className, paused = false }) {
       {/* The eagle again, over the page: out of sight until it comes to stand on the title. */}
       {layer
         ? createPortal(
-            <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: paused ? 0 : 1 }}>
+            <div className="absolute inset-0">
               <PageEagle key={still ? 'still' : 'living'} ref={pageEagleRef} />
             </div>,
             layer,

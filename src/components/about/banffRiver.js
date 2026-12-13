@@ -39,6 +39,8 @@ export function createRiver(rand = Math.random) {
     school: createSchool(rand),
     water: createWater(rand),
     mark: MARK,
+    /** Whether it may be fished now: not while the scene's 3D view looks at it from elsewhere than the drawing's own view. */
+    open: true,
     looking: false,
     raised: 0,
     speed: {},
@@ -53,7 +55,7 @@ export function createRiver(rand = Math.random) {
   return Object.assign(river, {
     /** Whether the river can be in view, with what is in view of the page now. */
     reachable(place, screen) {
-      if (!place) return false
+      if (!place || !river.open) return false
       const x = place.left + MARK.x * place.scale
       const y = place.top + MARK.y * place.scale - wanted(place, screen)
       const across = screen.right - screen.left

@@ -7,9 +7,15 @@ import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { cn } from '@/utils/cn'
 
-/** Behind the text on wide screens, the page's paper colour lies over the artwork in a soft pool, so the words stay clear. */
-const VEIL =
-  'bg-[radial-gradient(ellipse_42%_64%_at_24%_54%,--alpha(var(--background)/86%),--alpha(var(--background)/62%)_52%,--alpha(var(--background)/0%)_100%)]'
+/**
+ * Behind the text on wide screens, the page's paper colour lies over the artwork in a soft pool, so the words stay
+ * clear. It thins away over the space under the text (as tall as the section's padding at its foot), so the figures
+ * standing there, the deer and the bride and groom, are seen as clearly as the rest of the picture.
+ */
+const VEIL = cn(
+  'bg-[radial-gradient(ellipse_42%_64%_at_24%_54%,--alpha(var(--background)/86%),--alpha(var(--background)/62%)_52%,--alpha(var(--background)/0%)_100%)]',
+  '[mask-image:linear-gradient(to_top,transparent_max(9rem,12.2vw_+_0.5rem),#000_calc(max(9rem,12.2vw_+_0.5rem)_+_5rem))]',
+)
 
 /**
  * Shared layout for the simple text pages (About, Weddings, Engagements).

@@ -3,8 +3,8 @@
  * looked about it, a trout rises in the river; the eagle sees it, and from
  * there one thing follows from another:
  *
- *   OBSERVING      it turns its head to the trout, and follows it with its eyes
- *   TARGETING      leans out, low and forward, its head bobbing as it judges how far it is
+ *   OBSERVING      it turns its head to the trout, and holds it there, following it with its eyes
+ *   TARGETING      leans out, low and forward, its head steady on the trout
  *   PREPARING      sinks on its legs, shifts its wings and opens them
  *   TAKEOFF        springs from the letter, with a stroke or two of its wings
  *   DIVING         rolls over and drops on half-closed wings, then flares over the water, legs forward and talons open
@@ -37,6 +37,12 @@ const STRIKING = 2.5
 const CARRYING = 4.7
 /** How long it needs to drop on its prey, at least and at most; and when, before it strikes, it flares and its legs come down. */
 const DIVE = { least: 1.6, most: 2.15, flare: 0.62, legs: 0.9 }
+/**
+ * How long it watches the trout once it has seen it, and how long it is then set on it before it goes: once the
+ * water is in view, as the picture has tilted down to it since the eagle first looked along the river.
+ */
+const OBSERVED = 0.9
+const TARGETED = 0.61
 /** Its way into the page counts for this much as it turns, and turns it no further than so far (radians), so it is seen from its side. */
 const SIDELONG = 0.16
 const ASIDE = 0.16
@@ -55,14 +61,18 @@ function nearnessThere({ page, metre, river }) {
   return clamp(Math.max(there / metre, LEAST), 0.2, 1)
 }
 
+/** How far down it tips its head, at most (degrees): in the air, and standing on the letter, where its eyes do the rest. */
+const DEEPEST = -42
+const DEEPEST_STANDING = -20
+
 /** Turn its head to look at a point of the page: at it as it lies on the page, so that we see its face. Its eyes look lower than its bill points. */
-function look(state, scene, [x, y], time, dt, aside = 0) {
+function look(state, scene, [x, y], time, dt, deepest = DEEPEST) {
   const near = pageNearness(state.at[2], 1)
   const raised = 0.1 + 0.14 * clamp(state.pitch / 50, 0, 1)
   const [hx, hy] = scene.onPage(add(state.at, [0.15 * Math.cos(state.heading) * near, raised * near, 0]))
   const way = x >= hx ? 0.1 : Math.PI - 0.1
-  ease(state, 'headTurn', clamp(-wrap(way - state.heading) / DEG, -80, 80) + aside, time, dt)
-  ease(state, 'headTip', clamp((-0.68 * Math.atan2(y - hy, Math.max(1, Math.abs(x - hx)))) / DEG, -42, 20), time, dt)
+  ease(state, 'headTurn', clamp(-wrap(way - state.heading) / DEG, -80, 80), time, dt)
+  ease(state, 'headTip', clamp((-0.68 * Math.atan2(y - hy, Math.max(1, Math.abs(x - hx)))) / DEG, deepest, 20), time, dt)
 }
 
 /** Turn its body to the way it is going (metres a second across and up the page, and into it), or `aside` from that, and roll into the turn, and `over`. */
@@ -197,7 +207,6 @@ export const HUNT = {
       // The trout comes up: a ring where its back breaks the surface.
       state.risen = true
       river.school.rise()
-      state.looks = 0.42
     }
     if (!state.ringed && t > 0.16) {
       state.ringed = true
@@ -208,15 +217,11 @@ export const HUNT = {
     stand(state, { ...WATCHING, pitch: WATCHING.pitch + 0.8 * Math.sin(state.time * 1.9 + state.seed) }, 0.6, dt)
     settleFeathers(state, dt)
     ease(state, 'heading', -0.26, 0.9, dt)
-    // Up with its head at the first stir; then quick turns of it, quite still between, as it follows the trout.
-    ease(state, 'neck', t > 0.3 && t < 0.95 ? 1.3 : 1, 0.3, dt)
-    if (t > state.looks) {
-      state.sees = river.at(river.school.quarry)
-      state.looks = t + 0.5
-    }
-    if (state.sees) look(state, scene, state.sees, 0.16, dt)
-    river.looking = t > 0.7
-    if ((t > 2.5 && river.settled(scene.page.drawing, scene.page.screen)) || t > 5) enter(state, 'TARGETING')
+    // At the first stir its head goes smoothly to the trout, and stays on it, following it as it glides.
+    ease(state, 'neck', 1, 0.4, dt)
+    if (t > 0.2) look(state, scene, river.at(river.school.quarry), t < 0.8 ? 0.26 : 0.4, dt, DEEPEST_STANDING)
+    river.looking = true
+    if (t > OBSERVED) enter(state, 'TARGETING')
   },
 
   TARGETING(state, dt, scene) {
@@ -226,20 +231,19 @@ export const HUNT = {
     stand(state, AIMING, 0.7, dt)
     settleFeathers(state, dt)
     ease(state, 'heading', -0.1, 0.8, dt)
-    // Locked on it: its head moves with the trout, and bobs to judge how far it is.
-    const bob = t > 0.3 && t < 1.5 ? Math.sin((t - 0.3) * Math.PI * 2 * 1.25) : 0
-    ease(state, 'neck', 0.7 + 0.34 * bob, 0.12, dt)
-    look(state, scene, river.at(river.school.quarry), 0.12, dt, 5 * bob)
+    // Locked on it: its head drawn in a little as it leans out, and held steady on the trout.
+    ease(state, 'neck', 0.75, 0.35, dt)
+    look(state, scene, river.at(river.school.quarry), 0.25, dt, DEEPEST_STANDING)
     ease(state, 'tailSpread', 22, 0.5, dt)
     ease(state, 'tailPitch', -7, 0.5, dt)
-    if (t > 1.65) enter(state, 'PREPARING')
+    if ((t > TARGETED && river.settled(scene.page.drawing, scene.page.screen)) || t > TARGETED + 2.5) enter(state, 'PREPARING')
   },
 
   PREPARING(state, dt, scene) {
     const t = state.since
     stand(state, CROUCH, 0.5, dt)
     ease(state, 'heading', 0.02, 0.45, dt)
-    look(state, scene, scene.river.at(scene.river.school.quarry), 0.12, dt)
+    look(state, scene, scene.river.at(scene.river.school.quarry), 0.12, dt, DEEPEST_STANDING)
     ease(state, 'neck', 0.4, 0.4, dt)
     ease(state, 'balancing', 0, 0.2, dt)
     ease(state, 'raised', t > 0.4 ? 1 : 0, 0.25, dt)
@@ -432,8 +436,10 @@ export function drawCatch(state, scene, view, feet, dt) {
   const frame = troutFrame(feet, held.heading, held.rise, length)
   // Held by the back: it hangs from there.
   frame.at = sub(feet, times(frame.u, HELD_AT * 0.86))
-  const parts = drawTrout(frame, view, { bend: held.bend, sag: held.sag, wave: { phase: held.phase, amp: held.amp }, scull: 20 * Math.sin(held.time * 9), close: true })
-  return { parts, size: length * pageNearness(state.at[2], 1), light: parts.gloss }
+  const pose = { frame, bend: held.bend, sag: held.sag, phase: held.phase, amp: held.amp, scull: 20 * Math.sin(held.time * 9) }
+  const parts = drawTrout(frame, view, { bend: pose.bend, sag: pose.sag, wave: { phase: pose.phase, amp: pose.amp }, scull: pose.scull, close: true })
+  // `pose`: as it is drawn, for the scene's 3D view to pose its own trout so.
+  return { parts, size: length * pageNearness(state.at[2], 1), light: parts.gloss, pose }
 }
 
 /** The eagle's reflection in the river, as it comes low over it. `shapes` are its largest outlines, as drawn. */

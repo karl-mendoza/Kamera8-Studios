@@ -76,10 +76,15 @@ describe('the About scene’s 2D / 3D switch', () => {
     expect(button(/3D/)).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByTestId('scene-3d')).toBeInTheDocument()
     expect(await screen.findByRole('group', { name: 'Camera view' })).toBeInTheDocument()
-    // It comes in at the drawing's own view, then the camera rises to show the depth.
-    await waitFor(() => expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'true'), { timeout: 3000 })
+    // It comes in at the drawing's own view, and stays there until asked to move.
+    expect(await screen.findByText('Showing the scene in 3D.', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(cameraView(/front/i)).toHaveAttribute('aria-pressed', 'true')
+    expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'false')
+    expect(stub.calls.filter(([kind]) => kind === 'view')).toEqual([])
+
+    await user.click(cameraView(/iso/i))
+    expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'true')
     expect(stub.calls).toContainEqual(['view', 'iso'])
-    expect(screen.getByText('Showing the scene in 3D.')).toBeInTheDocument()
 
     await user.click(cameraView(/side/i))
     expect(cameraView(/side/i)).toHaveAttribute('aria-pressed', 'true')

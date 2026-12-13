@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AgXToneMapping, DirectionalLight, FogExp2, HemisphereLight, PerspectiveCamera, Vector3 } from 'three'
+import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { Bridge } from './Bridge'
 import { CameraRig } from './CameraRig'
 import { Clouds } from './Clouds'
@@ -11,10 +12,13 @@ import { installAir } from './glsl'
 import { Terrain } from './Terrain'
 import { SUN } from './layout'
 import { loadWorld } from './loadWorld'
+import { PageEagle } from './PageEagle'
 import { Plants } from './Plants'
 import { createAtmosphere } from './palette'
 import { Sky } from './Sky'
+import { Splash } from './Splash'
 import { landDetail } from './textures'
+import { Trout } from './Trout'
 import { NOT_REFLECTED, Water } from './Water'
 import { Wildlife } from './Wildlife'
 import { CENTRE } from './world'
@@ -147,9 +151,7 @@ function Ready({ onReady }) {
   return null
 }
 
-function Scene({ world, theme, quality, still, onReady, rig }) {
-  // Made once: a change of theme is eased into from there (Atmosphere), not started afresh.
-  const [atmosphere] = useState(() => createAtmosphere(theme))
+function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig }) {
   const detail = useMemo(() => landDetail(world.detail), [world])
   useEffect(() => () => detail.dispose(), [detail])
   return (
@@ -160,11 +162,13 @@ function Scene({ world, theme, quality, still, onReady, rig }) {
       <Clouds atmosphere={atmosphere} still={still} />
       <Terrain world={world} detail={detail} />
       <Water world={world} atmosphere={atmosphere} quality={quality} still={still} />
+      <Trout atmosphere={atmosphere} still={still} link={link} />
+      <Splash atmosphere={atmosphere} link={link} />
       <Plants world={world} still={still} />
       <Bridge />
-      <Couple still={still} />
-      <Deer still={still} />
-      <Wildlife still={still} />
+      <Couple still={still} atmosphere={atmosphere} />
+      <Deer still={still} atmosphere={atmosphere} />
+      <Wildlife still={still} link={link} />
       <CameraRig {...rig} still={still} />
       <Ready onReady={onReady} />
     </>
@@ -177,10 +181,16 @@ function Scene({ world, theme, quality, still, onReady, rig }) {
  * and rainbow, lit and shadowed, the water mirroring it all. Seen from the
  * front, it is where the drawing is: `stage` is the drawing's box on the
  * canvas. `active` runs it; inactive, it does nothing. `api` is filled with
- * the camera's controls (CameraRig).
+ * the camera's controls (CameraRig). `link` is the drawing's life (see
+ * BanffSketch), which its trout, the water's rings and splashes and the
+ * eagle over the range keep to. The eagle over the page is drawn in 3D too
+ * (PageEagle), while `pageEagle` says so; `onEagle` hears whether it can be.
  */
-export default function Banff3D({ theme, stage, active, still, view, wide, fullscreen, api, onView, onMove, onReady, onError }) {
+export default function Banff3D({ theme, stage, active, still, view, wide, fullscreen, api, link, pageEagle = false, onView, onMove, onReady, onEagle, onError }) {
   const quality = useMemo(() => qualityFor(), [])
+  // Made once: a change of theme is eased into from there (Atmosphere), not started afresh. The eagle over the page is lit by it too.
+  const [atmosphere] = useState(() => createAtmosphere(theme))
+  const layer = useContext(ArtLayerContext)
   const camera = useMemo(() => {
     const lens = new PerspectiveCamera(FOV, FRAME.width / FRAME.height, 0.8, 60000)
     lens.manual = true
@@ -194,6 +204,16 @@ export default function Banff3D({ theme, stage, active, still, view, wide, fulls
   useEffect(() => {
     failed.current = onError
   }, [onError])
+  // Closing: from then on a lost context is the canvas letting its own go, not a failure. A layout
+  // effect, so the flag is up before the Canvas below starts its teardown (React clears a component's
+  // layout effects before its children's), however soon after that the context goes.
+  const closing = useRef(false)
+  useLayoutEffect(() => {
+    closing.current = false
+    return () => {
+      closing.current = true
+    }
+  }, [])
   useEffect(() => {
     let cancelled = false
     installAir()
@@ -208,22 +228,28 @@ export default function Banff3D({ theme, stage, active, still, view, wide, fulls
 
   const rig = { api, stage, view, wide, fullscreen, onView, onMove }
   return (
-    <Canvas
-      camera={camera}
-      dpr={quality.dpr}
-      shadows="percentage"
-      frameloop={active ? (still ? 'demand' : 'always') : 'never'}
-      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = AgXToneMapping
-        gl.domElement.addEventListener('webglcontextlost', (event) => {
-          event.preventDefault()
-          onError?.(new Error('The 3D view lost its graphics context'))
-        })
-      }}
-      style={{ position: 'absolute', inset: 0 }}
-    >
-      {world ? <Scene world={world} theme={theme} quality={quality} still={still} onReady={onReady} rig={rig} /> : null}
-    </Canvas>
+    <>
+      <Canvas
+        camera={camera}
+        dpr={quality.dpr}
+        shadows="percentage"
+        frameloop={active ? (still ? 'demand' : 'always') : 'never'}
+        gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = AgXToneMapping
+          gl.domElement.addEventListener('webglcontextlost', (event) => {
+            if (closing.current) return
+            event.preventDefault()
+            failed.current?.(new Error('The 3D view lost its graphics context'))
+          })
+        }}
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        {world ? <Scene world={world} atmosphere={atmosphere} theme={theme} quality={quality} still={still} link={link} onReady={onReady} rig={rig} /> : null}
+      </Canvas>
+      {layer && link ? (
+        <PageEagle layer={layer} atmosphere={atmosphere} link={link} showing={pageEagle} theme={theme} still={still} onReady={onEagle} />
+      ) : null}
+    </>
   )
 }

@@ -128,6 +128,8 @@ const EAR_FAR = { pivot: [-2.6, -4.6], d: 'M-3.8 -4.8Q-4.6 -12.2 0.6 -15.4Q1.6 -
 /** Everything the page needs to draw a deer, part by part. Mirrored in `view`, so the deer face right. */
 export const DEER = {
   view: '-44 -90 100 93',
+  // Its shadow on the bank under it: a soft pencil line, as the bride and groom's (couple in banffScene.js).
+  shadow: { d: 'M-28 0.8Q1 2.8 31 0.6', line: 0.2, width: 1.2 },
   legs: LEGS.map((leg) => {
     const look = { fill: leg.near ? NEAR_LEG : FAR_LEG, opacity: 0.95, line: leg.near ? 0.62 : 0.34, width: 0.5 }
     return {

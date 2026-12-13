@@ -17,7 +17,7 @@ import { wrap } from './banffSpace'
 
 /** How steeply we look down into the water (radians), and how much that shortens lengths away from us. */
 const LOOKING = 0.44
-const LOOK = Math.sin(LOOKING)
+export const LOOK = Math.sin(LOOKING)
 /** The stretch of the river they keep to: open water between the couple and the ducks, and on under the bridge. */
 const REACH = { left: 1100, right: 1740, top: 950, bottom: 1030 }
 /** The eye's level in the drawing: the nearer the water, the farther below it, and the larger a fish there. */
@@ -51,6 +51,11 @@ const riverView = ([cx, cy]) => ({
   facing: ([x, y, z]) => -(y * SIGHT[1] + z * SIGHT[2]) / (Math.hypot(x, y, z) || 1),
 })
 
+/** Where a trout is drawn: a little lower the deeper it swims. */
+export const drawnAt = ({ x, y, depth }) => [x, y + 8 * depth]
+/** How long it is drawn: the nearer, the longer, and a little shorter the deeper it swims. */
+export const drawnLength = ({ length, y, depth }) => length * nearnessAt(y) * (1 - 0.06 * depth)
+
 /** Seen shorter than this on the screen (pixels), a trout is drawn without its finest lines (`small` in drawTrout). */
 const SMALL = 24
 
@@ -60,9 +65,9 @@ const SMALL = 24
  * `fine`; `scale` is how many pixels one of the drawing's units is seen.
  */
 function draw(trout, time, fine = true, scale = 1) {
-  const { x, y, depth, presence } = trout
-  const size = trout.length * nearnessAt(y) * (1 - 0.06 * depth)
-  const at = [x, y + 8 * depth]
+  const { depth, presence } = trout
+  const size = drawnLength(trout)
+  const at = drawnAt(trout)
   const view = seenThrough(riverView(at), depth, time + trout.seed)
   const frame = troutFrame([0, 0, 0], trout.heading, trout.rise, size)
   const parts = drawTrout(frame, view, { bend: trout.bend, wave: { phase: trout.phase, amp: trout.amp }, scull: trout.scull, close: fine && depth < 0.5, small: size * scale < SMALL })
@@ -150,17 +155,18 @@ export function createSchool(rand = Math.random) {
     }
     trout.presence = Math.min(1, trout.presence + dt / 2.5)
     if (trout.mode === 'called') {
-      // To the start of its glide, then along it to the right.
+      // Briskly to the start of its glide, then along it to the right.
       const start = { x: mark.x - LEAD, y: mark.y }
       const left = away(trout, start)
-      pace = clamp(left * 0.8, DRIFT, 46)
+      pace = clamp(left * 1.3, DRIFT, 70)
       deep = 0.3
-      if (left > 14 && !trout.there) steer(trout, start, dt, 1.5)
+      if (left > 14 && !trout.there) steer(trout, start, dt, 2)
       else {
+        // Turned about, near enough, to glide on to the right: it finishes the turn as it rises.
         trout.there = true
-        steer(trout, { x: trout.x + 160, y: mark.y }, dt, 2.2)
+        steer(trout, { x: trout.x + 160, y: mark.y }, dt, 2.6)
         pace = DRIFT * 0.4
-        school.ready = Math.abs(wrap(trout.heading)) < 0.16
+        school.ready = Math.abs(wrap(trout.heading)) < 0.4
       }
     } else if (trout.mode === 'rising') {
       steer(trout, { x: trout.x + 200, y: mark.y }, dt)
@@ -187,7 +193,7 @@ export function createSchool(rand = Math.random) {
       }
       steer(trout, trout.to, dt, trout.rest > 0 && pace === 3 ? 0.15 : 1)
     }
-    ease(trout, 'velocity', pace, trout.mode === 'fleeing' ? 0.16 : 0.9, dt)
+    ease(trout, 'velocity', pace, trout.mode === 'fleeing' ? 0.16 : trout.mode === 'called' ? 0.55 : 0.9, dt)
     ease(trout, 'depth', deep, trout.mode === 'fleeing' ? 0.7 : trout.mode === 'rising' ? 1 : 2.4, dt)
     trout.heading = wrap(trout.heading + trout.turning * dt)
     trout.x += Math.cos(trout.heading) * trout.velocity * dt
@@ -258,14 +264,16 @@ export function createSchool(rand = Math.random) {
   })
 }
 
-/** The trout as they are drawn when nothing moves: hanging in the current, one near the surface. */
+/** The trout when nothing moves: hanging in the current, one near the surface. */
+export const STILL_TROUT = [
+  { length: 74, x: 1300, y: 986, heading: 0.06, depth: 0.1, bend: 0.12, phase: 0.1 },
+  { length: 60, x: 1520, y: 1012, heading: Math.PI - 0.12, depth: 0.45, bend: -0.2, phase: 0.6 },
+  { length: 52, x: 1178, y: 1004, heading: 0.2, depth: 0.6, bend: 0.3, phase: 0.35 },
+  { length: 46, x: 1660, y: 984, heading: Math.PI + 0.1, depth: 0.7, bend: 0.1, phase: 0.8 },
+]
+
+/** The trout as they are drawn when nothing moves. */
 export function stillSchool() {
-  const still = [
-    { length: 74, x: 1300, y: 986, heading: 0.06, depth: 0.1, bend: 0.12, phase: 0.1 },
-    { length: 60, x: 1520, y: 1012, heading: Math.PI - 0.12, depth: 0.45, bend: -0.2, phase: 0.6 },
-    { length: 52, x: 1178, y: 1004, heading: 0.2, depth: 0.6, bend: 0.3, phase: 0.35 },
-    { length: 46, x: 1660, y: 984, heading: Math.PI + 0.1, depth: 0.7, bend: 0.1, phase: 0.8 },
-  ]
-  return still.map((trout, i) => draw({ rise: 0, amp: 0.8, scull: 8, presence: 1, seed: i * 2.3, ...trout }, 0))
+  return STILL_TROUT.map((trout, i) => draw({ rise: 0, amp: 0.8, scull: 8, presence: 1, seed: i * 2.3, ...trout }, 0))
 }
 export const TROUT_COUNT = LENGTHS.length

@@ -1,8 +1,9 @@
 import { useInView, useReducedMotion } from 'motion/react'
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/cn'
+import { canPlaySound, setSceneSound, useSceneSound } from './banffAudio'
 import { VIEW_NAMES, VIEWS } from './banff3d/views'
 import { BanffSketch } from './BanffSketch'
 import { SceneViewControls } from './SceneViewControls'
@@ -48,9 +49,17 @@ function stageBox(root) {
  * the press of a switch, the same scene in three dimensions (banff3d/), to
  * look round with the pointer or a finger. The 3D view comes in exactly over
  * the drawing, seen from the drawing's own point of view, and fades in over
- * it; then the camera rises to show the scene's depth. Back to 2D, the camera
- * returns to the drawing's view and the drawing fades back in. Without WebGL
- * the switch is not shown.
+ * it, and stays at that front view until moved. The drawing's life goes on
+ * under it: the 3D river has the drawing's trout, its rings and splashes, and
+ * the eagle over the range is the drawing's; at the front view, the eagle over
+ * the page flies in from the left and fishes the river as it does over the
+ * drawing. Back to 2D, the camera returns to the drawing's view and the
+ * drawing fades back in. Without WebGL the switch is not shown.
+ *
+ * Beside the switch, the scene's sound, off until it is turned on: the eagle,
+ * the river, the strike (banffSound.js, banffAudio.js). It is the drawing's
+ * life that sounds, whichever view shows it, so the two sound exactly alike.
+ * With reduced motion nothing moves, so nothing sounds, and it is not shown.
  */
 export function BanffSceneViewer({ className }) {
   const rootRef = useRef(null)
@@ -61,6 +70,9 @@ export function BanffSceneViewer({ className }) {
   const finePointer = useMediaQuery('(pointer: fine)')
   const inView = useInView(rootRef)
   const supported = useMemo(() => canDraw3D(), [])
+  const hearable = useMemo(() => canPlaySound(), [])
+  const audible = hearable && !reduceMotion
+  const sound = useSceneSound()
   // '2d', 'loading' (the 3D view is being made, unseen), 'entering' (fading in), '3d', 'returning' (the camera going back to the drawing's view), 'leaving' (fading out).
   const [phase, setPhase] = useState('2d')
   const [view, setView] = useState('front')
@@ -70,6 +82,12 @@ export function BanffSceneViewer({ className }) {
   const [hint, setHint] = useState(null)
   // Whether the 3D view has been seen: from then on, going back to the drawing is announced too.
   const [seen3d, setSeen3d] = useState(false)
+  // How the drawing and the 3D view keep together (see BanffSketch): the drawing's life, which the 3D view shows
+  // (its trout, the water's rings and splashes, the eagle over the range), while the eagle over the page fishes the river.
+  // Under the 3D view that eagle is drawn in 3D as well (`pageEagle`, once `eagle3d` says it can be).
+  const link = useRef({ life: null, perched: false, raised: 0, fishing: null, raise: null, pageEagle: null })
+  const [eagle3d, setEagle3d] = useState(false)
+  const layer3d = useRef(null)
   const timers = useRef([])
   const later = useCallback((ms, run) => {
     timers.current.push(setTimeout(run, ms))
@@ -80,6 +98,30 @@ export function BanffSceneViewer({ className }) {
   const visible3d = phase === 'entering' || phase === '3d' || phase === 'returning'
   const paused = phase !== '2d' && phase !== 'loading'
   const fade = reduceMotion ? 0 : FADE
+
+  // The eagle over the page fishes the river where the drawing has it: so, in 3D, only while the camera is at the
+  // drawing's own view (as it is while the drawing shows), and not full screen, where the page is out of sight. While
+  // it does, the picture is raised as a camera tilts down, the 3D view with it.
+  const filling = useRef(false)
+  useEffect(() => {
+    filling.current = Boolean(fullscreen)
+  }, [fullscreen])
+  useEffect(() => {
+    const current = link.current
+    current.fishing = () => !filling.current && (api.current?.atFront?.() ?? true)
+    current.raise = (px) => {
+      current.raised = px
+      if (layer3d.current) layer3d.current.style.transform = px ? `translate3d(0, ${-px}px, 0)` : ''
+    }
+    return () => {
+      current.fishing = null
+      current.raise = null
+    }
+  }, [])
+  // The 3D view comes in raised as far as the picture is.
+  useLayoutEffect(() => {
+    if (mounted) link.current.raise?.(link.current.raised)
+  }, [mounted])
 
   // Where the drawing is, for the 3D view's front to fall on it: measured as the page lays out and as the phase changes.
   useEffect(() => {
@@ -111,14 +153,12 @@ export function BanffSceneViewer({ className }) {
       later(fade, () => {
         setPhase((now) => (now === 'entering' ? '3d' : now))
         setSeen3d(true)
-        // Then the camera rises and swings round a little, so the scene's depth shows at once.
-        if (!reduceMotion) later(260, () => api.current?.setView('iso'))
         setHint(finePointer ? 'Drag to look around · Ctrl + scroll to zoom' : 'Swipe to look around · Pinch to zoom')
         later(6000, () => setHint(null))
       })
       return 'entering'
     })
-  }, [fade, finePointer, later, reduceMotion])
+  }, [fade, finePointer, later])
 
   const show2D = () => {
     if (phase === 'loading') {
@@ -243,13 +283,14 @@ export function BanffSceneViewer({ className }) {
       )}
     >
       <div className="absolute inset-0" style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
-        <BanffSketch paused={paused} />
+        <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} />
       </div>
 
       {supported && mounted ? (
         // The 3D view is a widget the arrow keys steer, so it takes focus and keys: role="application" says so (jsx-a11y counts it as non-interactive).
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <div
+          ref={layer3d}
           role="application"
           aria-roledescription="3D view"
           aria-label="The Banff scene in 3D: the river, the footbridge, the bride and groom, deer, forest and the snow-capped range under a rainbow. Use the arrow keys to look around and the plus and minus keys to zoom."
@@ -273,9 +314,12 @@ export function BanffSceneViewer({ className }) {
                 wide={wide && !fullscreen}
                 fullscreen={!!fullscreen}
                 api={api}
+                link={link}
+                pageEagle={paused}
                 onView={setView}
                 onMove={onMove}
                 onReady={onReady}
+                onEagle={setEagle3d}
                 onError={onError}
               />
             </Suspense>
@@ -293,7 +337,7 @@ export function BanffSceneViewer({ className }) {
         </p>
       ) : null}
 
-      {supported ? (
+      {supported || audible ? (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-end justify-end p-3 sm:p-4 lg:p-6">
           <SceneViewControls
             className="sticky bottom-4"
@@ -303,6 +347,9 @@ export function BanffSceneViewer({ className }) {
             view={view}
             views={LISTED}
             fullscreen={!!fullscreen}
+            switchable={supported}
+            sound={audible ? sound : null}
+            onSound={setSceneSound}
             onMode={(mode) => (mode === '3d' ? show3D() : show2D())}
             onView={(name) => {
               setView(name)

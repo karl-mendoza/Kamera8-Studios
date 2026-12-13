@@ -24,6 +24,11 @@ export default function Disclaimer() {
         While we make every effort to ensure the accuracy of the information presented on this website, {site.name} does
         not guarantee that all content, pricing, availability, or service details are current or error-free.
       </p>
+      <p>
+        The natural sounds you can turn on in the Banff scene on our About page (the bald eagle, the stream and the
+        splashes) are recordings by the U.S. National Park Service, which are in the public domain. Credit: National Park
+        Service.
+      </p>
       <p>By accessing this website, you acknowledge and agree to these terms.</p>
     </ContentPage>
   )

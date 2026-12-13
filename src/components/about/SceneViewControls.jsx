@@ -1,4 +1,4 @@
-import { LoaderCircle, LocateFixed, Maximize2, Minimize2, Minus, Plus } from 'lucide-react'
+import { LoaderCircle, LocateFixed, Maximize2, Minimize2, Minus, Plus, Volume2, VolumeX } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
 /** Small cube icons for the views, each with the face it looks at filled, as a draughtsman's views are drawn. */
@@ -43,10 +43,28 @@ const ICON_BUTTON =
 
 /**
  * The scene's view controls, over its lower right corner: the 2D / 3D switch
- * always; in 3D, the camera's views (front, iso, side, top), returning to the
- * view, zoom and full screen.
+ * (where the 3D view can be shown: `switchable`), and the scene's sound, on or
+ * off (`sound`, where it can be heard; null where not); in 3D, the camera's
+ * views (front, iso, side, top), returning to the view, zoom and full screen.
  */
-export function SceneViewControls({ mode, loading, showViews, view, views, fullscreen, onMode, onView, onRecenter, onZoom, onFullscreen, onPrefetch, className }) {
+export function SceneViewControls({
+  mode,
+  loading,
+  showViews,
+  view,
+  views,
+  fullscreen,
+  switchable = true,
+  sound = null,
+  onMode,
+  onView,
+  onRecenter,
+  onZoom,
+  onFullscreen,
+  onSound,
+  onPrefetch,
+  className,
+}) {
   const in3d = showViews
   return (
     <div className={cn('flex flex-col items-end gap-2', className)}>
@@ -107,31 +125,47 @@ export function SceneViewControls({ mode, loading, showViews, view, views, fulls
             </button>
           </div>
         ) : null}
-        <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
-          {['2d', '3d'].map((each) => {
-            const active = mode === each
-            return (
-              <button
-                key={each}
-                type="button"
-                aria-pressed={active}
-                aria-busy={each === '3d' && loading ? true : undefined}
-                onClick={() => onMode(each)}
-                onPointerEnter={each === '3d' ? onPrefetch : undefined}
-                onFocus={each === '3d' ? onPrefetch : undefined}
-                title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}
-                className={cn(
-                  'flex h-8 min-w-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground',
-                  active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {each === '3d' && loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : null}
-                {each.toUpperCase()}
-                <span className="sr-only">{each === '2d' ? ' drawing' : ' scene'}</span>
-              </button>
-            )
-          })}
-        </div>
+        {sound !== null ? (
+          <div className={cn(PANEL, 'overflow-hidden rounded-full')}>
+            <button
+              type="button"
+              className={cn(ICON_BUTTON, 'rounded-full')}
+              aria-pressed={sound}
+              aria-label="Sound"
+              title={sound ? 'Turn the sound off' : 'Hear the scene: the eagle, the river'}
+              onClick={() => onSound(!sound)}
+            >
+              {sound ? <Volume2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <VolumeX aria-hidden="true" className="size-4" strokeWidth={1.6} />}
+            </button>
+          </div>
+        ) : null}
+        {switchable ? (
+          <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
+            {['2d', '3d'].map((each) => {
+              const active = mode === each
+              return (
+                <button
+                  key={each}
+                  type="button"
+                  aria-pressed={active}
+                  aria-busy={each === '3d' && loading ? true : undefined}
+                  onClick={() => onMode(each)}
+                  onPointerEnter={each === '3d' ? onPrefetch : undefined}
+                  onFocus={each === '3d' ? onPrefetch : undefined}
+                  title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}
+                  className={cn(
+                    'flex h-8 min-w-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground',
+                    active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {each === '3d' && loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : null}
+                  {each.toUpperCase()}
+                  <span className="sr-only">{each === '2d' ? ' drawing' : ' scene'}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
       </div>
     </div>
   )

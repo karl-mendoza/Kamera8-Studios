@@ -27,6 +27,7 @@ import { BALANCING, blend, BRAKING, CROUCH, enter, FACING, JOINTS, LANDING, LEAV
 import { drawCatch, HUNT, reflectIn } from './banffHunt'
 import { between, clamp, ease, lerp, smooth } from './banffRig'
 import { add, DEG, sub, times, wrap } from './banffSpace'
+import { createVoice, pick } from './banffVoice'
 
 /** The eagle's metre, beside the letter's height; smaller where there is little room above the letter, down to the least it is worth. */
 const SIZE = 1.3
@@ -44,23 +45,55 @@ const DEEP = 1.7
 const FLARE = 0.95
 const LEGS_DOWN = 0.75
 
-/** How long, at most, it looks about a while longer for a trout that is on its way to where it can be taken. */
+/** How long, at most, it watches the water a while longer for a trout that is on its way to where it can be taken. */
 const PATIENCE = 4
-/** What it looks at as it stands, each a turn of the head (degrees, toward its left; we see it from its left), a tip up or down, and how long it looks: ahead, to the left of the page, to its right, and back. */
-function planGlances(rand) {
-  const hold = (seconds) => seconds * between(rand, 0.9, 1.15)
-  const glances = [
-    { turn: -24, tip: -4, hold: hold(0.7) },
-    { turn: between(rand, 108, 126), tip: -3, hold: hold(1.35) },
-    { turn: between(rand, 34, 48), tip: -9, hold: hold(0.75) },
-    { turn: between(rand, -34, -26), tip: -2, hold: hold(1.3) },
+/**
+ * What it looks at as it stands, each a turn of the head (degrees, toward its
+ * left; we see it from its left), a tip up or down, and how long it looks.
+ * With a trout on its way (`fishing`): ahead, then to its right, along the
+ * `river`, where the trout will rise; two unhurried looks, its head still
+ * between them, intent on the water. Otherwise it looks all about it: ahead,
+ * once to the left of the page, then to its right, along the river.
+ */
+function planGlances(rand, fishing) {
+  const hold = (seconds) => seconds * between(rand, 0.95, 1.08)
+  if (fishing) {
+    return [
+      { turn: -16, tip: -4, hold: hold(0.5) },
+      { turn: between(rand, -28, -22), tip: -6, hold: hold(0.8), river: true },
+    ]
+  }
+  return [
+    { turn: -16, tip: -4, hold: hold(0.55) },
+    { turn: between(rand, 72, 84), tip: -3, hold: hold(1.05) },
+    { turn: between(rand, -28, -22), tip: -6, hold: hold(0.95) },
   ]
-  if (rand() < 0.6) glances.push({ turn: between(rand, 70, 95), tip: 1, hold: hold(0.9) })
-  glances.push({ turn: -14, tip: -5, hold: hold(0.6) })
-  return glances
 }
 
 /** The metre it is drawn at on this page, or 0 where there is no room for it over the letter. */
+/**
+ * When it calls (banffVoice.js; heard in banffSound.js): as it comes in, softly
+ * once it has landed, now and then as it looks about when there is nothing to
+ * fish for, sharply as it sees a trout, and as it goes. Each once in a visit,
+ * the moment it comes to pass; how high it pitches each, and whether it calls
+ * at all where it may or may not, follows from its `seed`.
+ */
+function vocalize(state, voice) {
+  const { says, since: t } = state
+  const pitch = (salt) => lerp(0.97, 1.03, pick(state.seed, salt))
+  const once = (why, now, call, rate) => {
+    if (says.done[why] || !now) return
+    says.done[why] = true
+    voice.say(call, why, rate)
+  }
+  if (state.mode === 'ARRIVING') once('coming', t >= 0.2, 'call', pitch(3))
+  else if (state.mode === 'PERCHED') {
+    once('greeting', t >= 0.5, 'chirp', pitch(4))
+    if (!says.fishing && says.idle) once('idle', t >= 2.9, 'chirp', pitch(5))
+  } else if (state.mode === 'OBSERVING') once('alert', t >= 0.3, 'chirp', 1.05)
+  else if (state.mode === 'FLYING_AWAY' && (state.hunting || says.parting)) once('going', t >= 0.2, 'call', pitch(6))
+}
+
 function metreFor({ spot, screen }) {
   const metre = Math.min(spot.cap * SIZE, (spot.y - screen.top) / ROOM)
   return metre >= spot.cap * LEAST ? metre : 0
@@ -73,10 +106,12 @@ function metreFor({ spot, screen }) {
  * `parts` are how to draw it, in the layer's pixels, and `held` the trout it
  * carries, if any; `standing` (0 … 1) is how far it is standing on the
  * letter: the title then hides what of it hangs down behind; `line` is how
- * heavy its pencil line is.
+ * heavy its pencil line is. `voice` is its voice (banffVoice.js): what it says,
+ * and how far its bill is open as it does.
  */
 export function createPerch(rand = Math.random) {
-  const perch = { visible: false, done: true, parts: [], held: null, standing: 0, line: 1 }
+  const voice = createVoice()
+  const perch = { visible: false, done: true, parts: [], held: null, standing: 0, line: 1, voice }
   let state = null
 
   function begin(page, river = null) {
@@ -100,6 +135,8 @@ export function createPerch(rand = Math.random) {
     const lasts = clamp(path.length / (CRUISE * pace), 2.7, 4.2)
     const cruise = path.length / (lasts * pace)
     const touch = (cruise * TOUCH) / CRUISE
+    // Whether a trout can be had: if so, one is called to where it can be taken, below.
+    const fishing = Boolean(river?.reachable(page.drawing, screen))
 
     state = {
       mode: 'ARRIVING',
@@ -149,15 +186,19 @@ export function createPerch(rand = Math.random) {
       ahead: [1, 0, 0],
       standing: 0,
       below: 0.16,
-      glances: planGlances(rand),
+      glances: planGlances(rand, fishing),
       // How long it has looked about for a trout, past its glances.
       waited: 0,
-      ruffle: between(rand, 1.9, 3.4),
+      // When it shakes its feathers into place: with a trout on its way, once its wings are folded, before it looks for it.
+      ruffle: fishing ? between(rand, 1, 1.3) : between(rand, 1.9, 3.4),
       speed: {},
     }
+    // Whether it calls as it stands about with nothing to fish for, and as it goes (see vocalize).
+    state.says = { fishing, idle: pick(state.seed, 1) < 0.35, parting: pick(state.seed, 2) < 0.8, done: {} }
+    voice.hush()
     Object.assign(perch, { visible: true, done: false, held: null })
     // A trout makes for the place it can be taken, in case.
-    if (river?.reachable(page.drawing, screen)) river.school.call(river.mark)
+    if (fishing) river.school.call(river.mark)
     return true
   }
 
@@ -223,27 +264,32 @@ export function createPerch(rand = Math.random) {
     ease(state, 'tailSpread', t < 0.4 ? 60 : 15 + 14 * ruffling, 0.55, dt)
     ease(state, 'tailPitch', t < 0.4 ? -8 : -13, 0.6, dt)
     state.tailTwist = 9 * ruffling * Math.sin(shake * 40)
-    // Each glance a quick turn of the head, then quite still.
+    // Each glance a smooth turn of the head, then quite still.
     const glance = state.glances[0]
     if (t < 0.5) {
       ease(state, 'headTurn', 0, 0.4, dt)
       ease(state, 'headTip', -10, 0.4, dt)
     } else if (t > 1.1) {
-      ease(state, 'headTurn', glance.turn, 0.2 + Math.abs(glance.turn - state.headTurn) / 900, dt)
-      ease(state, 'headTip', glance.tip, 0.28, dt)
+      // As it looks along the river, the picture tilts down with its gaze, to the water where the trout will rise.
+      if (glance.river && river && !river.looking && river.school.called && river.reachable(page.drawing, page.screen)) river.looking = true
+      ease(state, 'headTurn', glance.turn, 0.24 + Math.abs(glance.turn - state.headTurn) / 800, dt)
+      ease(state, 'headTip', glance.tip, 0.3, dt)
       glance.hold -= dt
       if (glance.hold <= 0) state.glances.shift()
       if (!state.glances.length) {
-        // It has seen all about it. Is there a trout to be had? If one is on its way, it looks about a little longer.
+        // It has seen all about it. Is there a trout to be had? If one is on its way, it watches the water a little longer, its head all but still.
         const school = river?.school
         const reachable = Boolean(river?.reachable(page.drawing, page.screen))
         if (reachable && school.called && !school.ready && state.waited < PATIENCE) {
           const hold = between(rand, 0.6, 0.9)
           state.waited += hold
-          state.glances.push({ turn: between(rand, 20, 70), tip: -7, hold })
+          state.glances.push({ turn: between(rand, -27, -21), tip: -7, hold })
         } else {
           state.hunting = Boolean(school?.ready && reachable)
-          if (!state.hunting) school?.release()
+          if (!state.hunting) {
+            school?.release()
+            if (river) river.looking = false
+          }
           enter(state, state.hunting ? 'OBSERVING' : 'PREPARING')
         }
       }
@@ -312,6 +358,7 @@ export function createPerch(rand = Math.random) {
   }
 
   function update(dt, page, river = null) {
+    voice.frame()
     if (perch.done || !state) return perch
     const metre = metreFor(page) || page.spot.cap * LEAST
     const { spot } = page
@@ -332,6 +379,8 @@ export function createPerch(rand = Math.random) {
     else if (state.mode === 'PERCHED') rest(dt, scene)
     else if (state.mode === 'PREPARING') crouch(dt)
     else leave(dt, scene)
+    vocalize(state, voice)
+    voice.update(dt)
 
     // The beat of its wings: strokes while it has some to make, easing into and out of them.
     const { flap } = state
@@ -397,8 +446,9 @@ export function createPerch(rand = Math.random) {
     // Where its feet are drawn, on the page.
     state.feetAt = view.point(inPage(feet))
     perch.held = state.hunting ? drawCatch(state, scene, view, inPage(feet), dt) : null
-    perch.parts = drawEagle(
-      {
+    // As it is drawn: `pose` for the scene's 3D view to pose its own eagle so (banff3d/eagleRig.js).
+    perch.pose = {
+      state: {
         ...state,
         at,
         ahead: state.reach ? [Math.cos(state.heading), 0, Math.sin(state.heading)] : state.ahead,
@@ -406,9 +456,14 @@ export function createPerch(rand = Math.random) {
         bob: standing ? 0 : -0.03 * flap.amp * Math.sin(flap.phase),
         wings,
         feet: inPage(feet),
+        // As it calls: its bill open, its head lifted and its neck stretched with each note (banffVoice.js).
+        gape: voice.gape,
+        lift: voice.lift,
+        stretch: voice.stretch,
       },
       seen,
-    )
+    }
+    perch.parts = drawEagle(perch.pose.state, seen)
     perch.standing = clamp(Math.round(state.standing * 100) / 100, 0, 1)
     perch.line = lineFor(state.hunting ? metre * pageNearness(state.at[2], 1) : metre)
     if (state.hunting) reflectIn(state, scene, perch.parts.filter((part) => part.d && !part.foot).map((part) => part.d))
@@ -434,8 +489,8 @@ export function perchedStill(page) {
   const [back, up] = bodyOver(STAND)
   const base = [spot.x, -spot.y, 0]
   const wings = { ...holdWings({ soar: 0.5, flap: { amp: 0, phase: 0 }, seed: 0 }, 0), curl: 0, tuck: 1 }
-  const parts = drawEagle(
-    {
+  const pose = {
+    state: {
       at: add(base, times([facing[0] * back, up, facing[2] * back], metre)),
       heading: FACING,
       climb: 0,
@@ -455,7 +510,7 @@ export function perchedStill(page) {
       feet: base,
       ahead: facing,
     },
-    overPage(metre),
-  )
-  return { visible: true, parts, standing: 1, line: lineFor(metre) }
+    seen: overPage(metre),
+  }
+  return { visible: true, parts: drawEagle(pose.state, pose.seen), standing: 1, line: lineFor(metre), pose }
 }

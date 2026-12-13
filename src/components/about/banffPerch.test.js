@@ -75,12 +75,14 @@ describe.each(PAGES)('the eagle on the page: %s', (_, page) => {
     }
   })
 
-  it('folds its wings, looks both ways, and opens its wings to go', () => {
+  it('folds its wings, looks both ways, calmly, and opens its wings to go', () => {
     const resting = frames.filter(({ mode, tuck }) => mode === 'PERCHED' && tuck > 0.85)
-    expect(resting.length).toBeGreaterThan(60 * 3)
-    // We see it from its left: a turn that way is toward the left of the page.
-    expect(Math.max(...resting.map(({ headTurn }) => headTurn))).toBeGreaterThan(90)
-    expect(Math.min(...resting.map(({ headTurn }) => headTurn))).toBeLessThan(-15)
+    expect(resting.length).toBeGreaterThan(60 * 2.5)
+    // We see it from its left: a turn that way is toward the left of the page. Not far round over its shoulder.
+    const turns = resting.map(({ headTurn }) => headTurn)
+    expect(Math.max(...turns)).toBeGreaterThan(60)
+    expect(Math.max(...turns)).toBeLessThan(90)
+    expect(Math.min(...turns)).toBeLessThan(-15)
     expect(frames.find(({ mode }) => mode === 'TAKEOFF').tuck).toBeLessThan(0.05)
   })
 })
@@ -152,8 +154,22 @@ describe.each(PAGES)('the eagle fishing: %s', (name, view) => {
   let struck = null
   let lowest = Infinity
   const raised = []
+  // Its head and neck from the moment it sees the trout until it springs: how far down it looks, and how often its neck turns back on itself.
+  let deepest = 0
+  let neckTurns = 0
+  let neckWay = 0
+  let neckWas = null
   const { modes, river, tick } = fishing(page, {
     each: ({ perch, river: water, state, time }) => {
+      if (['OBSERVING', 'TARGETING', 'PREPARING'].includes(state.mode)) {
+        deepest = Math.min(deepest, state.headTip)
+        if (state.mode === 'TARGETING' && neckWas !== null && Math.abs(state.neck - neckWas) > 1e-4) {
+          const way = Math.sign(state.neck - neckWas)
+          if (neckWay && way !== neckWay) neckTurns += 1
+          neckWay = way
+        }
+        neckWas = state.neck
+      }
       if (ON_THE_LETTER.includes(state.mode) && (state.mode !== 'PERCHED' || state.since > 0.3)) {
         for (const [x, y] of perch.parts.soles) if (Math.abs(y - page.spot.y) > 0.5 || Math.abs(x - page.spot.x) > page.spot.cap * 0.2) looseFeet += 1
       }
@@ -184,10 +200,19 @@ describe.each(PAGES)('the eagle fishing: %s', (name, view) => {
     expect(broken).toBe(0)
   })
 
-  it('hunts only once it has landed and looked all about', () => {
+  it('hunts soon after it has landed and looked along the river, and takes its trout without dawdling', () => {
     const landed = modes.find(({ mode }) => mode === 'PERCHED').at
     const seen = modes.find(({ mode }) => mode === 'OBSERVING').at
-    expect(seen - landed).toBeGreaterThan(4)
+    const caught = modes.find(({ mode }) => mode === 'FISH_CAPTURE').at
+    expect(seen - landed).toBeGreaterThan(2.2)
+    expect(seen - landed).toBeLessThan(2.8)
+    expect(caught - landed).toBeGreaterThan(7.2)
+    expect(caught - landed).toBeLessThan(8.3)
+  })
+
+  it('keeps its head on the trout, steady, not craning down or bobbing', () => {
+    expect(deepest).toBeGreaterThanOrEqual(-20.5)
+    expect(neckTurns).toBeLessThanOrEqual(1)
   })
 
   it('keeps its feet on the letter until it springs from it', () => {

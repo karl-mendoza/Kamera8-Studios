@@ -34,7 +34,8 @@ export const PALE = 'var(--sk-pale)'
  * When each part of the drawing begins: the skylines first, then the shading
  * of the peaks, then the valley and the river, colour last. Like every stroke's
  * `at` and `dur`, these are in beats of the drawing's schedule; PACE turns
- * them into seconds on the page.
+ * them into seconds on the page. The mountains' beats, from `far` to
+ * `contours`, are gathered in further (MOUNTAINS, below).
  */
 export const TIMING = {
   far: 0.3,
@@ -61,6 +62,18 @@ export const TIMING = {
  * 0.69 it is drawn about 45% faster than its beats (10 seconds in 6.9).
  */
 export const PACE = 0.69
+
+/**
+ * The mountains come together far sooner than the rest: their part of the
+ * schedule, from TIMING.far on, is gathered in by MOUNTAINS. Every one of
+ * their lines comes in the same order as before, the skylines' pen as much
+ * quicker. Each stroke of shading, and each contour, takes MOUNTAIN_STROKES of
+ * its own time to draw, so that it is still drawn on, never simply there. So
+ * the ranges stand complete 0.8 seconds after the drawing starts.
+ */
+const MOUNTAINS = 0.088
+const MOUNTAIN_STROKES = 0.3
+const mountainBeat = (beats) => TIMING.far + (beats - TIMING.far) * MOUNTAINS
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -539,9 +552,10 @@ function compact(lines) {
 /**
  * Strokes grouped into small patches, each drawn in turn: the way an artist
  * works across a shaded area, a few quick strokes at a time. `order` maps a
- * patch's place to when (0 … 1 of `span`) the pen reaches it.
+ * patch's place to when (0 … 1 of `span`) the pen reaches it, give or take
+ * `jitter`; `dur` is about how long the pen takes over each patch.
  */
-function patches(rand, lines, { cell = 44, at, span, dur = 0.6, width, opacity, color = INK, order, dim = () => 1 }) {
+function patches(rand, lines, { cell = 44, at, span, dur = 0.6, jitter = 0.15, width, opacity, color = INK, order, dim = () => 1 }) {
   const groups = new Map()
   for (const points of lines) {
     const [x, y] = points[0]
@@ -562,7 +576,7 @@ function patches(rand, lines, { cell = 44, at, span, dur = 0.6, width, opacity, 
       width,
       color,
       opacity: opacity * dim(cx, cy) * between(rand, 0.84, 1.12),
-      at: at + span * clamp(order(cx, cy), 0, 1) + between(rand, 0, 0.15),
+      at: at + span * clamp(order(cx, cy), 0, 1) + between(rand, 0, jitter),
       dur: dur * between(rand, 0.85, 1.25),
     })
   })
@@ -817,17 +831,21 @@ function buildRange(rand, coverAt) {
   const order = (x, y) => rangeOrder(x, y)
   // The foot of the range pales into the valley's mist: air between it and the eye.
   const dim = (x, y) => 1 - 0.6 * smoothstep(fadeAt(x) - 110, fadeAt(x), y)
-  const pass = (options, look) => patches(rand, hatchField(rand, field, options), { order, dim, ...look })
+  const pass = (options, look) =>
+    patches(rand, hatchField(rand, field, options), { order, dim, dur: 0.6 * MOUNTAIN_STROKES, jitter: 0.15 * MOUNTAINS, ...look })
   const shading = [
-    ...pass({ spacing: 4.6, length: [9, 20], light: 0.2, dark: 0.5 }, { at: TIMING.shade, span: 4.4, width: 0.7, opacity: 0.6 }),
-    ...pass({ spacing: 4.6, length: [8, 18], light: 0.42, dark: 0.7, turn: 0.1 }, { at: TIMING.shade + 1, span: 4.2, width: 0.75, opacity: 0.7 }),
+    ...pass({ spacing: 4.6, length: [9, 20], light: 0.2, dark: 0.5 }, { at: mountainBeat(TIMING.shade), span: 4.4 * MOUNTAINS, width: 0.7, opacity: 0.6 }),
+    ...pass(
+      { spacing: 4.6, length: [8, 18], light: 0.42, dark: 0.7, turn: 0.1 },
+      { at: mountainBeat(TIMING.shade + 1), span: 4.2 * MOUNTAINS, width: 0.75, opacity: 0.7 },
+    ),
     ...pass(
       { spacing: 5, length: [7, 14], light: 0.6, dark: 0.86, turn: 0.95, wobble: 0.1 },
-      { at: TIMING.shade + 2, span: 4, width: 0.7, opacity: 0.66 },
+      { at: mountainBeat(TIMING.shade + 2), span: 4 * MOUNTAINS, width: 0.7, opacity: 0.66 },
     ),
     ...pass(
       { spacing: 5.4, length: [6, 12], light: 0.76, dark: 0.98, turn: -0.6, wobble: 0.1 },
-      { at: TIMING.shade + 2.8, span: 3.6, width: 0.7, opacity: 0.66 },
+      { at: mountainBeat(TIMING.shade + 2.8), span: 3.6 * MOUNTAINS, width: 0.7, opacity: 0.66 },
     ),
   ]
 
@@ -865,8 +883,9 @@ function buildRange(rand, coverAt) {
       return stroke(line(points), {
         ...options,
         opacity: options.opacity * between(rand, 0.8, 1.1),
-        at: TIMING.contours + 3.4 * clamp(rangeOrder(x, y), 0, 1) + between(rand, 0, 0.2),
-        dur: Math.max(0.25, lengthOf(points) / 120),
+        at: mountainBeat(TIMING.contours + 3.4 * clamp(rangeOrder(x, y), 0, 1) + between(rand, 0, 0.2)),
+        // Never quicker than a piece of the skyline (skyline, above): the shortest are still drawn on.
+        dur: Math.max(0.12, (lengthOf(points) / 120) * MOUNTAIN_STROKES),
       })
     })
 
@@ -876,8 +895,8 @@ function buildRange(rand, coverAt) {
     ...contourStrokes(traced(0.4, 30, 16), { width: 0.75, opacity: 0.62 }),
     ...skyline(rand, outline, {
       start: LEFT_SUMMIT[0],
-      at: TIMING.ridge,
-      speed: 430,
+      at: mountainBeat(TIMING.ridge),
+      speed: 430 / MOUNTAINS,
       weight: (x, y) => (field.tone(x, y + 9) + 0.05) / 0.75,
       width: [1.05, 1.8],
       opacity: [0.62, 0.96],
@@ -885,8 +904,8 @@ function buildRange(rand, coverAt) {
     // A lighter second pass, slightly offset — the way a pencil goes over a line twice.
     ...skyline(rand, tremor(outline.filter((_, index) => index % 3 === 0).map(([x, y]) => [x + 0.8, y + 1.4]), rand, { step: 16, amount: 1 }), {
       start: LEFT_SUMMIT[0],
-      at: TIMING.ridge + 0.5,
-      speed: 400,
+      at: mountainBeat(TIMING.ridge + 0.5),
+      speed: 400 / MOUNTAINS,
       weight: () => 0,
       width: [0.6, 0.6],
       opacity: [0.28, 0.28],
@@ -939,24 +958,28 @@ function buildFar(rand, hiddenAt) {
   const strokes = [
     ...skyline(rand, outline, {
       start: -60,
-      at: TIMING.far,
-      speed: 800,
+      at: mountainBeat(TIMING.far),
+      speed: 800 / MOUNTAINS,
       weight: (x, y) => field.tone(x, y + 8) / 0.6,
       width: [0.8, 1.2],
       opacity: [0.42, 0.62],
       color: FAR,
     }),
     ...patches(rand, hatchField(rand, field, { spacing: 5.2, length: [10, 22], light: 0.08, dark: 0.46 }), {
-      at: TIMING.farShade,
-      span: 3.6,
+      at: mountainBeat(TIMING.farShade),
+      span: 3.6 * MOUNTAINS,
+      dur: 0.6 * MOUNTAIN_STROKES,
+      jitter: 0.15 * MOUNTAINS,
       width: 0.45,
       opacity: 0.34,
       color: FAR,
       order,
     }),
     ...patches(rand, hatchField(rand, field, { spacing: 5.6, length: [7, 14], light: 0.46, dark: 0.7, turn: 0.95 }), {
-      at: TIMING.farShade + 1,
-      span: 3.4,
+      at: mountainBeat(TIMING.farShade + 1),
+      span: 3.4 * MOUNTAINS,
+      dur: 0.6 * MOUNTAIN_STROKES,
+      jitter: 0.15 * MOUNTAINS,
       width: 0.42,
       opacity: 0.28,
       color: FAR,
