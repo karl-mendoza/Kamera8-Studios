@@ -35,8 +35,10 @@ export const PALE = 'var(--sk-pale)'
  * of the peaks, then the valley and the river, colour last. Like every stroke's
  * `at` and `dur`, these are in beats of the drawing's schedule; PACE turns
  * them into seconds on the page. The mountains' beats, from `far` to
- * `contours`, are gathered in further (MOUNTAINS, below); the foothills are
- * begun as their last shading is drawn, so that the pen never stops.
+ * `contours`, are gathered in further (MOUNTAINS, below). The meadow's grass
+ * comes in from the left as soon as the skylines are done, while the peaks
+ * are still being shaded, and the foothills are begun as their last shading
+ * is drawn: so the two run together and the pen never stops.
  */
 export const TIMING = {
   far: 0.3,
@@ -44,6 +46,7 @@ export const TIMING = {
   contours: 2.7,
   farShade: 2,
   shade: 2.4,
+  grass: 1.45,
   foothills: 2.6,
   clouds: 3.4,
   bridge: 4.2,
@@ -70,10 +73,11 @@ export const PACE = 0.69
  * gathered in by MOUNTAINS. Their skylines come first, then their rock and
  * snow are shaded in, every line in its order; each stroke of shading, and
  * each contour, takes MOUNTAIN_STROKES of its own time, so that it is drawn
- * on, never simply there. The skylines are done two seconds after the drawing
- * starts, and their last shading a moment later, as the foothills are begun
- * (TIMING.foothills): so the pen goes on from the peaks to the valley without
- * a pause.
+ * on, never simply there. The skylines are done a second after the drawing
+ * starts and the shading about a second later. The meadow's grass comes in
+ * as the shading begins (TIMING.grass), the foothills as the last of it is
+ * drawn (TIMING.foothills): so the pen goes on from the peaks to the valley
+ * without a pause.
  */
 const MOUNTAINS = 0.32
 const MOUNTAIN_STROKES = 0.9
@@ -1155,9 +1159,9 @@ function buildForest(rand) {
     tips: front.tips,
     fill: `${relative(back)} ${2470 - Math.round(back[back.length - 1][0])} 0V${FAR_SHORE + 44}H-60Z`,
     strokes: [
-      ...penLine(rand, back, { at: TIMING.foothills + 0.4, speed: 820, width: 0.65, opacity: 0.5 }),
-      ...penLine(rand, front, { at: TIMING.foothills + 0.7, speed: 820, width: 0.85, opacity: 0.66 }),
-      ...patches(rand, shade, { cell: 64, at: TIMING.foothills + 1.2, span: 3, width: 0.55, opacity: 0.46, order }),
+      ...penLine(rand, back, { at: TIMING.grass, speed: 820, width: 0.65, opacity: 0.5 }),
+      ...penLine(rand, front, { at: TIMING.grass + 0.3, speed: 820, width: 0.85, opacity: 0.66 }),
+      ...patches(rand, shade, { cell: 64, at: TIMING.grass + 0.8, span: 3, width: 0.55, opacity: 0.46, order }),
     ],
   }
 }
