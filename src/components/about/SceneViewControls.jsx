@@ -68,6 +68,7 @@ export function SceneViewControls({
   switchable = true,
   sound = null,
   onMode,
+  drawingRef,
   onView,
   onRecenter,
   onZoom,
@@ -192,10 +193,11 @@ export function SceneViewControls({
               return (
                 <button
                   key={each}
+                  ref={each === '2d' ? drawingRef : undefined}
                   type="button"
                   aria-pressed={active}
                   aria-busy={each === '3d' && loading ? true : undefined}
-                  onClick={() => onMode(each)}
+                  onClick={(event) => onMode(each, event)}
                   onPointerEnter={each === '3d' ? onPrefetch : undefined}
                   onFocus={each === '3d' ? onPrefetch : undefined}
                   title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}

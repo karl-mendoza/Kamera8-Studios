@@ -3,6 +3,9 @@ import { clamp } from '../../sketch/rig'
 import { drawCrew } from './contactCrew'
 import { TIMING } from './contactScene'
 
+const FADE = 0.85
+export const CREW_DRAWN_AT = Math.max(TIMING.couple, TIMING.crew) * PACE + FADE
+
 export function crewColours(canvas) {
   const style = getComputedStyle(canvas)
   const tokens = ['skin', 'hair', 'jacket', 'jacket-light', 'cap', 'trousers', 'suit', 'gown', 'gear', 'gear-light', 'strap', 'glass', 'glint', 'fireweed']
@@ -24,7 +27,7 @@ export function sketchCrew(ctx, frame, pencil, width, elapsed) {
   const colors = pencil.crew
   drawCrew(frame.t, (kind, a, b, radius, depth, color, who) => {
     const couple = who === 'bride' || who === 'groom'
-    const fade = clamp((elapsed - (couple ? TIMING.couple : TIMING.crew) * PACE) / 0.85, 0, 1)
+    const fade = clamp((elapsed - (couple ? TIMING.couple : TIMING.crew) * PACE) / FADE, 0, 1)
     if (!fade) return
     ctx.save()
     ctx.translate(a[0], a[1])

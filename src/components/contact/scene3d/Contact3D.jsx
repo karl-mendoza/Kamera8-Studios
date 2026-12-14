@@ -92,8 +92,10 @@ export default function Contact3D({ active, onError, ...props }) {
       onCreated={({ gl }) => {
         gl.toneMapping = AgXToneMapping
         gl.localClippingEnabled = true
-        gl.domElement.addEventListener('webglcontextlost', () => {
-          if (!closing.current) onError()
+        gl.domElement.addEventListener('webglcontextlost', (event) => {
+          if (closing.current) return
+          event.preventDefault()
+          onError(event)
         })
       }}
     >

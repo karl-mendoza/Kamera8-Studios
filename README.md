@@ -332,6 +332,14 @@ src/
   hover or focus.
 - The lightbox and the sample data load only when needed.
 - Framework code is split into long-term cached vendor chunks.
+- The About and Contact drawings share lazy-loaded Three.js and React
+  Three Fiber chunks. About also prefetches them on hover or focus
+  over the 3D switch. Both pages restore a saved 3D view on load.
+- The production build limits Fiber's JSX catalogue to the exports in
+  `src/components/sketch/sceneElements.js`. When adding a native 3D tag
+  such as `<mesh>`, export its Three.js constructor there. A `<primitive>`
+  already supplies its own object. After upgrading Fiber, check the Canvas
+  entry path in `vite.config.js` and try both 3D views in `npm run preview`.
 - Images use responsive `srcset`/`sizes` and native lazy loading. Fixed
   aspect-ratio boxes with dominant-colour placeholders prevent layout shift.
 - The first hero photo (or the film's poster) is preloaded on the home page.
@@ -352,15 +360,16 @@ src/
 
 ## Testing
 
-`npm test` runs 68 tests. They cover:
+`npm test` checks the following parts of the site.
 
-- routing and navigation;
-- the gallery: filters, infinite scroll, lightbox and video player;
-- live, sample and error modes, using mocked APIs;
-- the contact form flows;
-- the media timeline merge;
-- the server: Instagram and Facebook normalisers, error classification,
+- Routing and navigation
+- Gallery filters, infinite scroll, lightbox and video player
+- Live, sample and error modes using mocked APIs
+- Contact form flows
+- Scene geometry, wildlife animation, reduced motion and 3D JSX registration
+- Media timeline merging
+- Server-side Instagram and Facebook normalisers, error classification,
   appsecret_proof, caching with stale fallback, and contact validation,
-  delivery and rate limiting.
+  delivery and rate limiting
 
 The tests never touch the real Meta APIs.

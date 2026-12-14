@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three'
-import { BODY, BRISKET, createHerd, DUTY, HEAD, LEGS, MIDDLE, PITCH_PIVOT, STILL_HERD, TAIL, TRAVEL, WITHERS } from '../banffDeer'
+import { BODY, BRISKET, createHerd, HEAD, hoofOffset, LEGS, MIDDLE, PITCH_PIVOT, STILL_HERD, TAIL, TRAVEL, WITHERS } from '../banffDeer'
 import { deerAt, metresAt } from './layout'
 import { clamp, lerp, smoothstep } from './noise'
 
@@ -57,9 +57,7 @@ const LIMBS = LEGS.map((leg) => {
     foot: hoof,
     fore: leg.kind === 'fore',
     side: leg.near ? 1 : -1,
-    footfall: leg.footfall,
-    splay: leg.splay,
-    lift: leg.lift,
+    gait: leg,
     bend: leg.kind === 'fore' ? 1 : -1,
     l1: Math.hypot(knee[0] - hip[0], knee[1] - hip[1]),
     l2: Math.hypot(hoof[0] - knee[0], hoof[1] - knee[1]),
@@ -319,16 +317,8 @@ function pose(d, p) {
     const rx = leg.hip[0] - PIVOT[0]
     const ry = leg.hip[1] - PIVOT[1]
     const hip = [PIVOT[0] - p.sway + rx * cos - ry * sin, PIVOT[1] - drop + rx * sin + ry * cos]
-    const u = (((p.phase - leg.footfall) % 1) + 1) % 1
-    let ahead
-    let lift = 0
-    if (u < DUTY) ahead = travel * (0.5 - u / DUTY)
-    else {
-      const s = (u - DUTY) / (1 - DUTY)
-      ahead = travel * (s * s * (3 - 2 * s) - 0.5)
-      lift = leg.lift * Math.min(1, 1.6 * w) * Math.sin(Math.PI * s)
-    }
-    stepTo(leg, hip, [leg.foot[0] + ahead + p.splay * leg.splay, lift])
+    const [ahead, lift] = hoofOffset(leg.gait, p, travel)
+    stepTo(leg, hip, [leg.foot[0] + ahead, lift])
   }
 
   // The head, nodding with each step; turned toward us, the neck swings round with it.
@@ -336,14 +326,15 @@ function pose(d, p) {
   const jx = -(p.headX + 0.8 * w * Math.sin(nod + 0.9))
   const jy = -(p.headY + 0.6 * w * Math.cos(nod + 0.9))
   const tip = (p.headAngle + p.nibble + 1.6 * w * Math.sin(nod + 0.4)) * DEG
-  const look = Math.acos(clamp(p.yaw, -1, 1)) * (1 - turned / Math.PI)
+  const look = p.look ?? Math.acos(clamp(p.yaw, -1, 1)) * (1 - turned / Math.PI)
   const swing = 0.55 * look
   const reach = jx - NECK_BASE[0]
   d.head.position.set(NECK_BASE[0] + reach * Math.cos(swing), jy, reach * Math.sin(swing))
   d.head.rotation.set(0, -look, tip)
   for (const ear of d.ears) {
     const side = ear.userData.side
-    ear.rotation.set(side * 0.55, side * 0.6, 0.45 + (side > 0 ? p.earNear : p.earFar) * DEG)
+    const focus = p.focus ?? 0
+    ear.rotation.set(side * (0.55 - 0.22 * focus), side * (0.6 - 0.32 * focus), 0.45 + (side > 0 ? p.earNear : p.earFar) * DEG)
   }
 
   // The neck: a tapering column from between the withers and the brisket to the head, deep and flattened side to side.
@@ -363,15 +354,14 @@ function pose(d, p) {
  * stand at their places as drawn when nothing moves. In the light of the
  * scene's `atmosphere` (palette.js): lifted at night.
  */
-export function Deer({ still, atmosphere }) {
+export function Deer({ still, atmosphere, link }) {
   const herd = useMemo(() => {
     const s = shapes()
     const members = STILL_HERD.map(() => deer(s))
     const group = new Group()
     group.add(...members.map((member) => member.root))
-    const life = createHerd()
-    // On, to where they first stand at their places, grazing and looking round, as the drawing has them by now.
-    for (let time = 0; time < 30 && !life.members.every((member) => member.visible && member.opacity > 0.99); time += 0.1) life.update(0.1, VIEW)
+    const life = createHerd(Math.random, { draw: false })
+    life.finishEntrance(VIEW)
     // `night`: how far into the night their colours are lifted now (null until first lit).
     return { s, members, group, life, night: null }
   }, [])
@@ -385,7 +375,7 @@ export function Deer({ still, atmosphere }) {
   )
 
   useFrame((_, dt) => {
-    if (!still) herd.life.update(Math.min(dt, 0.05), VIEW)
+    if (!still) herd.life.update(Math.min(dt, 0.05), VIEW, link?.current.life?.deerWatch)
     const night = atmosphere?.live.night ?? 0
     if (night !== herd.night) {
       herd.night = night
@@ -393,7 +383,7 @@ export function Deer({ still, atmosphere }) {
     }
     herd.members.forEach((d, index) => {
       const member = herd.life.members[index]
-      const p = still ? STILL_HERD[index] : member.deer
+      const p = still || !member.visible ? STILL_HERD[index] : member.pose
       const opacity = (still ? 1 : member.visible ? member.opacity : 0) * smoothstep(FADE[0], FADE[1], p.x)
       d.root.visible = opacity > 0.01
       if (!d.root.visible) return

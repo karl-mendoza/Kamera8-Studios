@@ -4,8 +4,8 @@
  * hooks that part its planes with scroll and pointer and keep its lines a
  * steady weight on screen (SketchKit.jsx draws with them).
  */
-import { useMotionValue, useSpring, useTransform } from 'motion/react'
-import { useEffect } from 'react'
+import { useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
+import { useEffect, useState } from 'react'
 import { lineWeight, PACE, VIEW_H, VIEW_W } from './pencil'
 
 export const VIEW_BOX = `0 0 ${VIEW_W} ${VIEW_H}`
@@ -29,6 +29,16 @@ export const timing = (at, dur) => ({ '--d': seconds(at), '--t': seconds(dur) })
 
 /** A box of the drawing, positioned over it in percentages. */
 export const boxStyle = (box) => ({ left: pctX(box.x), top: pctY(box.y), width: pctX(box.w), height: pctY(box.h) })
+
+/** After a still has shown the finished drawing, resume the moving parts without replaying the pen. */
+export function useSketchPlayback(ref, scene, reduceMotion) {
+  const started = useInView(ref, { once: true, amount: 0.2 })
+  const visible = useInView(ref)
+  const [drawn, setDrawn] = useState(reduceMotion)
+  if (reduceMotion && !drawn) setDrawn(true)
+  const play = reduceMotion ? 'static' : started && scene ? 'on' : 'off'
+  return { play, drawn, visible }
+}
 
 /**
  * Where the pointer rests, eased: −1 … 1 across the window. Only for a mouse

@@ -1,8 +1,9 @@
-import { animate, useInView, useMotionValue, useReducedMotion, useScroll } from 'motion/react'
+import { animate, useMotionValue, useScroll } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { PAPER } from '@/components/sketch/pencil'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
-import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer } from '@/components/sketch/sketchFrame'
+import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useSketchPlayback } from '@/components/sketch/sketchFrame'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { LakeActivity } from '../lake/LakeActivity'
 import { buildScene, TIMING } from './contactScene'
@@ -177,11 +178,9 @@ function SketchShore({ shore, people }) {
 export function ContactSketch({ className, paused = false, skyAbove = false, lakeView }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const scene = useIdleScene()
-  const started = useInView(ref, { once: true, amount: 0.2 })
-  const visible = useInView(ref)
-  const play = reduceMotion ? 'static' : started && scene ? 'on' : 'off'
+  const { play, drawn, visible } = useSketchPlayback(ref, scene, reduceMotion)
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const solid = lakeView?.mode === '3d' && lakeView.ready
@@ -212,6 +211,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
       role="img"
       aria-label="Two kayakers and a stand-up paddleboarder glide across an alpine lake below the forest, glacier and snow-banded peaks of the Canadian Rockies. On the near shore a photographer and videographer capture a bride and groom on a rock at the water's edge."
       data-play={play}
+      data-drawn={drawn || undefined}
       data-solid={solid ? 'true' : undefined}
       data-active={visible && !paused ? 'true' : 'false'}
       data-sky={skyAbove ? 'above' : undefined}

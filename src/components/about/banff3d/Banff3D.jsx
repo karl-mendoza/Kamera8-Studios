@@ -67,7 +67,11 @@ function Lights({ atmosphere, quality }) {
 
 /** The air, the theme's light eased in, and the frame rate watched: if drawing is slow, fewer pixels. */
 function Atmosphere({ atmosphere, theme, still }) {
-  const { scene, gl, setDpr, viewport } = useThree()
+  const { scene, gl, setDpr, viewport, invalidate } = useThree()
+  // A still view only draws on demand, including when its lighting changes.
+  useEffect(() => {
+    if (still) invalidate()
+  }, [still, theme, invalidate])
   const fog = useMemo(() => {
     const air = new FogExp2(atmosphere.live.fog, atmosphere.live.fogDensity)
     air.color = atmosphere.live.fog
@@ -138,7 +142,7 @@ function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig })
       <Plants world={world} still={still} />
       <Bridge />
       <Couple still={still} atmosphere={atmosphere} />
-      <Deer still={still} atmosphere={atmosphere} />
+      <Deer still={still} atmosphere={atmosphere} link={link} />
       <Wildlife still={still} link={link} atmosphere={atmosphere} />
       <CameraRig {...rig} still={still} />
       <Ready onReady={onReady} />
@@ -211,7 +215,7 @@ export default function Banff3D({ theme, stage, active, still, view, wide, fulls
           gl.domElement.addEventListener('webglcontextlost', (event) => {
             if (closing.current) return
             event.preventDefault()
-            failed.current?.(new Error('The 3D view lost its graphics context'))
+            failed.current?.(event)
           })
         }}
         style={{ position: 'absolute', inset: 0 }}

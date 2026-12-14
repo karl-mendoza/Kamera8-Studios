@@ -185,7 +185,8 @@
   animation: sk-sun-draw 3.2s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0s) + 0.1s) both;
 }
 
-.sk-root[data-play='static'] .sk-sun-pencil {
+.sk-root:is([data-play='static'], [data-drawn]) .sk-sun-pencil {
+  animation: none;
   stroke-dasharray: none;
   stroke-dashoffset: 0;
 }
@@ -214,6 +215,11 @@
 
 .sk-mist {
   background: radial-gradient(closest-side, var(--sk-mist), transparent);
+}
+
+/* Without the breathing animation, keep the mist translucent. */
+.sk-root[data-play='static'] .sk-mist {
+  opacity: var(--o1);
 }
 
 /*
@@ -314,12 +320,14 @@
   animation: sk-fade var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) both;
 }
 
-.sk-root[data-play='static'] .sk-draw {
+.sk-root:is([data-play='static'], [data-drawn]) .sk-draw {
+  animation: none;
   stroke-dasharray: none;
   stroke-dashoffset: 0;
 }
 
-.sk-root[data-play='static'] .sk-fade {
+.sk-root:is([data-play='static'], [data-drawn]) .sk-fade {
+  animation: none;
   opacity: 1;
 }
 

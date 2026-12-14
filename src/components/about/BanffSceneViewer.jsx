@@ -1,4 +1,4 @@
-import { useInView, useReducedMotion } from 'motion/react'
+import { useInView } from 'motion/react'
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTheme } from '@/hooks/useTheme'
@@ -124,7 +124,7 @@ export function BanffSceneViewer({ className }) {
   const rootRef = useRef(null)
   const api = useRef(null)
   const { theme } = useTheme()
-  const reduceMotion = useReducedMotion() ?? false
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const wide = useMediaQuery('(min-width: 1024px)')
   const finePointer = useMediaQuery('(pointer: fine)')
   const inView = useInView(rootRef)
@@ -151,16 +151,22 @@ export function BanffSceneViewer({ className }) {
   const link = useRef({ life: null, perched: false, raised: 0, fishing: null, raise: null, pageEagle: null })
   const [eagle3d, setEagle3d] = useState(false)
   const layer3d = useRef(null)
-  const timers = useRef([])
-  const later = useCallback((ms, run) => {
-    timers.current.push(setTimeout(run, ms))
-  }, [])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const drawingRef = useRef(null)
+  const keyboardTrigger = useRef(null)
 
   const mounted = phase !== '2d'
-  const visible3d = phase === 'entering' || phase === '3d' || phase === 'returning'
+  const interactive = phase === 'entering' || phase === '3d'
+  const visible3d = interactive || phase === 'returning'
   const paused = phase !== '2d' && phase !== 'loading'
   const fade = reduceMotion ? 0 : FADE
+
+  // Loading can take a while. Only move focus if the visitor is still on the activating button.
+  useLayoutEffect(() => {
+    if (phase === 'entering' && keyboardTrigger.current === document.activeElement) {
+      layer3d.current?.focus({ preventScroll: true })
+    }
+    if (phase !== 'loading') keyboardTrigger.current = null
+  }, [phase])
 
   useEffect(() => {
     if (restore3d) load3D().catch(() => {})
@@ -212,7 +218,17 @@ export function BanffSceneViewer({ className }) {
     return () => observer.disconnect()
   }, [phase, fullscreen])
 
-  const show3D = () => {
+  const show3D = (event) => {
+    if (interactive) {
+      if (event.detail === 0) layer3d.current?.focus({ preventScroll: true })
+      return
+    }
+    keyboardTrigger.current = event.detail === 0 ? event.currentTarget : null
+    if (phase === 'returning' || phase === 'leaving') {
+      // The canvas is still mounted. Reverse the fade without loading the world again.
+      setPhase('entering')
+      return
+    }
     if (phase !== '2d') return
     setNotice(null)
     setView('front')
@@ -221,17 +237,34 @@ export function BanffSceneViewer({ className }) {
   }
 
   const onReady = useCallback(() => {
-    setPhase((current) => {
-      if (current !== 'loading') return current
-      later(fade, () => {
-        setPhase((now) => (now === 'entering' ? '3d' : now))
+    setPhase((current) => (current === 'loading' ? 'entering' : current))
+  }, [])
+
+  // Only the current transition may finish. A new selection cancels the previous timer.
+  useEffect(() => {
+    if (phase !== 'entering' && phase !== 'returning' && phase !== 'leaving') return
+    const delay = phase === 'returning' && !reduceMotion ? 1300 : fade
+    const timer = setTimeout(() => {
+      if (phase === 'entering') {
+        setPhase('3d')
         setSeen3d(true)
         setHint(finePointer ? 'Drag to look around · Ctrl + scroll to zoom' : 'Swipe to look around · Pinch to zoom')
-        later(6000, () => setHint(null))
-      })
-      return 'entering'
-    })
-  }, [fade, finePointer, later])
+      } else setPhase(phase === 'returning' ? 'leaving' : '2d')
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [phase, fade, finePointer, reduceMotion])
+
+  useEffect(() => {
+    if (!hint) return
+    const timer = setTimeout(() => setHint(null), hint.startsWith('Hold') ? 1800 : 6000)
+    return () => clearTimeout(timer)
+  }, [hint])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   const show2D = () => {
     if (phase === 'loading') {
@@ -243,32 +276,30 @@ export function BanffSceneViewer({ className }) {
     exitFullscreen()
     // Back to the drawing's view first, then the drawing fades in over it.
     const atFront = api.current?.atFront?.() ?? true
-    setPhase('returning')
-    api.current?.toFront(reduceMotion)
-    later(atFront || reduceMotion ? 0 : 1300, () => {
-      setPhase('leaving')
-      later(fade, () => setPhase('2d'))
-    })
+    setPhase(atFront || reduceMotion ? 'leaving' : 'returning')
+    if (!atFront) api.current?.toFront(reduceMotion)
   }
 
-  const onError = useCallback(
-    (error) => {
-      if (import.meta.env.DEV) console.warn('The 3D view is not available:', error)
-      writePreference(SCENE_MODE_KEY, '2d')
-      setNotice('The 3D view isn’t available on this device.')
-      setPhase('2d')
-      setFullscreen(null)
-      later(5000, () => setNotice(null))
-    },
-    [later],
-  )
+  const onError = useCallback((error) => {
+    if (import.meta.env.DEV) console.warn('The 3D view is not available:', error)
+    if (rootRef.current?.contains(document.activeElement)) drawingRef.current?.focus({ preventScroll: true })
+    writePreference(SCENE_MODE_KEY, '2d')
+    setNotice(error?.type === 'webglcontextlost' ? 'The 3D view was interrupted. You can try 3D again.' : 'The 3D view isn’t available on this device.')
+    setPhase('2d')
+    setHint(null)
+  }, [])
 
   /* ── full screen ──────────────────────────────────────────────────── */
 
-  const exitFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+  const exitFullscreen = useCallback(() => {
+    if (rootRef.current && document.fullscreenElement === rootRef.current) document.exitFullscreen?.().catch(() => {})
     setFullscreen(null)
-  }
+  }, [])
+  // A graphics failure can also happen while the browser is granting a fullscreen request.
+  useEffect(() => {
+    if (fullscreen && phase !== 'entering' && phase !== '3d') exitFullscreen()
+  }, [fullscreen, phase, exitFullscreen])
+
   const toggleFullscreen = async () => {
     if (fullscreen) {
       exitFullscreen()
@@ -311,7 +342,7 @@ export function BanffSceneViewer({ className }) {
 
   const onKeyDown = (event) => {
     const controls = api.current
-    if (!controls) return
+    if (!controls || !interactive || event.ctrlKey || event.metaKey || event.altKey) return
     const step = event.shiftKey ? 15 : 6
     const keys = {
       ArrowLeft: () => controls.turn(step),
@@ -329,16 +360,12 @@ export function BanffSceneViewer({ className }) {
     }
   }
 
-  const onMove = useCallback(
-    (how) => {
-      if (how === 'drag') setHint(null)
-      else if (how === 'wheel') {
-        setHint(navigator.platform?.startsWith('Mac') ? 'Hold ⌘ and scroll to zoom' : 'Hold Ctrl and scroll to zoom')
-        later(1800, () => setHint((current) => (current?.startsWith('Hold') ? null : current)))
-      }
-    },
-    [later],
-  )
+  const onMove = useCallback((how) => {
+    if (how === 'drag') setHint(null)
+    else if (how === 'wheel') {
+      setHint(navigator.platform?.startsWith('Mac') ? 'Hold ⌘ and scroll to zoom' : 'Hold Ctrl and scroll to zoom')
+    }
+  }, [])
 
   const mask = stage && !fullscreen && wide ? edgesOf(stage, wide) : undefined
 
@@ -349,7 +376,7 @@ export function BanffSceneViewer({ className }) {
       className={cn('absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >
       <div className={cn('absolute inset-0', !fullscreen && 'about-scene-fade')} style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
-        <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} skyAbove={wide && !fullscreen} />
+        <BanffSketch reduceMotion={reduceMotion} paused={paused} link={link} eagleIn3d={paused && eagle3d} skyAbove={wide && !fullscreen} />
         {wide && !fullscreen ? <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={veilOf(stage)} /> : null}
       </div>
 
@@ -362,7 +389,9 @@ export function BanffSceneViewer({ className }) {
           aria-roledescription="3D view"
           aria-label="The Banff scene in 3D: a softly glowing sun and rainbow above the snow-capped range, with forest, river, footbridge, wildlife and a couple. Use the arrow keys to look around and the plus and minus keys to zoom."
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={visible3d ? 0 : -1}
+          tabIndex={interactive ? 0 : -1}
+          aria-hidden={!interactive}
+          inert={!interactive}
           onKeyDown={onKeyDown}
           className={cn(
             'absolute inset-0 outline-none transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:ring-inset',
@@ -409,18 +438,19 @@ export function BanffSceneViewer({ className }) {
         <div className="pointer-events-none absolute inset-0 flex flex-col items-end justify-end p-3 sm:p-4 lg:p-6">
           <SceneViewControls
             className="sticky bottom-4"
-            mode={phase === 'loading' || phase === 'entering' || phase === '3d' ? '3d' : '2d'}
+            mode={phase === 'loading' || interactive ? '3d' : '2d'}
             loading={phase === 'loading'}
-            showViews={phase === 'entering' || phase === '3d'}
+            showViews={interactive}
             view={view}
             views={LISTED}
             fullscreen={!!fullscreen}
             switchable={supported}
             sound={audible ? sound : null}
             onSound={setSceneSound}
-            onMode={(mode) => {
+            drawingRef={drawingRef}
+            onMode={(mode, event) => {
               writePreference(SCENE_MODE_KEY, mode)
-              if (mode === '3d') show3D()
+              if (mode === '3d') show3D(event)
               else show2D()
             }}
             onView={(name) => {

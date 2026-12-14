@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { jsonResponse, routeFetch } from './fetchMock'
+import { mockReducedMotion } from './reducedMotion'
 import { renderApp } from './renderApp'
 
 async function fillForm(user) {
@@ -15,6 +16,20 @@ async function fillForm(user) {
 const contactCalls = () => fetch.mock.calls.filter(([url]) => String(url) === '/api/contact')
 
 describe('contact page', () => {
+  it('responds to reduced motion changes without replaying the drawing', async ({ onTestFinished }) => {
+    const reduce = mockReducedMotion(onTestFinished)
+
+    renderApp('/contact')
+    const lake = await screen.findByRole('img', { name: /two kayakers/i }, { timeout: 5000 })
+    await waitFor(() => expect(lake).toHaveAttribute('data-play', 'on'))
+    expect(lake).not.toHaveAttribute('data-drawn')
+    reduce(true)
+    expect(lake).toHaveAttribute('data-play', 'static')
+    reduce(false)
+    expect(lake).toHaveAttribute('data-play', 'on')
+    expect(lake).toHaveAttribute('data-drawn')
+  })
+
   it('validates the form before sending', async () => {
     const user = userEvent.setup()
     renderApp('/contact')

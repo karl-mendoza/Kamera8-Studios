@@ -27,6 +27,7 @@ const forget = () => {
 }
 beforeEach(forget)
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   forget()
 })
@@ -75,6 +76,23 @@ describe('light and dark themes', () => {
     renderApp('/contact')
     act(() => window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: 'dark' })))
     expect(pageTheme()).toBe('dark')
+  })
+
+  it('reads the lake canvas colours after the new theme reaches the page', async () => {
+    vi.stubGlobal('CanvasRenderingContext2D', class {})
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ setTransform() {} })
+    const themes = []
+    const computedStyle = window.getComputedStyle
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, ...args) => {
+      if (element.matches('.contact-sketch canvas')) themes.push(pageTheme())
+      return computedStyle(element, ...args)
+    })
+
+    const user = userEvent.setup()
+    renderApp('/contact')
+    await waitFor(() => expect(themes.at(-1)).toBe('light'), { timeout: 5000 })
+    await user.click(switches()[0])
+    expect(themes.at(-1)).toBe('dark')
   })
 
   it('leaves the page as it is: nothing is mounted again, and what was typed stays', async () => {

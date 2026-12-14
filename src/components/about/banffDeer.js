@@ -35,6 +35,7 @@ import {
   unit,
 } from './banffRig'
 import { COUPLE_AT, curve, DARK, PACE, PALE, TIMING } from './banffScene'
+import { onGround, unproject } from './banff3d/frame'
 
 /* ── how a deer is drawn ───────────────────────────────────────────────── */
 
@@ -206,6 +207,24 @@ const upright = (a) => (a <= -Math.PI / 2 ? a + 2 * Math.PI : a)
 /** The point a share `t` of the way from `a` to `b`. */
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]
 
+/** Forward and up from the resting hoof. Both rigs solve their joints to this same target. */
+export function hoofOffset(leg, p, travel) {
+  const u = (((p.phase - leg.footfall) % 1) + 1) % 1
+  let ahead
+  let lift = 0
+  if (u < DUTY) ahead = travel * (0.5 - u / DUTY)
+  else {
+    const s = (u - DUTY) / (1 - DUTY)
+    ahead = travel * (smooth(s) - 0.5)
+    lift = leg.lift * Math.min(1, 1.6 * Math.max(0, p.walk)) * Math.sin(Math.PI * s)
+  }
+  if (p.step && leg.kind === 'fore' && leg.near) {
+    ahead -= p.step.back
+    lift += p.step.lift
+  }
+  return [ahead + p.splay * leg.splay, lift]
+}
+
 /**
  * The parts' transforms for a pose: `walk` (0 standing … 1 an easy walk),
  * `phase` (how far into its stride), `headX`, `headY`, `headAngle` and `yaw`
@@ -240,16 +259,8 @@ export function poseDeer(p) {
   // Each hoof: planted, it passes back under the body as the deer walks on; lifted, it swings forward to land again.
   const travel = (TRAVEL * w) / (0.55 + 0.45 * w)
   LEGS.forEach((leg, index) => {
-    const u = (((p.phase - leg.footfall) % 1) + 1) % 1
-    let ahead
-    let lift = 0
-    if (u < DUTY) ahead = travel * (0.5 - u / DUTY)
-    else {
-      const s = (u - DUTY) / (1 - DUTY)
-      ahead = travel * (smooth(s) - 0.5)
-      lift = leg.lift * Math.min(1, 1.6 * w) * Math.sin(Math.PI * s)
-    }
-    const hoof = [leg.hoof[0] - ahead - p.splay * leg.splay, leg.hoof[1] - lift]
+    const [ahead, lift] = hoofOffset(leg, p, travel)
+    const hoof = [leg.hoof[0] - ahead, leg.hoof[1] - lift]
     const posed = reach(leg.rest, apply(body, leg.hip), hoof, leg.bend)
     transforms[`upper${index}`] = matrix(posed.upper)
     transforms[`lower${index}`] = matrix(posed.lower)
@@ -267,8 +278,10 @@ export function poseDeer(p) {
   let neck
   if (Math.abs(facing) === 1) {
     const head = compose(body, translate(...at), rotate(tip))
-    transforms.head = matrix(compose(head, scale(p.yaw, 1)))
-    const nape = compose(head, scale(Math.max(0.45, Math.abs(p.yaw)), 1))
+    // Blend the gaze once, after projecting the ordinary pose in either view of the body.
+    const width = p.focus ? lerp(p.yaw, Math.cos(p.bearing), p.focus) : p.yaw
+    transforms.head = matrix(compose(head, scale(width, 1)))
+    const nape = compose(head, scale(Math.max(0.45, Math.abs(width)), 1))
     const ends = {
       withers: apply(body, WITHERS),
       brisket: apply(body, BRISKET),
@@ -289,14 +302,16 @@ export function poseDeer(p) {
     const turned = Math.acos(facing)
     const round = (1 - Math.cos(turned + LEAD * Math.sin(turned))) / 2
     const joint = apply(body, at)
-    const width = lerp(clamp(-p.yaw, 0.3, 1), 1, round)
+    const leading = lerp(clamp(-p.yaw, 0.3, 1), 1, round)
+    // During a turn the ears and muzzle can still follow the bird across the page.
+    const width = p.focus ? lerp(leading, -Math.cos(turned + p.bearing), p.focus) : leading
     const tilt = (lean + tip) * (2 * round - 1)
     const where = translate((1 - 2 * round) * (MIDDLE - joint[0]), joint[1])
     const head = compose(where, rotate(tilt), scale(width, 1))
     transforms.head = matrix(compose([-1 / face, 0, 0, 1, MIDDLE, 0], head))
     // The neck meets the head on the side the neck comes from, which changes as the head goes past it: the
     // ends where it meets come round with the head, by way of straight down.
-    const meet = Math.max(0.45, width)
+    const meet = Math.max(0.45, Math.abs(width))
     const nape = compose(where, rotate(tilt), scale(lerp(-meet, meet, round), 1))
     const along = ([x, y]) => {
       const a = lerp(upright(Math.atan2(y, -meet * x)), upright(Math.atan2(y, meet * x)), round) + (tilt * Math.PI) / 180
@@ -688,6 +703,90 @@ function turn(d) {
   d.turnLength = between(d.rand, 2, 2.6)
 }
 
+/* The splash, then the rising eagle. Only the successful strike starts a
+ * watch. Keep its time on the river clock so pauses and view changes cannot
+ * restart it. The two views share this one point in the drawing. */
+const WATCH = [
+  { delay: 0.12, raise: 0.94, relax: 2.25, settle: 1.35 },
+  { delay: 0.31, raise: 0.77, relax: 2.56, settle: 1.18 },
+]
+const WATCH_END = Math.max(...WATCH.map(({ delay, relax, settle }) => delay + relax + settle))
+const ramp = (t, start, duration) => smooth(clamp((t - start) / duration, 0, 1))
+
+export function watchCatch(previous, river, perching) {
+  const { time, lastStrike } = river.water
+  if (!lastStrike || time - lastStrike.time >= WATCH_END) return null
+  const eagle = perching.look()
+  if (!eagle?.held) return null
+  let watch = previous
+  if (watch?.strike !== lastStrike) {
+    if (eagle.mode !== 'FISH_CAPTURE') return null
+    const { x, y } = lastStrike
+    watch = { strike: lastStrike, age: 0, x, y, depth: -onGround([x, y])[2], speed: {} }
+  }
+  const age = time - lastStrike.time
+  if (perching.visible && eagle.feetAt) {
+    const [x, y] = river.from(eagle.feetAt)
+    // Let the gaze linger on the water, then follow the talons without
+    // chasing every wingbeat. Hold the last sightline as the eagle leaves.
+    const follow = ramp(age, 0.35, 0.7)
+    ease(watch, 'x', lerp(lastStrike.x, x, follow), 0.22, age - watch.age)
+    ease(watch, 'y', lerp(lastStrike.y, y, follow), 0.22, age - watch.age)
+  }
+  watch.age = age
+  watch.target = unproject([watch.x, watch.y], watch.depth)
+  return watch
+}
+
+/** Overlay the response on the live pose. The normal gait, turns, grazing
+ * schedule and random stream run untouched underneath it. */
+function watching(d, index, watch, brace) {
+  const { delay, raise, relax, settle } = WATCH[index]
+  const t = watch.age - delay
+  if (t <= 0 || t >= relax + settle) return d
+  const young = index === 1
+  const release = 1 - ramp(t, relax, settle)
+  const listen = ramp(t, 0, 0.19) * release
+  const lift = ramp(t, 0.09, raise) * release
+  const focus = ramp(t, 0.19, raise) * release
+  const still = 1 - clamp(d.walk, 0, 1)
+  const weight = ramp(t, 0.16, 0.64) * release * still
+  const down = clamp((d.headY - HEAD_POSE.stand.y) / (HEAD_POSE.graze.y - HEAD_POSE.stand.y), 0, 1)
+
+  // The bank stands about 40 cm above the river. Read the bird's bearing
+  // relative to the shoulders, limiting the turn if walking away from it.
+  const [x, y, z] = onGround([d.x, GROUND], 0.4)
+  const [tx, ty, tz] = watch.target
+  const turned = Math.acos(clamp(d.facing, -1, 1))
+  const bearing = clamp(Math.atan2(tz - z, tx - x) - turned, -1.24, 1.24)
+  const elevation = Math.atan2(ty - y - 1.1 * d.scale, Math.hypot(tx - x, tz - z)) * 180 / Math.PI
+  const tip = clamp(elevation, -11, 13) - (young ? 6 : 8)
+  const twitch = (at) => ramp(t, at, 0.09) - ramp(t, at + 0.09, 0.16)
+  const flick = ramp(t, 0.48, 0.16) - ramp(t, 0.68, 0.32)
+  const pose = {
+    ...d,
+    focus, bearing,
+    look: lerp(Math.acos(clamp(d.yaw, -1, 1)) * (1 - turned / Math.PI), bearing, focus),
+    nibble: d.nibble * (1 - listen),
+    // Sweep the poll forward on the way up, keeping the neck clear of the chest.
+    headX: lerp(d.headX, HEAD_POSE.alert.x + (young ? 0.5 : 0), lift) - 16 * lift * (1 - lift) * down,
+    headY: lerp(d.headY, HEAD_POSE.alert.y - 0.7 * Math.sin(2.7 * t) - (young ? 0.9 : 0), lift),
+    headAngle: lerp(d.headAngle, tip, lift),
+    pitch: lerp(d.pitch, -0.55, weight),
+    sway: d.sway + (young ? 0.58 : 1.18) * weight,
+    earNear: lerp(d.earNear, -25 - 12 * twitch(young ? 0.19 : 0.08) + 7 * twitch(1.23), listen),
+    earFar: lerp(d.earFar, -13 - 15 * twitch(young ? 0.04 : 0.22) - 5 * twitch(1.67), listen),
+    tail: lerp(d.tail, (young ? -15 : -8) * flick, listen),
+  }
+  if (brace) {
+    // Take weight off the near foreleg before drawing it back. Plant it
+    // through the look, then lift it clear again to return to the stance.
+    const back = ramp(t, 0.43, 0.39) - ramp(t, 2.39, 0.48)
+    pose.step = { back: 3.1 * back, lift: 1.9 * Math.sin(Math.PI * back) }
+  }
+  return pose
+}
+
 /**
  * The doe and her yearling, living: call `update` every frame with the
  * seconds since the last and the stretch of the drawing in view (`left`,
@@ -705,27 +804,38 @@ function turn(d) {
  * and so on, over and over. How long each thing takes varies every time.
  * Each member also has `opacity`, for that first fading in.
  */
-export function createHerd(rand = Math.random) {
+export function createHerd(rand = Math.random, { draw = true } = {}) {
   const [doe, yearling] = HERD.map((member) => createDeer(member, rand))
   doe.wait = TIMING.deer * PACE
   let first = true
   let follow = 140
   let time = 0
+  let strike = null
+  let brace = false
   const members = [doe, yearling].map((d) => ({ deer: d, visible: false, shift: 0, facing: 1, opacity: 1, frame: null }))
+  function firstVisit(places) {
+    first = false
+    doe.wait = 0
+    settle(doe, places.doe, rand)
+    settle(yearling, places.yearling, rand, [{ kind: 'look', glances: [{ look: LOOK.toward, time: between(rand, 2, 3.5) }, ...sweep(rand)] }])
+  }
   return {
     members,
-    update(dt, view) {
+    // The completed drawing already shows both deer. Skip only their initial delay and fade.
+    finishEntrance(view) {
+      if (first) firstVisit(placesIn(view))
+      doe.shown = 1
+      yearling.shown = 1
+    },
+    update(dt, view, watch = null) {
       time += dt
       const places = placesIn(view)
       // A visit: the first time, they are there as the drawing finishes; after, the doe comes in once the last
       // visit is over and she has waited, the yearling once she is well in.
       if (doe.mode === 'away' && yearling.mode === 'away') {
         doe.wait -= dt
-        if (doe.wait <= 0 && first) {
-          first = false
-          settle(doe, places.doe, rand)
-          settle(yearling, places.yearling, rand, [{ kind: 'look', glances: [{ look: LOOK.toward, time: between(rand, 2, 3.5) }, ...sweep(rand)] }])
-        } else if (doe.wait <= 0) {
+        if (doe.wait <= 0 && first) firstVisit(places)
+        else if (doe.wait <= 0) {
           enter(doe, view)
           follow = between(rand, 110, 170)
         }
@@ -753,13 +863,21 @@ export function createHerd(rand = Math.random) {
         live(yearling, dt, time, view, places.yearling, yearling.mode === 'enter' ? doe : null),
       ]
       if (doe.mode === 'away' && yearling.mode === 'away' && doe.wait <= 0) doe.wait = between(rand, 5, 11)
+      if (watch && watch.strike !== strike) {
+        strike = watch.strike
+        // Only the stationary doe steps, and only with time before her last look home.
+        brace = doe.mode === 'stay' && doe.walk < 0.01 && (doe.activity === 'graze' || doe.routine.length > 0)
+      }
       members.forEach((member, index) => {
         member.visible = shown[index]
         if (!member.visible) return
         member.shift = member.deer.x - member.deer.home
         member.opacity = smooth(member.deer.shown)
-        member.frame = poseDeer(member.deer)
-        member.facing = member.frame.face
+        member.pose = watch ? watching(member.deer, index, watch, index === 0 && brace) : member.deer
+        if (draw) {
+          member.frame = poseDeer(member.pose)
+          member.facing = member.frame.face
+        }
       })
     },
   }

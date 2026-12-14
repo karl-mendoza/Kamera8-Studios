@@ -1,10 +1,10 @@
-import { Component, lazy, Suspense, useLayoutEffect, useRef } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { PACE } from '../../sketch/pencil'
 import { pctY, timing } from '../../sketch/sketchFrame'
 import { useTheme } from '@/hooks/useTheme'
 import { TIMING } from '../sketch/contactScene'
-import { crewColours, sketchCrew } from '../sketch/drawCrew'
+import { CREW_DRAWN_AT, crewColours, sketchCrew } from '../sketch/drawCrew'
 import { drawLake, pencilFor } from './lakeDrawing'
 import { FRAME, lakeAt } from './paddling'
 
@@ -31,9 +31,9 @@ class LakeFallback extends Component {
 
 // Both surfaces sample the same elapsed time, including during crossfades.
 // Pausing the picture or switching tabs never advances the boats off screen.
-function useLakeClock(running, still) {
+function useLakeClock(play) {
   const ref = useRef({
-    elapsed: still ? STILL_TIME : 0,
+    elapsed: play === 'static' ? STILL_TIME : 0,
     start: null,
     history: [],
     read() {
@@ -48,8 +48,9 @@ function useLakeClock(running, still) {
   })
   useLayoutEffect(() => {
     const clock = ref.current
-    if (still && clock.elapsed < START * PACE + INK_TIME) clock.elapsed = STILL_TIME
-    if (!running) return
+    // Finish the entrance even when motion is disabled partway through the crew's fade.
+    if (play === 'static' && clock.elapsed < CREW_DRAWN_AT) clock.elapsed = STILL_TIME
+    if (play !== 'on') return
     const pause = () => {
       clock.elapsed = clock.read()
       clock.start = null
@@ -64,13 +65,15 @@ function useLakeClock(running, still) {
       pause()
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [running, still])
+  }, [play])
   return ref
 }
 
-function Ink({ clock, running, shown, theme }) {
+function Ink({ clock, play, shown, theme }) {
   const ref = useRef(null)
-  useLayoutEffect(() => {
+  // ThemeProvider applies the page's CSS variables in its layout effect.
+  // Read them afterwards, including when reduced motion means only one draw.
+  useEffect(() => {
     const canvas = ref.current
     if (typeof CanvasRenderingContext2D === 'undefined') return
     const ctx = canvas.getContext('2d')
@@ -107,28 +110,30 @@ function Ink({ clock, running, shown, theme }) {
     resize()
     const observer = typeof ResizeObserver !== 'undefined' && new ResizeObserver(resize)
     if (observer) observer.observe(canvas)
-    if (running) request = requestAnimationFrame(tick)
+    if (play === 'on') request = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(request)
       if (observer) observer.disconnect()
     }
-  }, [clock, running, shown, theme])
+  }, [clock, play, shown, theme])
   return <canvas ref={ref} className="absolute inset-0 size-full transition-opacity duration-[480ms]" style={{ opacity: shown ? 1 : 0 }} />
 }
 
 export function LakeActivity({ active, play, view }) {
   const { theme } = useTheme()
-  const running = active && play === 'on'
+  // An offscreen pause holds the current frame. Reduced motion needs a complete still.
+  const playback = !active && play === 'on' ? 'off' : play
   const still = play === 'static'
-  const clock = useLakeClock(running, still)
+  const clock = useLakeClock(playback)
   const solid = view?.mode === '3d'
   const shown = solid && view.ready
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <div className="sk-fade absolute inset-x-0" style={{ ...timing(START, 1.1), top: pctY(FRAME.top), height: pctY(height) }}>
-        <Ink clock={clock} running={running} shown={!shown} theme={theme} />
+        <Ink clock={clock} play={playback} shown={!shown} theme={theme} />
       </div>
-      <AnimatePresence onExitComplete={view?.onExit}>
+      {/* Discard a failed canvas immediately so even a quick retry mounts a new one. */}
+      <AnimatePresence key={view?.failed ? 'failed' : 'lake'} onExitComplete={view?.onExit}>
         {solid ? (
           <motion.div
             key="lake"

@@ -114,11 +114,6 @@
   z-index: 1;
 }
 
-/* The breathing animation normally supplies the mist's low opacity. */
-.contact-sketch[data-play='static'] .sk-mist {
-  opacity: var(--o1);
-}
-
 @media (width >= 64rem) {
   /* Leave the paper under the form, bringing in the darker trees and
      reflections where the fields end. The mobile form sits below the art. */

@@ -95,6 +95,7 @@ export function createWater(rand = Math.random) {
     touches: rings,
     drops,
     splashed: null,
+    lastStrike: null,
   }
 
   /** A ring widening from a place to `reach`, over `life` seconds, `weight` strong, after a `delay`. */
@@ -132,6 +133,8 @@ export function createWater(rand = Math.random) {
 
   /** Struck: from here the splash plays itself out, carried along the way it was struck (`way`, units a second to the right). */
   function strike({ x, y, way }) {
+    // The bank can still be watching the catch after the spray has fallen.
+    water.lastStrike = { x, y, time: water.time }
     const on = way * DRAG
     splash = { x, y, way, age: 0, thrown: 0, sides: [tonguesOf(16, 88), tonguesOf(13, 58)], flecks: flecksOf(22) }
     touch({ x: x + on * 0.3, y, reach: 138, life: 3, weight: 0.62 })

@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { MOUSE, TOUCH, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FOV, FRAME, framingOf, viewOffset } from './frame'
@@ -42,9 +42,10 @@ function principalPoint(view, stage, size, wide) {
  */
 export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, onMove }) {
   const { camera, gl, size, invalidate } = useThree()
+  // Restore the saved orbit before the first frame. Later choices move the existing controls.
+  const [start] = useState(() => VIEWS[view] ?? VIEWS.front)
   const controls = useMemo(() => {
     const orbit = new OrbitControls(camera, gl.domElement)
-    orbit.enableDamping = true
     orbit.dampingFactor = 0.08
     orbit.rotateSpeed = 0.55
     orbit.zoomSpeed = 0.8
@@ -58,12 +59,15 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
     orbit.maxDistance = LIMITS.distance[1]
     orbit.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
     orbit.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }
-    const start = VIEWS.front
     orbit.target.set(...start.target)
     camera.position.set(...cameraAt(orbitOf(start)))
     orbit.update()
     return orbit
-  }, [camera, gl])
+  }, [camera, gl, start])
+
+  useEffect(() => {
+    controls.enableDamping = !still
+  }, [controls, still])
 
   const state = useRef({
     view,
@@ -188,7 +192,7 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
     if (current.move) {
       const move = current.move
       move.time += dt
-      const t = move.length > 0 ? easeInOut(Math.min(1, move.time / move.length)) : 1
+      const t = !still && move.length > 0 ? easeInOut(Math.min(1, move.time / move.length)) : 1
       const orbit = blendOrbits(move.from, move.to, t)
       controls.target.set(...orbit.target)
       camera.position.set(...cameraAt(orbit))
