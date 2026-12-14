@@ -246,6 +246,36 @@
     linear-gradient(to top, var(--color-background, #f6f5f1), transparent 8%);
 }
 
+/*
+ * Where the page leaves room over the drawing (data-sky='above': on a wide
+ * screen, where it lies behind the whole section), its sky goes on up past its
+ * top edge, morning light and all, to where the page's header is, and is
+ * dissolved into the page there by whoever shows it (BanffSceneViewer). Only
+ * the sky reaches up there; the drawing is clipped at its sides and foot as
+ * ever (a rectangle, so no dearer to draw than its overflow clip).
+ */
+.sk-root[data-sky='above'] .sk-stage {
+  overflow: visible;
+  clip-path: inset(-200vh 0 0 0);
+}
+
+/* The wash, carried on up at its fullest (as it is a little below the drawing's top), and fading below as ever. */
+.sk-root[data-sky='above'] .sk-sky {
+  top: -210%;
+  height: 265%;
+  background: linear-gradient(to bottom, var(--sk-sky) 81.36%, transparent);
+}
+
+[data-theme='dark'] .sk-root[data-sky='above'] .sk-sky {
+  height: 310%;
+  background: linear-gradient(to bottom, var(--sk-sky) 72.32%, var(--sk-sky-low) 82.97%, var(--sk-ground) 88.65%);
+}
+
+/* Only the water dissolves into the page here: the sky does so under the header. */
+.sk-root[data-sky='above'] .sk-edges {
+  background: linear-gradient(to top, var(--color-background, #f6f5f1), transparent 8%);
+}
+
 /* Line weight multiplier, set from the stage's width so lines keep their weight on screen. */
 .sk-line {
   stroke-width: calc(var(--w) * var(--sk-k));

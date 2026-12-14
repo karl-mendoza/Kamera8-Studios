@@ -931,8 +931,12 @@ function useStillHerd(still, { root, stage, herd }) {
  * and tells it how far the picture is raised (`raise`, in pixels). Once the
  * 3D view can draw the eagle over the page in three dimensions (`eagleIn3d`),
  * it draws it there (`pageEagle` on the link) in place of the drawing's.
+ *
+ * `skyAbove`: the page leaves room over the drawing (on a wide screen, where it
+ * lies behind the whole section), so its sky goes on up past its top edge, for
+ * whoever shows it to dissolve into the page there (BanffSceneViewer).
  */
-export function BanffSketch({ className, paused = false, link = null, eagleIn3d = false }) {
+export function BanffSketch({ className, paused = false, link = null, eagleIn3d = false, skyAbove = false }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const herdRef = useRef(null)
@@ -1005,6 +1009,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
       aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, with a soft morning sun and rainbow overhead, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, deer grazing along the bank, ducks on the water, trout in the river, birds far overhead and a bald eagle soaring above the peaks to fish."
       data-play={play}
       data-active={visible && !paused ? 'true' : 'false'}
+      data-sky={skyAbove ? 'above' : undefined}
       className={cn('sk-root pointer-events-none select-none', className)}
     >
       <div ref={stageRef} className="sk-stage">

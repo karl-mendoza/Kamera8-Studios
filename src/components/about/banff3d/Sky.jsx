@@ -78,8 +78,8 @@ void main() {
   colour += sunGlow * (0.25 * pow(facing, 6.0) + 0.6 * pow(facing, 120.0));
   // A small, softly edged solar disk; the night palette eases it into a quiet moon.
   float sunFacing = dot(d, sunDiscDirection);
-  float disk = 1.0 - smoothstep(0.99998318, 0.99999278, sunFacing);
-  float halo = 1.0 - smoothstep(0.99993, 0.99999, sunFacing);
+  float disk = smoothstep(0.99998318, 0.99999278, sunFacing);
+  float halo = smoothstep(0.99993, 0.99999, sunFacing);
   float rim = halo * (1.0 - disk);
   float sunReveal = smoothstep(0.0, 1.8, time);
   vec3 diskColour = mix(vec3(1.0, 0.91, 0.72), vec3(0.72, 0.81, 0.94), night);

@@ -44,7 +44,7 @@ function stageBox(root) {
   return { left: inner.left - outer.left, top: inner.top - outer.top - raised, width: inner.width, height: inner.height }
 }
 
-/** How the 3D view's sky dissolves into the page at its top: by these steps (of the way down the fade, and how much is seen), eased in and out. */
+/** How the scene's sky dissolves into the page at its top: by these steps (of the way down the fade, and how much is seen), eased in and out. */
 const SKY_FADE = [
   [0, 0],
   [0.2, 0.06],
@@ -65,10 +65,24 @@ const SKY_FADE = [
 function edgesOf(stage, wide) {
   const foot = `#000 ${stage.top + stage.height * 0.92}px, transparent ${stage.top + stage.height}px`
   if (!wide) return `linear-gradient(to bottom, transparent ${stage.top}px, #000 ${stage.top + stage.height * 0.09}px, ${foot})`
-  // The more sky there is over the drawing, the further it takes to dissolve.
-  const fade = Math.min(220, Math.max(96, stage.height * 0.12, stage.top * 0.35))
+  const fade = skyFade(stage)
   const top = (at) => `calc(var(--nav-height, 4.5rem) + var(--raised, 0px) + ${(fade * at).toFixed(1)}px)`
   return `linear-gradient(to bottom, ${SKY_FADE.map(([at, seen]) => `rgb(0 0 0 / ${seen}) ${top(at)}`).join(', ')}, ${foot})`
+}
+
+/** How far under the page's header the sky takes to dissolve, on a wide screen: the more sky over the drawing, the further. */
+const skyFade = (stage) => Math.min(220, Math.max(96, stage.height * 0.12, stage.top * 0.35))
+
+/**
+ * The same for the drawing on a wide screen, whose sky goes on above it there (BanffSketch's `skyAbove`): the page
+ * laid over it, whole under the header and thinning below it just as the 3D view's mask thickens, so the two views
+ * meet the page alike. It stays where it is as the picture is raised (only the drawing's stage moves).
+ */
+function veilOf(stage) {
+  const fade = stage ? skyFade(stage) : 120
+  const at = (step) => `calc(var(--nav-height, 4.5rem) + ${(fade * step).toFixed(1)}px)`
+  const page = (seen) => `color-mix(in srgb, var(--color-background, #f6f5f1) ${Math.round((1 - seen) * 100)}%, transparent)`
+  return { height: at(1), background: `linear-gradient(to bottom, ${SKY_FADE.map(([step, seen]) => `${page(seen)} ${at(step)}`).join(', ')})` }
 }
 
 /**
@@ -305,7 +319,8 @@ export function BanffSceneViewer({ className }) {
       className={cn('absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >
       <div className={cn('absolute inset-0', !fullscreen && 'about-scene-fade')} style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
-        <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} />
+        <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} skyAbove={wide && !fullscreen} />
+        {wide && !fullscreen ? <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={veilOf(stage)} /> : null}
       </div>
 
       {supported && mounted ? (
