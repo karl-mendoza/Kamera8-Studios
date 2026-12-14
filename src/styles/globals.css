@@ -314,7 +314,13 @@
     z-index: -1;
     inset: 0 0 auto;
     block-size: calc(var(--nav-height) + 7rem + clamp(3.25rem, 12vw, 11rem) + clamp(180px, 36vw, 220px));
-    background: linear-gradient(to bottom, var(--sk-sky, rgb(214 225 235 / 0.3)) 0%, var(--sk-sky, rgb(214 225 235 / 0.3)) 45%, transparent 100%);
+    background: linear-gradient(
+      to bottom,
+      var(--background) 0,
+      var(--background) var(--nav-height),
+      var(--sk-sky, rgb(214 225 235 / 0.3)) 64%,
+      transparent 100%
+    );
     content: '';
     pointer-events: none;
   }
