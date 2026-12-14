@@ -314,6 +314,8 @@ export function createEagle(rand = Math.random) {
   let wait = TIMING.bridge * PACE - INTO_VIEW
 
   eagle.update = (dt, sky, page = null, river = null) => {
+    // Feathers it shook loose on the page drift down on, whether it is still there or not.
+    perching.fall(dt, page)
     if (!visit) {
       wait -= dt
       if (wait > 0) return

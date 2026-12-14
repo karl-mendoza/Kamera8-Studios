@@ -168,7 +168,7 @@ function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig })
       <Bridge />
       <Couple still={still} atmosphere={atmosphere} />
       <Deer still={still} atmosphere={atmosphere} />
-      <Wildlife still={still} link={link} />
+      <Wildlife still={still} link={link} atmosphere={atmosphere} />
       <CameraRig {...rig} still={still} />
       <Ready onReady={onReady} />
     </>

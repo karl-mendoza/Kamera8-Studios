@@ -56,7 +56,7 @@ export function wavesAt(time) {
 }
 
 /** A ring on the water, broken at its sides, as a pencil draws one; and the light along the near and far of it, a little inside. */
-function ring(x, y, radius) {
+export function ring(x, y, radius) {
   const arc = (from, to, r = radius) => {
     const at = (degrees) => {
       const angle = (degrees * Math.PI) / 180

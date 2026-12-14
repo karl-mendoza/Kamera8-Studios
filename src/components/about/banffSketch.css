@@ -436,77 +436,7 @@
   }
 }
 
-/*
- * Ducks: the pair paddle one way (0–46%), turn round (46–50%), paddle back
- * and turn again. Their wakes settle as they slow to turn; each duck rocks
- * gently on the water.
- */
-.sk-root[data-play='on'] .sk-swim {
-  animation: sk-swim var(--p) ease-in-out infinite;
-}
-
-@keyframes sk-swim {
-  0%,
-  96%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  46%,
-  50% {
-    transform: translate3d(var(--sx), 0, 0);
-  }
-}
-
-.sk-root[data-play='on'] .sk-turn {
-  animation: sk-turn var(--p) ease-in-out infinite;
-}
-
-@keyframes sk-turn {
-  0%,
-  46%,
-  100% {
-    transform: scaleX(1);
-  }
-  50%,
-  96% {
-    transform: scaleX(-1);
-  }
-}
-
-.sk-root[data-play='on'] .sk-wake {
-  animation: sk-wake var(--p) ease-in-out infinite;
-}
-
-@keyframes sk-wake {
-  0%,
-  46%,
-  50%,
-  96%,
-  100% {
-    opacity: 0.15;
-  }
-  10%,
-  38%,
-  60%,
-  88% {
-    opacity: 1;
-  }
-}
-
-.sk-rock {
-  animation: sk-rock var(--p, 3s) ease-in-out var(--pd, 0s) infinite alternate;
-}
-
-@keyframes sk-rock {
-  from {
-    transform: rotate(-1.5deg) translate3d(0, -1.5%, 0);
-  }
-  to {
-    transform: rotate(1.2deg) translate3d(0, 1.5%, 0);
-  }
-}
-
-/* Nothing moves while the sketch is scrolled out of view (the deer and the bride and groom, posed by script, wait too). */
+/* Nothing moves while the sketch is scrolled out of view (the deer, the bride and groom and the ducks, posed by script, wait too). */
 .sk-root[data-active='false']
   :is(
     .sk-drift,
@@ -515,11 +445,7 @@
     .sk-fall,
     .sk-fly,
     .sk-flap,
-    .sk-bob,
-    .sk-swim,
-    .sk-turn,
-    .sk-wake,
-    .sk-rock
+    .sk-bob
   ) {
   animation-play-state: paused;
 }
@@ -533,11 +459,7 @@
     .sk-fall,
     .sk-fly,
     .sk-flap,
-    .sk-bob,
-    .sk-swim,
-    .sk-turn,
-    .sk-wake,
-    .sk-rock
+    .sk-bob
   ) {
     animation: none !important;
   }

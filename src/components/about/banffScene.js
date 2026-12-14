@@ -2121,7 +2121,7 @@ const DUCK_BODY =
   'M-20.2 -18.4Q-19.4 -21.8 -15.6 -22.2Q-11.6 -22.2 -11.2 -18.4Q-11 -15.2 -9.8 -12.6Q-4 -11.6 4 -11Q12 -10.6 16.6 -10Q19.4 -9.6 22.4 -8.6Q19.8 -6 15.6 -3.6Q12.4 -1.2 7.6 -0.2L-7.4 -0.2Q-15.6 -0.6 -17.6 -5.2Q-18.6 -9.4 -17.2 -12.4Q-17.6 -14.6 -20.2 -15.4Z'
 const DUCK_BILL = 'M-20 -18.2Q-23.2 -17.6 -26.2 -16.2Q-27 -15.2 -25.8 -14.9Q-22.8 -14.8 -20 -15.4Z'
 const DUCK_WING = 'M-7.6 -9.6Q4 -11.4 19.6 -8.4Q11 -4.2 -2.6 -4.8Q-7.6 -6 -7.6 -9.6Z'
-const DUCK_SPECULUM = { d: 'M7.6 -6.4Q10.4 -6.9 13 -7.4', stroke: '#45607e', line: 0.85, width: 1 }
+const DUCK_SPECULUM = { d: 'M7.6 -6.4Q10.4 -6.9 13 -7.4', stroke: '#45607e', line: 0.85, width: 1, wing: true }
 const DUCK_WAKE = {
   d: 'M-22 0.6Q-6 1.3 12 0.7M15 -0.5q5 -0.7 10 -1.5M27.6 -2.5q4 -0.5 7.6 -1.1M38.4 -3.7q2.6 -0.3 4.8 -0.6M15.6 1.2q5 1.1 10 2.3M28.2 3.9q4 0.9 7.6 1.8M38.8 6.2q2.6 0.6 4.8 1.1M23.4 0.6h4M33.4 1.2h3M-27 1Q-24 -0.4 -20.6 0.2',
   stroke: INK,
@@ -2132,7 +2132,8 @@ const DUCK_REFLECTION = { d: 'M-16 2.8h25M-14 4.7h20M-11 6.6h14M-8 8.5h8', strok
 /** The head's reflection, further down than the body's. */
 const duckHeadReflection = (color, line) => ({ d: 'M-20 6.4h6.8M-19 8.3h4.8M-18 10.2h3', stroke: color, line, width: 1.2 })
 const DRAKE = {
-  water: [DUCK_WAKE, DUCK_REFLECTION, duckHeadReflection('#2c3a30', 0.32)],
+  wake: [DUCK_WAKE],
+  mirror: [DUCK_REFLECTION, duckHeadReflection('#2c3a30', 0.32)],
   body: [
     { d: DUCK_BODY, fill: PALE },
     { d: DUCK_BODY, fill: '#9aa0a5', opacity: 0.26 },
@@ -2142,7 +2143,7 @@ const DRAKE = {
       opacity: 0.9,
     },
     { d: 'M-17.4 -11.4Q-18.6 -8.6 -17.6 -5.2Q-15.6 -0.8 -9.6 -0.4Q-11.8 -5 -10.4 -11Q-13.8 -12 -17.4 -11.4Z', fill: '#7a4a32', opacity: 0.72 },
-    { d: DUCK_WING, fill: '#6b6760', opacity: 0.3, line: 0.4, width: 0.4 },
+    { d: DUCK_WING, fill: '#6b6760', opacity: 0.3, line: 0.4, width: 0.4, wing: true },
     DUCK_SPECULUM,
     { d: 'M16.2 -9.8Q19.4 -9.6 22.4 -8.6Q19.8 -6 15.6 -3.6Q15 -7 16.2 -9.8Z', fill: DARK, opacity: 0.85 },
     { d: 'M17.4 -9.8Q17.2 -12.6 19.6 -12.4', line: 0.75, width: 0.55 },
@@ -2151,7 +2152,8 @@ const DRAKE = {
   ],
 }
 const HEN = {
-  water: [DUCK_WAKE, DUCK_REFLECTION, duckHeadReflection('#5a4433', 0.22)],
+  wake: [DUCK_WAKE],
+  mirror: [DUCK_REFLECTION, duckHeadReflection('#5a4433', 0.22)],
   body: [
     { d: DUCK_BODY, fill: PALE },
     { d: DUCK_BODY, fill: '#8f6c4b', opacity: 0.46 },
@@ -2161,7 +2163,7 @@ const HEN = {
       line: 0.45,
       width: 0.45,
     },
-    { d: DUCK_WING, fill: '#5f4a37', opacity: 0.3, line: 0.4, width: 0.4 },
+    { d: DUCK_WING, fill: '#5f4a37', opacity: 0.3, line: 0.4, width: 0.4, wing: true },
     DUCK_SPECULUM,
     { d: 'M-19.6 -17.8Q-15.6 -17.5 -11.6 -17.2', line: 0.55, width: 0.5 },
     { d: 'M-16.4 -18.8a0.7 0.7 0 1 0 0.01 0Z', fill: DARK },
@@ -2187,16 +2189,12 @@ export const DUCKS = {
 function buildDucks(rand) {
   return {
     view: '-28 -24 76 36',
-    shift: -DUCKS.swim / VIEW_W,
-    // Each way takes 46% of the loop; turning round at either end, the rest.
-    period: Math.round((DUCKS.swim / DUCKS.speed / 0.46) * 10) / 10,
     pair: DUCKS.pair.map(({ x, y, scale, duck, rock }) => ({
       box: { x: x - 28 * scale, y: y - 24 * scale, w: 76 * scale, h: 36 * scale },
-      // The middle of its body, on the water: where it turns round and rocks.
-      origin: '32.9% 66.7%',
       rock,
       phase: Math.round(between(rand, 0, rock) * 10) / 10,
-      water: duck.water,
+      wake: duck.wake,
+      mirror: duck.mirror,
       body: duck.body,
     })),
   }

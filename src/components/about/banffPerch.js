@@ -1,7 +1,9 @@
 /**
  * The eagle comes down onto the page. In from the top left of the window, it
  * flies down to the page's title, flares, and lands on its last letter (the T
- * of ABOUT); it folds its wings, and looks to the left and to the right. Then,
+ * of ABOUT); it folds its wings, and looks to the left and to the right,
+ * shaking its feathers into place as it does (a few come loose and drift down:
+ * banffFeathers.js). Then,
  * if the river is in reach, it hunts: a trout rises there, and it drops on it
  * and carries it off (banffHunt.js). If not, it crouches, opens its wings and
  * springs away to the right, out of the window.
@@ -23,6 +25,7 @@
  * the `drawing` is (see landingPlace in banffPage.js).
  */
 import { bodyOver, drawEagle, holdWings, LEG_REACH, hipOf, overPage, pageNearness } from './banffEagleModel'
+import { createFeathers, planShedding } from './banffFeathers'
 import { BALANCING, blend, BRAKING, CROUCH, enter, FACING, JOINTS, LANDING, LEAVING, pathBetween, RAISED, STAND, stand, STOOPING } from './banffFlight'
 import { drawCatch, HUNT, reflectIn } from './banffHunt'
 import { between, clamp, ease, lerp, smooth } from './banffRig'
@@ -50,16 +53,17 @@ const PATIENCE = 4
 /**
  * What it looks at as it stands, each a turn of the head (degrees, toward its
  * left; we see it from its left), a tip up or down, and how long it looks.
- * With a trout on its way (`fishing`): ahead, then to its right, along the
- * `river`, where the trout will rise; two unhurried looks, its head still
- * between them, intent on the water. Otherwise it looks all about it: ahead,
- * once to the left of the page, then to its right, along the river.
+ * With a trout on its way (`fishing`): round to the left of the page as it
+ * settles, then to its right, along the `river`, where the trout will rise;
+ * two unhurried looks, its head still between them. Otherwise it looks all
+ * about it: ahead, once to the left of the page, then to its right, along the
+ * river.
  */
 function planGlances(rand, fishing) {
   const hold = (seconds) => seconds * between(rand, 0.95, 1.08)
   if (fishing) {
     return [
-      { turn: -16, tip: -4, hold: hold(0.5) },
+      { turn: 70, tip: -3, hold: hold(0.5) },
       { turn: between(rand, -28, -22), tip: -6, hold: hold(0.8), river: true },
     ]
   }
@@ -107,11 +111,14 @@ function metreFor({ spot, screen }) {
  * carries, if any; `standing` (0 … 1) is how far it is standing on the
  * letter: the title then hides what of it hangs down behind; `line` is how
  * heavy its pencil line is. `voice` is its voice (banffVoice.js): what it says,
- * and how far its bill is open as it does.
+ * and how far its bill is open as it does. `feathers` are those it shakes
+ * loose as it stands there (banffFeathers.js): `fall(dt, page)` lets them
+ * drift down, every frame, whether it is still there or has gone.
  */
 export function createPerch(rand = Math.random) {
   const voice = createVoice()
-  const perch = { visible: false, done: true, parts: [], held: null, standing: 0, line: 1, voice }
+  const feathers = createFeathers()
+  const perch = { visible: false, done: true, parts: [], held: null, standing: 0, line: 1, voice, feathers }
   let state = null
 
   function begin(page, river = null) {
@@ -195,6 +202,8 @@ export function createPerch(rand = Math.random) {
     }
     // Whether it calls as it stands about with nothing to fish for, and as it goes (see vocalize).
     state.says = { fishing, idle: pick(state.seed, 1) < 0.35, parting: pick(state.seed, 2) < 0.8, done: {} }
+    // The feathers its shake will loosen, and when (banffFeathers.js): from its seed too.
+    state.shedding = planShedding(state.seed)
     voice.hush()
     Object.assign(perch, { visible: true, done: false, held: null })
     // A trout makes for the place it can be taken, in case.
@@ -264,6 +273,8 @@ export function createPerch(rand = Math.random) {
     ease(state, 'tailSpread', t < 0.4 ? 60 : 15 + 14 * ruffling, 0.55, dt)
     ease(state, 'tailPitch', t < 0.4 ? -8 : -13, 0.6, dt)
     state.tailTwist = 9 * ruffling * Math.sin(shake * 40)
+    // As it shakes hardest, a few feathers come away from its breast and belly, and drift down (banffFeathers.js).
+    while (state.shedding.length && shake >= state.shedding[0].at) feathers.shed(state, state.shedding.shift(), ruffling * 5 * DEG * 46 * Math.cos(shake * 46))
     // Each glance a smooth turn of the head, then quite still.
     const glance = state.glances[0]
     if (t < 0.5) {
@@ -474,7 +485,12 @@ export function createPerch(rand = Math.random) {
     return perch
   }
 
-  return Object.assign(perch, { begin, update, look: () => state })
+  /** The feathers it has shaken loose, falling on (banffFeathers.js), on the page as it is now (as for update), or none. */
+  function fall(dt, page = null) {
+    feathers.update(dt, page && { spot: page.spot, metre: metreFor(page) || page.spot.cap * LEAST })
+  }
+
+  return Object.assign(perch, { begin, update, fall, look: () => state })
 }
 
 /** How heavy its pencil line is, drawn at this size. */

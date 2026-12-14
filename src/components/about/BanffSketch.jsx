@@ -6,16 +6,20 @@ import { cn } from '@/utils/cn'
 import { sceneSound } from './banffAudio'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
 import { createHerd, DEER, HERD_LAYOUT, stillShifts } from './banffDeer'
-import { drawRiver, partsOf, write } from './banffDraw'
+import { drawDucks, drawFeathers, drawRiver, partsOf, write } from './banffDraw'
+import { createPaddling, createStartles, drawnSwim } from './banffDucks'
 import { createEagle, EAGLE_STILL } from './banffEagle'
 import { EAGLE_LINE, EAGLE_PARTS } from './banffEagleModel'
 import { anchorOf, drawingIn, drawOnPage, followViewport, landingPlace, screenAt } from './banffPage'
 import { perchedStill } from './banffPerch'
 import { createRiver, RIVER_BOX } from './banffRiver'
-import { buildScene, DARK, INK, PACE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
+import { buildScene, DARK, DUCKS, INK, PACE, PALE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
 import { createSoundTrack } from './banffSound'
+import { lineWeight } from './banffSpace'
 import { stillSchool } from './banffSchool'
+import { LooseFeathers } from './SketchFeathers'
 import { SketchRainbow } from './SketchRainbow'
+import { SketchSun } from './SketchSun'
 import { Mist, SketchRiver, Spray, Trout } from './SketchRiver'
 import './banffSketch.css'
 
@@ -473,24 +477,106 @@ export function SketchCouple({ frame }) {
   )
 }
 
-/** A duck on the river: the water it stirs stays level while the duck rocks gently on it. */
-export function SketchDuck({ ducks, duck }) {
+/** A pencil line of a duck's, kept a fine weight on screen like the drawing's others. */
+function DuckLine({ width, ...path }) {
+  return <path className="sk-line" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={width} style={{ '--w': width }} {...path} />
+}
+
+/** How many rings a duck leaves spreading on the water at once, as it springs up and splashes down (banffDucks.js). */
+const DUCK_RINGS = [0, 1, 2, 3]
+/** Its belly, seen as it flies, and the line of it; and its feet, as orange as a mallard's. */
+const DUCK_BELLY = 'M-17.6 -5.2Q-17.4 2.2 -7.8 3.4Q2.6 4.4 9.6 1.6Q13.4 -0.2 15.6 -3.6L7.6 -0.9L-7.4 -0.9Q-15.6 -1.2 -17.6 -5.2Z'
+const DUCK_BELLY_LINE = 'M-17.6 -5.2Q-17.4 2.2 -7.8 3.4Q2.6 4.4 9.6 1.6Q13.4 -0.2 15.6 -3.6'
+const DUCK_FEET = '#d9782d'
+
+/** The water a startled duck throws up, behind it or before it: drops, pale with a darker edge, as the river's spray is. */
+function DuckDrops({ name }) {
   return (
-    <>
-      <svg viewBox={ducks.view} className="sk-wake absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
-        <Shapes list={duck.water} />
-      </svg>
-      <svg
-        viewBox={ducks.view}
-        className="sk-rock absolute inset-0 size-full overflow-visible"
-        style={{ '--p': `${duck.rock}s`, '--pd': `${-duck.phase}s`, transformOrigin: duck.origin }}
-        aria-hidden="true"
-        focusable="false"
-      >
-        <Shapes list={duck.body} />
-      </svg>
-    </>
+    <g data-part={name} display="none" fill="none" strokeLinecap="round">
+      {[
+        ['heavy', 1.3],
+        ['fine', 0.8],
+      ].map(([kind, width]) => (
+        <g key={kind}>
+          <path data-part={`${name}-${kind}Edge`} stroke="var(--sk-spray-edge)" strokeOpacity="0.6" strokeWidth={width + 0.6} />
+          <path data-part={`${name}-${kind}`} stroke="var(--sk-spray)" strokeWidth={width} />
+        </g>
+      ))}
+    </g>
   )
+}
+
+/**
+ * A duck on the river: the water it stirs (its wake, and its reflection) stays level while the duck rocks gently
+ * on it. Startled, it springs up, its wings beating, flies on low over the water and splashes down, the water it
+ * throws up behind it and before it, rings spreading where it touched. The page draws it (drawDucks in
+ * banffDraw.js, from banffDucks.js): its parts carry their names (`data-part`), after its own (`name`).
+ */
+export function SketchDuck({ ducks, duck, name }) {
+  const water = `sk-${name}-water`
+  const [, tint] = duck.body
+  return (
+    <svg viewBox={ducks.view} className="absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+      {/* Nothing of it shows below the water. */}
+      <clipPath id={water} clipPathUnits="userSpaceOnUse">
+        <rect x="-400" y="-400" width="800" height="401.5" />
+      </clipPath>
+      <g data-part={`${name}-behind`}>
+        {DUCK_RINGS.map((index) => (
+          <g key={index} data-part={`${name}-ring${index}`} opacity="0">
+            <DuckLine data-part={`${name}-ringDark${index}`} stroke="var(--sk-ripple)" width={1.1} />
+            <DuckLine data-part={`${name}-ringLight${index}`} stroke="var(--sk-gleam)" width={1.2} />
+          </g>
+        ))}
+        <path data-part={`${name}-foam`} opacity="0" fill="var(--sk-spray)" />
+        <DuckDrops name={`${name}-back`} />
+      </g>
+      <g data-part={name}>
+        <g data-part={`${name}-turn`}>
+          <g data-part={`${name}-wake`}>
+            <Shapes list={duck.wake} />
+          </g>
+          <g data-part={`${name}-mirror`}>
+            <Shapes list={duck.mirror} />
+          </g>
+          <g clipPath={`url(#${water})`}>
+            <g data-part={`${name}-flight`}>
+              <g data-part={`${name}-rock`}>
+                <g data-part={`${name}-farWing`} display="none">
+                  <path data-part={`${name}-far`} />
+                  <DuckLine data-part={`${name}-farLine`} stroke={DARK} strokeOpacity="0.5" width={0.4} />
+                </g>
+                {duck.body.map((shape, index) => (
+                  <Shape key={index} part={`${name}-shape${index}`} shape={shape} />
+                ))}
+                <g data-part={`${name}-feet`} opacity="0">
+                  <DuckLine data-part={`${name}-legs`} stroke={DUCK_FEET} width={1} />
+                  <path data-part={`${name}-webs`} fill={DUCK_FEET} stroke={DARK} strokeOpacity="0.5" strokeWidth="0.3" strokeLinejoin="round" />
+                </g>
+                <g data-part={`${name}-belly`} opacity="0">
+                  <path d={DUCK_BELLY} fill={`color-mix(in srgb, ${PALE}, ${tint.fill} ${Math.round((tint.opacity ?? 1) * 100)}%)`} />
+                  <DuckLine d={DUCK_BELLY_LINE} stroke={DARK} strokeOpacity="0.75" width={0.7} />
+                </g>
+                <g data-part={`${name}-nearWing`} display="none">
+                  <path data-part={`${name}-arm`} />
+                  <path data-part={`${name}-hand`} />
+                  <DuckLine data-part={`${name}-speculum`} stroke="#45607e" strokeOpacity="0.85" width={1.3} />
+                  <DuckLine data-part={`${name}-line`} stroke={DARK} strokeOpacity="0.6" width={0.45} />
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <DuckDrops name={`${name}-front`} />
+    </svg>
+  )
+}
+
+/** The pair, each with its place in it (`index`), the farther first (the higher its waterline), so that the nearer is drawn over it where they cross in the air. */
+function farFirst(pair) {
+  const waterline = ({ box }) => box.y + (box.h * 2) / 3
+  return pair.map((duck, index) => ({ duck, index })).sort((a, b) => waterline(a.duck) - waterline(b.duck))
 }
 
 /** A plane of the drawing, shifted with scroll and pointer for depth. Composited, so moving it never repaints the drawing. */
@@ -573,21 +659,26 @@ const GONE = { visible: false }
  * page's title, over the page, and may fish the river from there. While it
  * does, the picture is raised as a camera tilts down (banffRiver.js), as far
  * as the water it fishes needs, and let down again after. `drift` is how far
- * the river's plane is moved, across and up, with the pointer.
+ * the river's plane is moved, across and up, with the pointer. The pair of
+ * ducks paddle on the river (`drawnDucks`, as the drawing has them), and are
+ * startled as it strikes the water (banffDucks.js).
  *
  * Under the scene's 3D view (`under`), the drawing is out of sight: what is in
  * it holds still, but the eagle lives on over the page, and the river with
  * it, for the 3D view to show (see `link` on BanffSketch); and once the 3D
  * view can draw that eagle in three dimensions (`inThree`), it does, in place
- * of the drawing's.
+ * of the drawing's. The ducks' startle is the 3D view's to draw there too.
  */
-function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, couple, river: stream, eagle, pageEagle }, [driftX, driftY]) {
+function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, couple, river: stream, eagle, pageEagle, feathers, ducks }, [driftX, driftY], drawnDucks) {
   const life = useRef(null)
   useEffect(() => {
     if (!running || !root.current || !stage.current || !herd.current || !couple.current || !stream.current || !eagle.current) return undefined
     life.current ??= { herd: createHerd(), couple: createCouple(), river: createRiver(), eagle: createEagle(), sound: createSoundTrack() }
+    // The ducks are startled as the eagle strikes the water: both views draw that (banffDucks.js). The drawing's paddle on as they always have.
+    life.current.ducks ??= createStartles()
+    life.current.paddling ??= createPaddling(drawnSwim, 48)
     if (linkRef) linkRef.current.life = life.current
-    const { herd: doeAndYearling, couple: brideAndGroom, river, eagle: baldEagle, sound: track } = life.current
+    const { herd: doeAndYearling, couple: brideAndGroom, river, eagle: baldEagle, sound: track, ducks: startles, paddling } = life.current
     const { soaring, perching } = baldEagle
     // The eagle's bill keeps the time of its calls as they are heard, while they are (banffVoice.js).
     perching.voice.clock = sceneSound.clock
@@ -597,6 +688,16 @@ function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, c
     const water = { parts: partsOf(stream.current) }
     const bird = { node: eagle.current, parts: partsOf(eagle.current), shown: null, opacity: null }
     const onPage = layer && pageEagle.current ? { node: pageEagle.current, parts: partsOf(pageEagle.current), shown: null } : null
+    const loose = layer && feathers.current ? { node: feathers.current, parts: partsOf(feathers.current), shown: null } : null
+    const pond =
+      ducks.current && drawnDucks
+        ? {
+            node: ducks.current,
+            parts: partsOf(ducks.current),
+            at: null,
+            looks: drawnDucks.pair.map((duck, index) => ({ index, scale: DUCKS.pair[index].scale, shapes: duck.body, rock: duck.rock, phase: duck.phase })),
+          }
+        : null
     // What the eagle and the river are placed on: the layer over the page, or else the sketch itself.
     const ground = layer ?? root.current
 
@@ -701,17 +802,22 @@ function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, c
       // The eagle, over the page or the range: hidden while it is away; faded in, and into the haze, by its opacity;
       // each part redrawn. Over the range it is in the drawing, out of sight under the 3D view (which shows it there).
       baldEagle.update(dt, sky, place, river)
+      startles.update(dt, perching)
       // What is heard, from this same life whichever view shows it: so the drawing and the 3D view sound alike, and
       // going from one to the other neither repeats a sound nor drops one (banffSound.js, banffAudio.js).
       sceneSound.hear(track.listen(dt, { eagle: baldEagle, place, view, river, inSight }))
       const solid = hidden && inThree.current ? linkRef?.current.pageEagle : null
       solid?.draw(place ? perching : null, place)
       if (onPage && place) drawOnPage(onPage, solid ? GONE : perching, place, solid ? null : river)
+      // The feathers it shakes loose there, in front of whichever eagle is drawn.
+      if (loose) drawFeathers(loose, perching.feathers, Boolean(solid))
       if (shown) drawRiver(water, river)
       if (hidden) {
         id = requestAnimationFrame(frame)
         return
       }
+      // The pair of ducks on the river, paddling; and startled, if the eagle has just struck.
+      if (pond) drawDucks(pond, paddling.step(dt, startles.startle), VIEW_W)
       if (bird.shown !== soaring.visible) {
         bird.node.style.visibility = soaring.visible ? 'visible' : 'hidden'
         bird.shown = soaring.visible
@@ -738,7 +844,7 @@ function useLife(running, under, inThree, linkRef, layer, { root, stage, herd, c
       scrolled.stop()
       sceneSound.hush()
     }
-  }, [running, under, inThree, linkRef, layer, root, stage, herd, couple, stream, eagle, pageEagle, driftX, driftY])
+  }, [running, under, inThree, linkRef, layer, root, stage, herd, couple, stream, eagle, pageEagle, feathers, ducks, driftX, driftY, drawnDucks])
 }
 
 /**
@@ -834,6 +940,8 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
   const riverRef = useRef(null)
   const eagleRef = useRef(null)
   const pageEagleRef = useRef(null)
+  const feathersRef = useRef(null)
+  const ducksRef = useRef(null)
   const layer = useContext(ArtLayerContext)
   const reduceMotion = useReducedMotion()
   const scene = useIdleScene()
@@ -863,7 +971,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
   const trees = useDepth(scrollYProgress, pointer, -14 * moving, 18 * moving, settled)
   const particles = useDepth(scrollYProgress, pointer, -26 * moving, 22 * moving, settled)
 
-  const figures = { root: ref, stage: stageRef, herd: herdRef, couple: coupleRef, river: riverRef, eagle: eagleRef, pageEagle: pageEagleRef }
+  const figures = { root: ref, stage: stageRef, herd: herdRef, couple: coupleRef, river: riverRef, eagle: eagleRef, pageEagle: pageEagleRef, feathers: feathersRef, ducks: ducksRef }
   // Whether the drawing is under the 3D view now: read by its life each frame, which goes on regardless.
   const under = useRef(paused)
   useEffect(() => {
@@ -873,7 +981,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
   useEffect(() => {
     inThree.current = eagleIn3d
   }, [eagleIn3d])
-  useLife(play === 'on' && visible, under, inThree, link, layer, figures, [near.x, near.y])
+  useLife(play === 'on' && visible, under, inThree, link, layer, figures, [near.x, near.y], scene?.ducks)
   useStillPerch(still && scene !== null, link, layer, eagleIn3d, figures)
   useStillHerd(still && scene !== null, figures)
 
@@ -884,7 +992,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
     if (!node || typeof ResizeObserver === 'undefined') return undefined
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
-      if (width > 0) node.style.setProperty('--sk-k', Math.min(2, Math.max(0.75, (2160 / width) ** 0.65)).toFixed(2))
+      if (width > 0) node.style.setProperty('--sk-k', lineWeight(width).toFixed(2))
     })
     observer.observe(node)
     return () => observer.disconnect()
@@ -1050,14 +1158,12 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
               <div ref={coupleRef} key={still ? 'still' : 'living'} className="absolute" style={boxStyle(COUPLE.box)}>
                 <SketchCouple frame={still ? COUPLE_STILL : COUPLE_START} />
               </div>
-              {/* A pair of mallards paddling past the bridge's reflection, turning, and coming back. */}
+              {/* A pair of mallards paddling past the bridge's reflection, turning, and coming back; startled as the eagle strikes, they fly up and on a little way. */}
               <div className="sk-fade absolute inset-0" style={timing(TIMING.ducks, 1.6)}>
-                <div className="sk-swim absolute inset-0" style={{ '--sx': pct(scene.ducks.shift), '--p': `${scene.ducks.period}s` }}>
-                  {scene.ducks.pair.map((duck, index) => (
+                <div ref={ducksRef} key={still ? 'still' : 'living'} className="absolute inset-0 will-change-transform">
+                  {farFirst(scene.ducks.pair).map(({ duck, index }) => (
                     <div key={index} className="absolute" style={boxStyle(duck.box)}>
-                      <div className="sk-turn relative size-full" style={{ transformOrigin: duck.origin }}>
-                        <SketchDuck ducks={scene.ducks} duck={duck} />
-                      </div>
+                      <SketchDuck ducks={scene.ducks} duck={duck} name={`duck${index}`} />
                     </div>
                   ))}
                 </div>
@@ -1115,7 +1221,8 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
       {layer
         ? createPortal(
             <div className="absolute inset-0">
-              <PageEagle key={still ? 'still' : 'living'} ref={pageEagleRef} />
+              <PageEagle key={still ? 'eagle-still' : 'eagle-living'} ref={pageEagleRef} />
+              <LooseFeathers key={still ? 'feathers-still' : 'feathers-living'} ref={feathersRef} />
             </div>,
             layer,
           )

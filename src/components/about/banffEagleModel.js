@@ -192,7 +192,7 @@ const BROWN = { top: 'var(--sk-plume-top)', under: 'var(--sk-plume-under)', body
 const WHITE = { top: '#f7f5ef', under: '#dedad0' }
 const GOLD = '#d4a536'
 /** Where the light comes from, as in the rest of the drawing: the morning sun, high on the left and a little in front. */
-const LIGHT = unit([-0.5, 0.8, -0.35])
+export const LIGHT = unit([-0.5, 0.8, -0.35])
 /** A colour part of the way from one to another. */
 function mix(from, to, t) {
   if (t <= 0) return from

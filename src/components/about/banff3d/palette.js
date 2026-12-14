@@ -29,6 +29,12 @@ export const PALETTES = {
     cloud: '#ffffff',
     cloudShade: '#aab4c0',
     mist: '#f3f4f2',
+    // The pencil's marks on the water, as the drawing's: a ring's line and the light inside it, and drops thrown up,
+    // with their edge (--sk-ripple, --sk-gleam, --sk-spray, --sk-spray-edge).
+    ripple: '#5f7486',
+    gleam: '#ffffff',
+    spray: '#ffffff',
+    sprayEdge: '#7c93a5',
     night: 0,
   },
   dark: {
@@ -51,6 +57,10 @@ export const PALETTES = {
     cloud: '#3c4a5e',
     cloudShade: '#141c27',
     mist: '#2a3646',
+    ripple: '#b9c9d8',
+    gleam: '#e6eef6',
+    spray: '#dfe9f2',
+    sprayEdge: '#4d6073',
     night: 1,
   },
 }

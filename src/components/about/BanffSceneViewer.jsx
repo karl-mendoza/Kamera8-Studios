@@ -44,6 +44,33 @@ function stageBox(root) {
   return { left: inner.left - outer.left, top: inner.top - outer.top - raised, width: inner.width, height: inner.height }
 }
 
+/** How the 3D view's sky dissolves into the page at its top: by these steps (of the way down the fade, and how much is seen), eased in and out. */
+const SKY_FADE = [
+  [0, 0],
+  [0.2, 0.06],
+  [0.4, 0.24],
+  [0.6, 0.55],
+  [0.8, 0.84],
+  [1, 1],
+]
+
+/**
+ * Where the 3D view is seen, as a mask over it. At its foot it dissolves into the page where the drawing does. On a
+ * phone or tablet, where the scene is a band between the title and the text, it shows from the drawing's top, as the
+ * drawing does. On a wide screen, where the scene lies behind the whole section and its stage stands at the foot,
+ * the 3D world goes on above the drawing (more sky, and whatever the camera turns to there), so it shows from just
+ * under the page's header, its sky dissolving softly into the page there, and stays clear of the header however far
+ * the picture is raised (`--raised`, while the eagle fishes).
+ */
+function edgesOf(stage, wide) {
+  const foot = `#000 ${stage.top + stage.height * 0.92}px, transparent ${stage.top + stage.height}px`
+  if (!wide) return `linear-gradient(to bottom, transparent ${stage.top}px, #000 ${stage.top + stage.height * 0.09}px, ${foot})`
+  // The more sky there is over the drawing, the further it takes to dissolve.
+  const fade = Math.min(220, Math.max(96, stage.height * 0.12, stage.top * 0.35))
+  const top = (at) => `calc(var(--nav-height, 4.5rem) + var(--raised, 0px) + ${(fade * at).toFixed(1)}px)`
+  return `linear-gradient(to bottom, ${SKY_FADE.map(([at, seen]) => `rgb(0 0 0 / ${seen}) ${top(at)}`).join(', ')}, ${foot})`
+}
+
 /**
  * The About page's Banff scene: the animated drawing (BanffSketch), and, at
  * the press of a switch, the same scene in three dimensions (banff3d/), to
@@ -111,7 +138,10 @@ export function BanffSceneViewer({ className }) {
     current.fishing = () => !filling.current && (api.current?.atFront?.() ?? true)
     current.raise = (px) => {
       current.raised = px
-      if (layer3d.current) layer3d.current.style.transform = px ? `translate3d(0, ${-px}px, 0)` : ''
+      if (!layer3d.current) return
+      layer3d.current.style.transform = px ? `translate3d(0, ${-px}px, 0)` : ''
+      // Its top stays where it is, under the page's header (see `mask`).
+      layer3d.current.style.setProperty('--raised', `${px}px`)
     }
     return () => {
       current.fishing = null
@@ -266,10 +296,7 @@ export function BanffSceneViewer({ className }) {
     [later],
   )
 
-  const mask =
-    stage && !fullscreen
-      ? `linear-gradient(to bottom, transparent ${stage.top}px, #000 ${stage.top + stage.height * 0.09}px, #000 ${stage.top + stage.height * 0.92}px, transparent ${stage.top + stage.height}px)`
-      : 'none'
+  const mask = stage && !fullscreen ? edgesOf(stage, wide) : 'none'
 
   return (
     <div

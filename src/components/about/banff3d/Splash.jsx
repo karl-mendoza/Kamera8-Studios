@@ -4,11 +4,9 @@ import {
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
-  DataTexture,
   DoubleSide,
   Group,
   InstancedMesh,
-  LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -21,8 +19,8 @@ import {
 } from 'three'
 import { RINGS } from '../banffWater'
 import { FOCAL, onGround } from './frame'
-import { clamp, smoothstep } from './noise'
-import { NOT_REFLECTED } from './Water'
+import { clamp } from './noise'
+import { afterWater, ringMap, softRound } from './waterMarks'
 
 /**
  * What touches the river, as the drawing's water has it (banffWater.js), in
@@ -39,50 +37,6 @@ const DROPS = 200
 const TONGUES = 32
 /** Each tongue is two blades of water, crossed, each this many rows from its foot to its tip. */
 const ROWS = 7
-
-/** A soft round, for spray and drops: white at its middle, fading out. */
-function softRound(size = 64) {
-  const data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j += 1) {
-    for (let i = 0; i < size; i += 1) {
-      const r = Math.hypot((i + 0.5) / size - 0.5, (j + 0.5) / size - 0.5) * 2
-      const at = (j * size + i) * 4
-      data.set([255, 255, 255, Math.round(255 * (1 - smoothstep(0.2, 1, r)) ** 1.6)], at)
-    }
-  }
-  return texture(data, size)
-}
-
-/** A ring on the water: a bright crest, with a darker trough just inside it. */
-function ringMap(size = 128) {
-  const data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j += 1) {
-    for (let i = 0; i < size; i += 1) {
-      const r = Math.hypot((i + 0.5) / size - 0.5, (j + 0.5) / size - 0.5) * 2
-      const crest = smoothstep(0.86, 0.92, r) * (1 - smoothstep(0.94, 1, r))
-      const trough = smoothstep(0.72, 0.8, r) * (1 - smoothstep(0.82, 0.88, r))
-      const at = (j * size + i) * 4
-      const light = crest > trough
-      data.set(light ? [255, 255, 255, Math.round(230 * crest)] : [40, 52, 62, Math.round(120 * trough)], at)
-    }
-  }
-  return texture(data, size)
-}
-
-function texture(data, size) {
-  const map = new DataTexture(data, size, size)
-  map.magFilter = LinearFilter
-  map.minFilter = LinearFilter
-  map.needsUpdate = true
-  return map
-}
-
-/** Over the water, never in its reflection, after it and what is seen through it. */
-function afterWater(object) {
-  object.layers.set(NOT_REFLECTED)
-  object.renderOrder = 4
-  return object
-}
 
 /** The blades of the tongues, all in one shape, filled in afresh each frame. */
 function tongueGeometry() {
