@@ -6,6 +6,7 @@ export const CONTACT_LIMITS = { name: 100, email: 254, message: 5000 }
 
 /** What an inquiry can be for, as the form offers it. */
 export const SERVICES = ['Photography', 'Videography', 'Both']
+export const EVENT_TYPES = ['Wedding', 'Elopement', 'Engagement Session']
 const SERVICE_NAMES = { Photography: 'Photography', Videography: 'Videography', Both: 'Photography & videography' }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -21,18 +22,21 @@ export function isCalendarDate(value) {
 }
 
 export function normalizeContact(values = {}) {
-  return {
+  const normalized = {
     name: String(values.name ?? '').trim(),
     email: String(values.email ?? '').trim(),
     date: String(values.date ?? '').trim(),
     service: String(values.service ?? '').trim(),
     message: String(values.message ?? '').trim(),
   }
+  const eventType = String(values.eventType ?? '').trim()
+  if (eventType) normalized.eventType = eventType
+  return normalized
 }
 
 /** @returns {Record<string, string>} field → error message (empty object when valid) */
 export function validateContact(values = {}) {
-  const { name, email, date, service, message } = normalizeContact(values)
+  const { name, email, date, service, eventType, message } = normalizeContact(values)
   const errors = {}
 
   if (name.length < 2) errors.name = 'Please enter your name.'
@@ -44,6 +48,7 @@ export function validateContact(values = {}) {
   if (date && !isCalendarDate(date)) errors.date = 'Please enter a valid date.'
 
   if (!SERVICES.includes(service)) errors.service = 'Please choose a service.'
+  if (eventType && !EVENT_TYPES.includes(eventType)) errors.eventType = 'Please choose a valid event type.'
 
   if (message.length < 10) errors.message = 'Please write a message of at least 10 characters.'
   else if (message.length > CONTACT_LIMITS.message) errors.message = `Please keep your message under ${CONTACT_LIMITS.message} characters.`
@@ -61,7 +66,7 @@ export function formatDate(value) {
 /** A service as an email names it: "Both" reads as "Photography & videography". */
 export const serviceName = (service) => SERVICE_NAMES[service] ?? service
 
-/** What an inquiry is for, in a few words, for its email's subject: the service, and the date if there is one ("Photography · 14 June 2027"). */
-export function inquiryTopic({ service = '', date = '' } = {}) {
-  return [SERVICE_NAMES[service], formatDate(date)].filter(Boolean).join(' · ')
+/** What an inquiry is for, in a few words, for its email's subject. */
+export function inquiryTopic({ eventType = '', service = '', date = '' } = {}) {
+  return [EVENT_TYPES.includes(eventType) ? eventType : '', SERVICE_NAMES[service], formatDate(date)].filter(Boolean).join(' · ')
 }

@@ -8,11 +8,11 @@ import { EASE_OUT_EXPO } from '@/utils/motion'
 import { Spinner } from '@/components/ui/spinner'
 import { site } from '@/data/site'
 import { buildMailtoLink, sendContactMessage } from '@/services/contact'
-import { CONTACT_LIMITS, SERVICES, validateContact } from '@/utils/validation'
+import { CONTACT_LIMITS, EVENT_TYPES, SERVICES, validateContact } from '@/utils/validation'
 import { cn } from '@/utils/cn'
 
-const EMPTY = { name: '', email: '', date: '', service: '', message: '' }
-const FIELDS = ['name', 'email', 'date', 'service', 'message']
+const EMPTY = { name: '', email: '', date: '', service: '', eventType: '', message: '' }
+const FIELDS = ['name', 'email', 'service', 'date', 'eventType', 'message']
 const EVERY_FIELD_TOUCHED = Object.fromEntries(FIELDS.map((field) => [field, true]))
 
 const FAILURE_MESSAGES = {
@@ -49,21 +49,21 @@ function Field({ id, label, error, className, children }) {
   )
 }
 
-/** The service asked for: three choices side by side, a radio group under the hood (arrow keys move between them). */
-function ServiceChoice({ id, value, error, disabled, onChange, onBlur, firstRef }) {
+/** A small choice group: radio buttons keep the chips usable with arrow keys and assistive technology. */
+function ChoiceGroup({ id, name, label, choices, value, error, disabled, onChange, onBlur, firstRef }) {
   return (
     <fieldset className="group/field min-w-0" aria-describedby={`${id}-error`} disabled={disabled}>
-      <legend className="label-caps text-muted-foreground transition-colors group-focus-within/field:text-foreground">Service</legend>
+      <legend className="label-caps text-muted-foreground transition-colors group-focus-within/field:text-foreground">{label}</legend>
       <div className="mt-3 flex flex-wrap gap-2">
-        {SERVICES.map((service, index) => (
-          <label key={service} className="relative cursor-pointer has-disabled:cursor-not-allowed">
+        {choices.map((choice, index) => (
+          <label key={choice} className="relative cursor-pointer has-disabled:cursor-not-allowed">
             <input
               ref={index === 0 ? firstRef : undefined}
               type="radio"
-              name="service"
-              value={service}
-              checked={value === service}
-              onChange={() => onChange(service)}
+              name={name}
+              value={choice}
+              checked={value === choice}
+              onChange={() => onChange(choice)}
               onBlur={onBlur}
               aria-describedby={`${id}-error`}
               data-invalid={error ? '' : undefined}
@@ -78,7 +78,7 @@ function ServiceChoice({ id, value, error, disabled, onChange, onBlur, firstRef 
                 'peer-data-invalid:border-destructive peer-disabled:opacity-50',
               )}
             >
-              {service}
+              {choice}
             </span>
           </label>
         ))}
@@ -142,7 +142,8 @@ export function ContactForm({ className }) {
     setStatus('submitting')
     setFailure(null)
     try {
-      await sendContactMessage({ ...values, website })
+      const { eventType, ...contactValues } = values
+      await sendContactMessage({ ...contactValues, ...(eventType ? { eventType } : {}), website })
       setStatus('success')
     } catch (error) {
       if (error?.code === 'VALIDATION_ERROR' && error.fields) {
@@ -213,8 +214,11 @@ export function ContactForm({ className }) {
             </Field>
           </div>
           <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[auto_minmax(12rem,1fr)] sm:items-start">
-            <ServiceChoice
+            <ChoiceGroup
               id={fieldId('service')}
+              name="service"
+              label="Service"
+              choices={SERVICES}
               value={values.service}
               error={errorFor('service')}
               disabled={status === 'submitting'}
@@ -228,6 +232,20 @@ export function ContactForm({ className }) {
               <Input type="date" min={today()} data-empty={values.date ? undefined : ''} className="data-empty:text-muted-foreground" {...fieldProps('date')} />
             </Field>
           </div>
+          <ChoiceGroup
+            id={fieldId('eventType')}
+            name="eventType"
+            label="Type of event"
+            choices={EVENT_TYPES}
+            value={values.eventType}
+            error={errorFor('eventType')}
+            disabled={status === 'submitting'}
+            onChange={(eventType) => change('eventType', eventType)}
+            onBlur={() => touch('eventType')}
+            firstRef={(node) => {
+              refs.current.eventType = node
+            }}
+          />
           <Field id={fieldId('message')} label="Message" error={errorFor('message')}>
             <Textarea placeholder="Tell us about your day, the place and what you have in mind." rows={4} className="min-h-32" {...fieldProps('message')} />
           </Field>

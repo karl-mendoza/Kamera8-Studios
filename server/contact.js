@@ -1,4 +1,4 @@
-import { formatDate, inquiryTopic, serviceName } from '../src/utils/validation.js'
+import { EVENT_TYPES, formatDate, inquiryTopic, serviceName } from '../src/utils/validation.js'
 
 /** Deliver a validated contact message via Resend (email) or a generic webhook. */
 export async function deliverContactMessage(config, message, fetchImpl = fetch) {
@@ -8,6 +8,7 @@ export async function deliverContactMessage(config, message, fetchImpl = fetch) 
   const text = [
     `Name: ${message.name}`,
     `Email: ${message.email}`,
+    ...(EVENT_TYPES.includes(message.eventType) ? [`Event type: ${message.eventType}`] : []),
     `Service: ${serviceName(message.service)}`,
     `Date: ${formatDate(message.date) || 'Not set yet'}`,
     '',
