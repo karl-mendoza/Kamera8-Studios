@@ -29,7 +29,7 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
   const [layer, setLayer] = useState(null)
 
   return (
-    <div className={cn('pt-(--nav-height)', art && 'relative isolate lg:flex lg:min-h-svh lg:flex-col lg:justify-center')}>
+    <div className={cn('pt-(--nav-height)', art && 'relative isolate about-scene-page lg:flex lg:min-h-svh lg:flex-col lg:justify-center')}>
       {/* On wide screens the art is anchored to the bottom of the section: the space under the text keeps the figures there (the deer, up to 12.2% of its width) in plain view. */}
       {/* On wide screens the art lies behind the section, and may be handled (the Banff scene's 3D view): the section lets the pointer through to it, all but its words. */}
       <section className={cn('shell pt-14 pb-24 md:pt-24 md:pb-36', art && 'lg:pointer-events-none lg:pb-[max(9rem,12.2vw+0.5rem)]')}>

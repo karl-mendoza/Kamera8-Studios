@@ -309,6 +309,16 @@
 /* Blend the Banff scene band into the page on phones; the shared viewer
    wrapper keeps the same edge treatment in the drawing and 3D view. */
 @media (width < 40rem) {
+  .about-scene-page::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    block-size: calc(var(--nav-height) + 7rem + clamp(3.25rem, 12vw, 11rem) + clamp(180px, 36vw, 220px));
+    background: linear-gradient(to bottom, var(--sk-sky, rgb(214 225 235 / 0.3)) 0%, var(--sk-sky, rgb(214 225 235 / 0.3)) 45%, transparent 100%);
+    content: '';
+    pointer-events: none;
+  }
+
   .about-scene-fade {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
