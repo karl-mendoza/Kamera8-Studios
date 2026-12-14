@@ -199,7 +199,7 @@ export default function Work() {
 
   return (
     <div className="pt-(--nav-height)">
-      <header className="shell pt-14 pb-8 md:pt-24">
+      <header className="shell pt-(--page-title-space) pb-8">
         <Reveal>
           <p className="label-caps mb-5 text-muted-foreground">Portfolio</p>
           <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>

@@ -35,6 +35,8 @@
 
   /* From a page's title down to the rule beneath it, on every page. */
   --title-gap: 1.25rem;
+  /* Space below the fixed navigation and above a page title: 60% of the original 3.5rem mobile / 6rem wide offsets. */
+  --page-title-space: 2.1rem;
 
   --nav-height: 4.5rem;
   /* Updated by the navbar: how much of the top edge it currently covers. */
@@ -46,6 +48,7 @@
 @media (width >= 48rem) {
   :root {
     --title-gap: 1.75rem;
+    --page-title-space: 3.6rem;
   }
 }
 
@@ -313,7 +316,7 @@
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
-    block-size: calc(var(--nav-height) + 7rem + clamp(3.25rem, 12vw, 11rem) + clamp(180px, 36vw, 220px));
+    block-size: calc(var(--nav-height) + var(--page-title-space) + 3.5rem + clamp(3.25rem, 12vw, 11rem) + clamp(180px, 36vw, 220px));
     background: linear-gradient(
       to bottom,
       var(--background) 0,

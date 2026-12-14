@@ -13,7 +13,7 @@ export default function Contact() {
 
   return (
     <div className="pt-(--nav-height)">
-      <section className="shell pt-14 pb-24 md:pt-24 md:pb-36">
+      <section className="shell pt-(--page-title-space) pb-24 md:pb-36">
         <Reveal>
           <p className="label-caps mb-5 text-muted-foreground">Get in touch</p>
           <h1 className="font-display text-[clamp(4.25rem,16.5vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Contact</h1>
