@@ -316,46 +316,38 @@
   outline-offset: 4px;
 }
 
-/* Carry the Banff sky behind the page title and header on small screens, then
-   fade both scene layers at their band edges using the 3D view's proportions. */
+/* Share the title row with the Banff sky. The second row keeps the landscape
+   and the start of the body copy in place as the title changes height. */
 @media (width < 64rem) {
-  .about-scene-page::before {
-    --about-scene-band-size: clamp(300px, 88vw, 520px);
-    --about-scene-band-lead: 3.75rem;
+  .about-scene-page > .shell {
+    --sk-min-h: clamp(180px, 36vw, 220px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto var(--sk-min-h) auto;
+  }
 
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 auto;
-    block-size: calc(var(--nav-height) + var(--page-title-space) + var(--about-scene-band-lead) + clamp(3.25rem, 12vw, 11rem) + var(--about-scene-band-size));
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--background) 94%, var(--sk-sky, #d6e1eb)) 0%,
-      color-mix(in srgb, var(--background) 88%, var(--sk-sky, #d6e1eb)) var(--nav-height),
-      color-mix(in srgb, var(--background) 76%, var(--sk-sky, #d6e1eb)) 20%,
-      color-mix(in srgb, var(--background) 45%, var(--sk-sky, #d6e1eb)) 40%,
-      color-mix(in srgb, var(--background) 16%, var(--sk-sky, #d6e1eb)) 60%,
-      var(--sk-sky, #d6e1eb) 80%,
-      transparent 100%
-    );
-    content: '';
+  @media (width >= 40rem) {
+    .about-scene-page > .shell {
+      --sk-min-h: clamp(300px, 88vw, 520px);
+    }
+  }
+
+  .about-scene-title {
+    grid-area: 1 / 1;
+    z-index: 1;
+    margin-bottom: 1.5rem;
     pointer-events: none;
   }
 
-  @media (width < 40rem) {
-    .about-scene-page::before {
-      --about-scene-band-size: clamp(180px, 36vw, 220px);
-    }
-  }
-
   @media (width >= 48rem) {
-    .about-scene-page::before {
-      --about-scene-band-lead: 4.75rem;
+    .about-scene-title {
+      margin-bottom: 2.5rem;
     }
   }
 
-  .about-scene-fade {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 92%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 92%, transparent 100%);
+  .about-scene-art {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-top: calc(-1 * (var(--nav-height) + var(--page-title-space)));
   }
 }
 

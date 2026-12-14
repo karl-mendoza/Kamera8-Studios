@@ -65,6 +65,7 @@ const openAbout = async () => {
 }
 const sceneSwitch = () => screen.getByRole('group', { name: 'Scene' })
 const button = (name) => within(sceneSwitch()).getByRole('button', { name })
+const viewOptions = () => screen.getByRole('button', { name: 'Camera view options' })
 const cameraView = (name) => within(screen.getByRole('group', { name: 'Camera view' })).getByRole('button', { name })
 
 beforeEach(() => {
@@ -158,21 +159,29 @@ describe('the About scene’s 2D / 3D switch', () => {
     await user.click(button(/3D/))
     expect(button(/3D/)).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByTestId('scene-3d')).toBeInTheDocument()
-    expect(await screen.findByRole('group', { name: 'Camera view' })).toBeInTheDocument()
+    expect(viewOptions()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('group', { name: 'Camera view' })).not.toBeInTheDocument()
     // It comes in at the drawing's own view, and stays there until asked to move.
     expect(await screen.findByText('Showing the scene in 3D.', {}, { timeout: 3000 })).toBeInTheDocument()
+    await user.click(viewOptions())
     expect(cameraView(/front/i)).toHaveAttribute('aria-pressed', 'true')
     expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'false')
     expect(stub.calls.filter(([kind]) => kind === 'view')).toEqual([])
 
     await user.click(cameraView(/iso/i))
+    expect(viewOptions()).toHaveAttribute('aria-expanded', 'false')
+    await user.click(viewOptions())
     expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'true')
     expect(stub.calls).toContainEqual(['view', 'iso'])
 
     await user.click(cameraView(/side/i))
+    expect(viewOptions()).toHaveAttribute('aria-expanded', 'false')
+    await user.click(viewOptions())
     expect(cameraView(/side/i)).toHaveAttribute('aria-pressed', 'true')
     expect(cameraView(/iso/i)).toHaveAttribute('aria-pressed', 'false')
     expect(stub.calls).toContainEqual(['view', 'side'])
+    await user.keyboard('{Escape}')
+    expect(viewOptions()).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(screen.getByRole('button', { name: 'Zoom in' }))
     expect(stub.calls).toContainEqual(['zoom', 1.35])
@@ -199,6 +208,8 @@ describe('the About scene’s 2D / 3D switch', () => {
     localStorage.setItem('kamera8-camera-view', view)
     await openAbout()
     const scene = await screen.findByTestId('scene-3d', {}, { timeout: 5000 })
+    expect(viewOptions()).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(viewOptions())
     expect(cameraView(view === 'front' ? /front/i : /side/i)).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(button(/2D/))

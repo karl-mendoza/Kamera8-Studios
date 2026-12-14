@@ -72,27 +72,19 @@ const SKY_FADE = [
   [1, 1],
 ]
 
-/**
- * Where the 3D view is seen, as a mask over it. At its foot it dissolves into the page where the drawing does. On a
- * phone or tablet, where the scene is a band between the title and the text, it shows from the drawing's top, as the
- * drawing does. On a wide screen, where the scene lies behind the whole section and its stage stands at the foot,
- * the 3D world goes on above the drawing (more sky, and whatever the camera turns to there), so it shows from just
- * under the page's header, its sky dissolving softly into the page there, and stays clear of the header however far
- * the picture is raised (`--raised`, while the eagle fishes).
- */
-function edgesOf(stage, wide) {
+/** Keep the sky fade below the header even when the eagle raises the landscape. */
+function edgesOf(stage) {
   const foot = `#000 ${stage.top + stage.height * 0.92}px, transparent ${stage.top + stage.height}px`
-  if (!wide) return `linear-gradient(to bottom, transparent ${stage.top}px, #000 ${stage.top + stage.height * 0.09}px, ${foot})`
   const fade = skyFade(stage)
   const top = (at) => `calc(var(--nav-height, 4.5rem) + var(--raised, 0px) + ${(fade * at).toFixed(1)}px)`
   return `linear-gradient(to bottom, ${SKY_FADE.map(([at, seen]) => `rgb(0 0 0 / ${seen}) ${top(at)}`).join(', ')}, ${foot})`
 }
 
-/** How far under the page's header the sky takes to dissolve, on a wide screen: the more sky over the drawing, the further. */
+/** How far under the page's header the sky takes to dissolve: the more sky over the drawing, the further. */
 const skyFade = (stage) => Math.min(220, Math.max(96, stage.height * 0.12, stage.top * 0.35))
 
 /**
- * The same for the drawing on a wide screen, whose sky goes on above it there (BanffSketch's `skyAbove`): the page
+ * The same for the drawing, whose sky goes on above it there (BanffSketch's `skyAbove`): the page
  * laid over it, whole under the header and thinning below it just as the 3D view's mask thickens, so the two views
  * meet the page alike. It stays where it is as the picture is raised (only the drawing's stage moves).
  */
@@ -367,7 +359,7 @@ export function BanffSceneViewer({ className }) {
     }
   }, [])
 
-  const mask = stage && !fullscreen && wide ? edgesOf(stage, wide) : undefined
+  const mask = stage && !fullscreen ? edgesOf(stage) : undefined
 
   return (
     <div
@@ -375,9 +367,9 @@ export function BanffSceneViewer({ className }) {
       data-view={phase === '3d' || phase === 'entering' || phase === 'returning' ? '3d' : '2d'}
       className={cn('absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >
-      <div className={cn('absolute inset-0', !fullscreen && 'about-scene-fade')} style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
-        <BanffSketch reduceMotion={reduceMotion} paused={paused} link={link} eagleIn3d={paused && eagle3d} skyAbove={wide && !fullscreen} />
-        {wide && !fullscreen ? <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={veilOf(stage)} /> : null}
+      <div className="absolute inset-0" style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
+        <BanffSketch reduceMotion={reduceMotion} paused={paused} link={link} eagleIn3d={paused && eagle3d} skyAbove={!fullscreen} />
+        {!fullscreen ? <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={veilOf(stage)} /> : null}
       </div>
 
       {supported && mounted ? (
@@ -395,7 +387,6 @@ export function BanffSceneViewer({ className }) {
           onKeyDown={onKeyDown}
           className={cn(
             'absolute inset-0 outline-none transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:ring-inset',
-            !fullscreen && 'about-scene-fade',
             visible3d ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
           style={{ transitionDuration: `${fade}ms`, maskImage: mask, WebkitMaskImage: mask }}
@@ -427,8 +418,7 @@ export function BanffSceneViewer({ className }) {
       {hint && visible3d ? (
         <p
           aria-hidden="true"
-          // On a phone, beside the controls (clear of them, wrapping); wider, centred under the scene.
-          className="pointer-events-none absolute bottom-4 left-3 max-w-[calc(100%-11rem)] rounded-2xl bg-foreground/75 px-3.5 py-2 text-[0.7rem] leading-snug font-medium tracking-[0.12em] text-background uppercase backdrop-blur-sm sm:bottom-6 sm:left-1/2 sm:max-w-none sm:-translate-x-1/2 sm:rounded-full sm:px-4 sm:whitespace-nowrap lg:left-[69%]"
+          className="pointer-events-none absolute bottom-16 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-foreground/75 px-3 py-1.5 text-[0.7rem] leading-snug font-medium tracking-[0.12em] text-background uppercase backdrop-blur-sm sm:bottom-6 sm:right-[18rem] sm:left-auto sm:rounded-full sm:px-4"
         >
           {hint}
         </p>
@@ -457,6 +447,7 @@ export function BanffSceneViewer({ className }) {
               setView(name)
               api.current?.setView(name)
             }}
+            onOpenViews={() => setHint(null)}
             onRecenter={() => api.current?.recenter()}
             onZoom={(factor) => api.current?.zoom(factor)}
             onFullscreen={toggleFullscreen}

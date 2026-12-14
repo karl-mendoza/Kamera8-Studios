@@ -21,7 +21,7 @@ const VEIL = cn(
  * Shared layout for the simple text pages (About, Weddings, Engagements).
  * `art` fills the whole section behind the text on wide screens (the art
  * positions itself in the box it is given); on phones and tablets it is a
- * full-width band between the title and the text. The art may also draw over
+ * full-width landscape with sky behind the title. The art may also draw over
  * the whole page, title and text included, in the layer ArtLayerContext gives it.
  */
 export function ContentPage({ eyebrow, title, path, description, art, children }) {
@@ -33,13 +33,13 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
       {/* On wide screens the art is anchored to the bottom of the section: the space under the text keeps the figures there (the deer, up to 12.2% of its width) in plain view. */}
       {/* On wide screens the art lies behind the section, and may be handled (the Banff scene's 3D view): the section lets the pointer through to it, all but its words. */}
       <section className={cn('shell pt-(--page-title-space) pb-24 md:pb-36', art && 'lg:pointer-events-none lg:pb-[max(9rem,12.2vw+0.5rem)]')}>
-        <Reveal className={cn(art && 'lg:pointer-events-auto')}>
+        <Reveal className={cn(art && 'about-scene-title lg:pointer-events-auto')}>
           <p className="label-caps mb-5 text-muted-foreground">{eyebrow}</p>
           {/* `data-art-perch`: something in the art may come and stand on this title. */}
           <h1 data-art-perch={art ? '' : undefined} className="font-display text-[clamp(3.25rem,12vw,11rem)] leading-[0.85] tracking-[-0.03em] uppercase">{title}</h1>
         </Reveal>
         {art ? (
-          <div className="relative -mx-[clamp(1.25rem,4vw,3.5rem)] mt-6 h-[clamp(180px,36vw,220px)] [--sk-focus:0.52] [--sk-min-h:clamp(180px,36vw,220px)] sm:h-[clamp(300px,88vw,520px)] sm:[--sk-min-h:clamp(300px,88vw,520px)] md:mt-10 lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:h-auto lg:[--sk-focus:0.6] lg:[--sk-min-h:470px] xl:[--sk-min-h:560px]">
+          <div className="about-scene-art relative -mx-[clamp(1.25rem,4vw,3.5rem)] [--sk-focus:0.52] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:h-auto lg:[--sk-focus:0.6] lg:[--sk-min-h:470px] xl:[--sk-min-h:560px]">
             <ArtLayerContext.Provider value={layer}>{art}</ArtLayerContext.Provider>
             <div className={cn('pointer-events-none absolute inset-0 hidden lg:block', VEIL)} />
           </div>
