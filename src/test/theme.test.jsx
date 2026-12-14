@@ -80,7 +80,7 @@ describe('light and dark themes', () => {
   it('leaves the page as it is: nothing is mounted again, and what was typed stays', async () => {
     const user = userEvent.setup()
     renderApp('/contact')
-    const name = await screen.findByLabelText('Name')
+    const name = await screen.findByLabelText('Name', {}, { timeout: 5000 })
     await user.type(name, 'Ada')
     await user.click(switches()[0])
     await waitFor(() => expect(pageTheme()).toBe('dark'))

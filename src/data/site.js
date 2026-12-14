@@ -65,7 +65,7 @@ export function resolveSite(env = {}) {
     url: (env.VITE_SITE_URL || '').trim().replace(/\/+$/, ''),
     email: env.VITE_CONTACT_EMAIL || 'hello@example.com',
     location: env.VITE_STUDIO_LOCATION || 'Based in Europe · Available worldwide',
-    responseTime: 'We reply to every enquiry within two working days.',
+    responseTime: 'We reply to every inquiry within two working days.',
     social: {
       instagram: env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/kamera8studios/',
       facebook: env.VITE_FACEBOOK_URL || 'https://www.facebook.com/kamera8studios.ca/',
@@ -128,11 +128,6 @@ export function resolveSite(env = {}) {
           alt: 'Photography studio with softbox lights and a white backdrop',
         }),
       },
-    },
-
-    contact: {
-      intro:
-        "Planning a wedding, an event, a portrait session or a brand film? Tell us a little about it — the date, the place, the feeling you're after — and we'll be in touch.",
     },
   }
 

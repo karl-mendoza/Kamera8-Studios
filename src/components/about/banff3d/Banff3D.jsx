@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AgXToneMapping, DirectionalLight, FogExp2, HemisphereLight, PerspectiveCamera, Vector3 } from 'three'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
+import { adjustResolution, qualityFor } from '@/components/sketch/sceneQuality'
 import { Bridge } from './Bridge'
 import { CameraRig } from './CameraRig'
 import { Clouds } from './Clouds'
@@ -22,27 +23,6 @@ import { Trout } from './Trout'
 import { NOT_REFLECTED, Water } from './Water'
 import { Wildlife } from './Wildlife'
 import { CENTRE } from './world'
-
-/**
- * How much the device can draw: `high` on a desktop with a good GPU,
- * `medium` on most laptops and tablets, `low` on phones. Each sets the pixel
- * ratio, how much detail the world is built with, the shadow map and the
- * reflection's resolution.
- */
-function qualityFor() {
-  const narrow = window.matchMedia?.('(max-width: 767px)').matches
-  const coarse = window.matchMedia?.('(pointer: coarse)').matches
-  const cores = navigator.hardwareConcurrency || 4
-  const memory = navigator.deviceMemory || 8
-  const ratio = window.devicePixelRatio || 1
-  if (narrow || (coarse && cores <= 6) || memory <= 3) {
-    return { tier: 'low', dpr: Math.min(ratio, 1.5), detail: 0.6, shadows: 1024, reflectionScale: 0.33, reflectionSamples: 0, plants: 0.45 }
-  }
-  if (coarse || cores <= 4 || memory <= 4) {
-    return { tier: 'medium', dpr: Math.min(ratio, 1.6), detail: 0.8, shadows: 2048, reflectionScale: 0.4, reflectionSamples: 2, plants: 0.7 }
-  }
-  return { tier: 'high', dpr: Math.min(ratio, 2), detail: 1, shadows: 2048, reflectionScale: 0.5, reflectionSamples: 4, plants: 1 }
-}
 
 /** The sun (the moon, at night), low behind us on the left, casting the near shadows; and the light of the sky. */
 function Lights({ atmosphere, quality }) {
@@ -105,16 +85,7 @@ function Atmosphere({ atmosphere, theme, still }) {
     else if (atmosphere.ease(theme, 1 - Math.exp(-dt * 2.4))) state.invalidate()
     fog.density = atmosphere.live.fogDensity
     gl.toneMappingExposure = atmosphere.live.exposure
-    // Every two seconds, if frames took longer than 1/40 s on average, draw at a lower pixel ratio.
-    const watch = slow.current
-    watch.time += Math.min(dt, 0.1)
-    watch.frames += 1
-    if (watch.time > 2) {
-      const average = watch.time / watch.frames
-      if (average > 1 / 40 && viewport.dpr > 1) setDpr(Math.max(1, viewport.dpr - 0.25))
-      watch.time = 0
-      watch.frames = 0
-    }
+    adjustResolution(slow.current, dt, viewport, setDpr)
   })
   return null
 }

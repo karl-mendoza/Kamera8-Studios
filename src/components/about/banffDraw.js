@@ -3,28 +3,20 @@
  * by frame: not through React, and only what has changed. The shapes the page
  * redraws carry names (`data-part`).
  */
+import { partsOf, px, write } from '../sketch/rig'
 import { drawnDuck } from './banffDucks'
 import { FEATHER_SHAPES } from './banffFeathers'
 import { EYE, PUPIL } from './banffFishModel'
 
-/** A figure's named parts (`data-part`), each with the values last written to it. */
-export const partsOf = (node) =>
-  Object.fromEntries([...node.querySelectorAll('[data-part]')].map((part) => [part.dataset.part, { node: part, values: {} }]))
+/* Writing a part's attributes, as every sketch does (sketch/rig.js). */
+export { partsOf, px, write }
 
-/** Write an attribute of a part, if it changed. */
-export function write(part, name, value) {
-  if (!part || part.values[name] === value) return
-  part.node.setAttribute(name, value)
-  part.values[name] = value
-}
-/** The same for one of its style's custom properties. */
+/** Write one of a part's style's custom properties, if it changed. */
 function tell(part, name, value) {
   if (!part || part.values[name] === value) return
   part.node.style.setProperty(name, value)
   part.values[name] = value
 }
-
-export const px = (value) => String(Math.round(value * 100) / 100)
 
 /* ── trout ───────────────────────────────────────────────────────────────── */
 

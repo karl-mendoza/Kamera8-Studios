@@ -19,7 +19,7 @@ describe('contact page', () => {
     const user = userEvent.setup()
     renderApp('/contact')
 
-    expect(await screen.findByRole('heading', { level: 1, name: /capture your story/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /capture your story/i }, { timeout: 5000 })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /send inquiry/i }))
 
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
@@ -58,6 +58,19 @@ describe('contact page', () => {
     await user.click(screen.getByRole('button', { name: /send another inquiry/i }))
     expect(await screen.findByLabelText('Name')).toHaveValue('')
     expect(screen.getByRole('radio', { name: 'Photography' })).not.toBeChecked()
+  })
+
+  it('includes the selected event type in the inquiry and resets it after sending', async () => {
+    const user = userEvent.setup()
+    fetch.mockImplementation(routeFetch({ '/api/contact': () => jsonResponse({ ok: true }) }))
+    renderApp('/contact')
+    await fillForm(user)
+    const event = screen.getByRole('radio', { name: 'Engagement Session' })
+    await user.click(event)
+    await user.click(screen.getByRole('button', { name: /send inquiry/i }))
+    await user.click(await screen.findByRole('button', { name: /send another inquiry/i }))
+    expect(JSON.parse(contactCalls()[0][1].body).eventType).toBe('Engagement Session')
+    expect(await screen.findByRole('radio', { name: 'Engagement Session' })).not.toBeChecked()
   })
 
   it('offers a pre-filled email when the form is not connected', async () => {

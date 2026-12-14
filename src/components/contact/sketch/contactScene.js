@@ -124,8 +124,52 @@ export const RIDGE = [
 /** Its summits, left to right: the broad one and the lesser on its ridge, the horn, the massif. */
 export const SUMMITS = [1290, 1402, 1862, 2290]
 export const HORN = [1862, 202]
-/** The glacier in the saddle between the horn and the massif: where it lies, and the foot of its tongue. */
-const GLACIER = { x0: 1990, x1: 2230, foot: (x) => 668 + 0.0018 * (x - 2108) ** 2 }
+/**
+ * The glacier in the cirque under the saddle between the horn and the massif:
+ * its outline, wide under the col (it reaches above the skyline, which bounds
+ * it there) and narrowing down its tongue.
+ */
+const GLACIER = [
+  [1978, 300], [2242, 300], [2236, 420], [2222, 500], [2200, 572], [2174, 630], [2140, 668], [2100, 682],
+  [2068, 672], [2050, 640], [2034, 588], [2018, 526], [2000, 450], [1986, 380],
+]
+
+/** Whether a point lies within an outline. */
+function inside(points, x, y) {
+  let within = false
+  for (let index = 0, last = points.length - 1; index < points.length; last = index, index += 1) {
+    const [xi, yi] = points[index]
+    const [xj, yj] = points[last]
+    if (yi > y !== yj > y && x < xi + ((xj - xi) * (y - yi)) / (yj - yi)) within = !within
+  }
+  return within
+}
+
+/** Where an outline begins and ends along the level y. */
+function spanAt(points, y) {
+  let left = Infinity
+  let right = -Infinity
+  for (let index = 0, last = points.length - 1; index < points.length; last = index, index += 1) {
+    const [xi, yi] = points[index]
+    const [xj, yj] = points[last]
+    if (yi > y === yj > y) continue
+    const x = xi + ((xj - xi) * (y - yi)) / (yj - yi)
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+  }
+  return [left, right]
+}
+
+/**
+ * Where the forest on the range's lower slopes gives way to scree: higher up
+ * the spurs (TONGUES), lower in the gullies, where avalanches keep it clear,
+ * and lowest under the glacier, which has only lately drawn back from there
+ * (CLEARINGS). Each: where it is, how far it reaches, and how wide it is.
+ */
+const CLEARINGS = [[1384, 18, 10], [1520, 14, 9], [1598, 30, 20], [1690, 16, 10], [1846, 14, 9], [2104, 40, 50], [2214, 16, 10], [2404, 18, 12]]
+const TONGUES = [[1340, 24, 15], [1448, 18, 12], [1756, 26, 16], [1936, 20, 12], [2342, 22, 14]]
+const reach = (list, x) => list.reduce((most, [at, size, width]) => Math.max(most, size * Math.exp(-(((x - at) / width) ** 2))), 0)
+export const treelineAt = (x) => 722 + 11 * Math.sin(x / 97 + 1) + 6 * Math.sin(x / 37) + reach(CLEARINGS, x) - reach(TONGUES, x)
 
 /**
  * The range beyond, paler with distance: low and rounded along the left, over
@@ -169,13 +213,13 @@ const PARTINGS = [
 ]
 const FACES = [
   { light: 0.2, fall: 2.0, lit: true },
-  { light: 0.6, fall: 1.2 },
-  { light: 0.5, fall: 1.26 },
+  { light: 0.6, fall: 1.02 },
+  { light: 0.5, fall: 1.1 },
   { light: 0.24, fall: 2.08, lit: true },
   { light: 0.12, fall: 1.88, lit: true },
-  { light: 0.66, fall: 1.16 },
+  { light: 0.66, fall: 0.98 },
   { light: 0.18, fall: 1.98, lit: true },
-  { light: 0.56, fall: 1.22 },
+  { light: 0.56, fall: 1.06 },
 ]
 /** x of a parting (a line running down, sorted by y) at y. */
 function partingAt(points, y) {
@@ -190,67 +234,92 @@ function partingAt(points, y) {
 
 /**
  * Light and shade on the near range, as a pencil sees it at the end of the
- * day: each face as it is turned to the low sun (FACES), its rock in uneven
- * bands, the Rockies' layered limestone, with snow lying thin along the ledges
- * and in the gullies; the glacier white; the scree at the foot pale; all of it
- * paler towards the forest, through the haze over the lake. `out` gets the tone
+ * day: each face as it is turned to the low sun (FACES), the sunlit ones pale,
+ * crossed by the darker bands of the Rockies' layered limestone, the shaded
+ * ones dark, with snow lying thin along the ledges and in the gullies; a snow
+ * couloir down from the col between the summits; the glacier white; then the
+ * scree, a pale stipple of stones, down to the forest (`forestAt`), all of it
+ * paler towards the lake, through the haze over it. `out` gets the tone
  * (0 white paper … 1 the darkest pencil) and the direction strokes run there.
  */
-function rangeLight(ridge, noise) {
+function rangeLight(ridge, noise, forestAt, glacierAt) {
+  // How a parting wavers from its line, as a ridge does: in long sweeps and small kinks.
+  const waver = (index, y) => 16 * (noise(y / 48, index * 7.3) - 0.5) + 5 * (noise(y / 13 + 40, index * 3.1) - 0.5)
   return (x, y, out) => {
     const top = ridge(x)
-    if (y < top + 1.2 || y > RANGE_FOOT + 6) return false
+    const forest = forestAt(x)
+    if (y < top + 1.2 || y > forest + 12) return false
     const depth = y - top
-    if (x > GLACIER.x0 && x < GLACIER.x1 && y < GLACIER.foot(x) && depth > 6) {
-      // The glacier: white, greying a little where it is crevassed, its flow running down the saddle.
-      out.tone = 0.04 + 0.16 * smoothstep(0.62, 0.92, noise(x / 11 + 40, y / 4))
-      out.angle = 1.4 + 0.3 * Math.tanh((x - 2108) / 80)
+    const grain = noise(x / 14 + 7, y / 14)
+    if (depth > 5 && glacierAt(x, y)) {
+      // The glacier: white paper (its crevasses are drawn below), its flow running down from the col.
+      out.tone = 0.03 + 0.08 * grain
+      out.angle = 1.5 + 0.35 * Math.tanh((x - 2110) / 90)
       return true
     }
-    // Which face the point is on: how many partings lie to its left, each wavering a little.
+    // Which face the point is on: how many partings lie to its left.
     let index = 0
-    while (index < PARTINGS.length && partingAt(PARTINGS[index], y) + 7 * (noise(y / 26, index * 7.3) - 0.5) <= x) index += 1
+    while (index < PARTINGS.length && partingAt(PARTINGS[index], y) + waver(index, y) <= x) index += 1
     const face = FACES[index]
     // The bedding, dipping gently to the east: long bands of darker rock, broken here and there, and snow on the ledges.
     const bedding = y - 0.12 * (x - HORN[0]) + 10 * noise(x / 160, 3)
     const band = smoothstep(0.56, 0.7, noise(bedding / 10, x / 260)) * smoothstep(0.25, 0.5, noise(x / 120 + 11, bedding / 50))
     const ledge = smoothstep(0.74, 0.82, noise(bedding / 5 + 50, x / 180)) * smoothstep(0.35, 0.6, noise(x / 90 + 31, bedding / 30))
-    const grain = noise(x / 14 + 7, y / 14)
     // Lower down, the faces' light and shade give way to the even slopes at the range's foot.
-    const form = 1 - 0.6 * smoothstep(200, 420, depth)
+    const form = 1 - 0.6 * Math.max(smoothstep(200, 420, depth), smoothstep(540, 700, y))
     if (face.lit) {
-      out.tone = lerp(0.3, face.light + 0.36 * band + 0.1 * grain, form)
-      out.angle = band > 0.45 ? -0.12 + 0.12 * (noise(x / 40 + 3, y / 40) - 0.5) : face.fall + 0.2 * (noise(x / 30 + 9, y / 30) - 0.5)
+      // In the sun the rock is pale: only its darker bands are drawn, along the bedding.
+      out.tone = lerp(0.1, face.light * 0.5 + 0.46 * band + 0.06 * grain, form)
+      out.angle = band > 0.2 ? -0.12 + 0.12 * (noise(x / 40 + 3, y / 40) - 0.5) : face.fall + 0.2 * (noise(x / 30 + 9, y / 30) - 0.5)
     } else {
       // Gullies run down the shaded faces along the fall line; the deepest hold snow.
       const along = x - ((y - top) * Math.cos(face.fall)) / Math.sin(face.fall)
       const gully = noise(along / 7 + 20, y / 60)
       const snow = smoothstep(0.7, 0.82, gully) * smoothstep(30, 110, depth)
       const shade = face.light + 0.16 * band + 0.12 * grain + 0.1 * (1 - smoothstep(0, 70, depth))
-      out.tone = lerp(0.34, lerp(shade, 0.2, snow), form)
+      out.tone = lerp(0.28, lerp(shade, 0.2, snow), form)
       out.angle = face.fall + 0.25 * (noise(x / 30 + 9, y / 30) - 0.5)
     }
     out.tone = lerp(out.tone, 0.03, ledge * 0.9)
-    // Scree fans at the foot: pale, the strokes running down the fall line.
-    const scree = smoothstep(700, 770, y + 30 * noise(x / 60, 5))
-    out.tone = lerp(out.tone, 0.16 + 0.14 * grain, scree)
-    if (scree > 0.5) out.angle = face.fall
-    // Paler towards the forest, through the haze over the lake.
-    out.tone *= 1 - 0.45 * smoothstep(660, RANGE_FOOT, y)
+    // The couloir from the col: its rock walls darker, snow down its middle, widening as it runs down.
+    const couloir = Math.abs(x - partingAt(PARTINGS[2], y) - waver(2, y))
+    const wall = (1 - smoothstep(8 + 0.06 * depth, 44 + 0.08 * depth, couloir)) * smoothstep(0, 30, depth)
+    if ((0.36 + 0.1 * grain) * wall > out.tone) {
+      out.tone = (0.36 + 0.1 * grain) * wall
+      out.angle = 1.51 + 0.2 * (grain - 0.5)
+    }
+    out.tone = lerp(out.tone, 0.04, 1 - smoothstep(3 + 0.04 * depth, 6 + 0.06 * depth, couloir))
+    // Scree below the cliffs, down to the trees, in cones reaching up into the gullies: pale, a stipple of stones,
+    // the strokes short and down the fall line.
+    // Each cone its own height, its sides straight, at the angle loose stone comes to rest.
+    const phase = x / 104 + 1.7 * noise(x / 300, 9)
+    const cone = (18 + 24 * noise(Math.floor(phase) * 3.7, 13)) * (1 - Math.abs(2 * (phase % 1) - 1))
+    const screeTop = forest - 56 - cone + 12 * (noise(x / 40, 5) - 0.5)
+    const scree = smoothstep(screeTop - 6, screeTop + 18, y)
+    const stones = smoothstep(0.6, 0.82, noise(x / 6 + 70, y / 4.5))
+    out.tone = lerp(out.tone, 0.06 + 0.4 * stones, scree)
+    if (scree > 0.5) out.angle = face.fall + 0.3 * (grain - 0.5)
+    // Paler towards the lake, through the haze over it.
+    out.tone *= 1 - 0.35 * smoothstep(560, 740, y)
     return true
   }
 }
 
+const rangeNoise = valueNoise(23)
+export const glacierAt = (x, y) => inside(GLACIER, x + 18 * (rangeNoise(y / 40, 61) - 0.5), y + 10 * (rangeNoise(x / 34, 67) - 0.5))
+
 function buildRange(rand) {
   const outline = tremor(rugged(RIDGE, rand, { depth: 2, factor: 0.07 }), rand, { step: 7, amount: 0.45 })
   const ridge = heightTable(outline)
-  const noise = valueNoise(23)
-  const light = rangeLight(ridge, noise)
-  const field = sampleField({ x0: 960, x1: 2470, y0: 196, y1: RANGE_FOOT + 6 }, 2.5, light)
+  // Where the forest begins on the lower slopes; on the low shoulder at the left, it covers the skyline itself.
+  const forestAt = (x) => Math.max(treelineAt(x), ridge(x) + 4)
+  const noise = rangeNoise
+  const light = rangeLight(ridge, noise, forestAt, glacierAt)
+  const field = sampleField({ x0: 960, x1: 2470, y0: 196, y1: RANGE_FOOT }, 2.5, light)
 
   // The pen works out from the horn, then along the peaks to either side.
   const order = (x, y) => clamp(Math.hypot((x - HORN[0]) / 900, (y - HORN[1]) / 700), 0, 1)
-  const dim = (x, y) => 1 - 0.5 * smoothstep(700, RANGE_FOOT, y)
+  const dim = (x, y) => 1 - 0.45 * smoothstep(600, 760, y)
   const pass = (options, look) =>
     patches(rand, hatchField(rand, field, options), { order, dim, dur: 0.6 * MOUNTAIN_STROKES, jitter: 0.15 * MOUNTAINS, ...look })
   const shading = [
@@ -277,7 +346,7 @@ function buildRange(rand) {
     .flatMap((points) => pieces(points, rand, [14, 42], [2, 6]))
     .filter((points) => {
       const [x, y] = points[points.length >> 1]
-      return y > ridge(x) + 4 && y < 720
+      return y > ridge(x) + 4 && y < forestAt(x) - 24
     })
     .map((points) => {
       const [x, y] = points[points.length >> 1]
@@ -289,23 +358,61 @@ function buildRange(rand) {
       })
     })
 
-  // The glacier's crevasses: short arcs across its flow, bowed down the slope, and the moraine at its foot.
+  // The glacier's crevasses, in the icefall where it steepens below the col: rows of short cracks across its flow, each
+  // row bowed down the slope in the middle, where the ice moves fastest, and uneven, as the ice breaks.
   let crevasses = ''
-  for (let k = 0; k < 26; k += 1) {
-    const x = between(rand, GLACIER.x0 + 30, GLACIER.x1 - 30)
-    const top = ridge(x) + 16
-    const y = between(rand, top, GLACIER.foot(x) - 12)
-    const half = between(rand, 6, 15) * (0.6 + (y - top) / 300)
-    crevasses += curve([[x - half, y - half * 0.12], [x, y + half * 0.22], [x + half, y - half * 0.12]])
+  for (const [row, level] of [528, 548, 570, 594, 620, 648].entries()) {
+    const [left, right] = spanAt(GLACIER, level)
+    const middle = (left + right) / 2
+    const half = (right - left) / 2
+    const bow = (x) => level + 9 * (1 - ((x - middle) / half) ** 2) + 5 * (noise(x / 26, row * 5.1 + 80) - 0.5)
+    for (let x = left + between(rand, 12, 26); x < right - 16; ) {
+      const length = between(rand, 5, 20)
+      if (rand() > 0.3 && glacierAt(x, bow(x)) && glacierAt(x + length, bow(x + length))) {
+        const sag = between(rand, 0.2, 1.4)
+        crevasses += curve([[x, bow(x)], [x + length / 2, bow(x + length / 2) + sag], [x + length, bow(x + length) + between(rand, -0.8, 0.8)]])
+      }
+      x += length + between(rand, 6, 22)
+    }
   }
-  const moraine = []
-  for (let x = GLACIER.x0 + 20; x < GLACIER.x1 - 10; x += 7) moraine.push([x, GLACIER.foot(x) + between(rand, -1.5, 1.5)])
+  // Its rim, where it meets pale rock (against the shaded face, the shading draws it).
+  const mask = []
+  for (let y = 360; y <= 700; y += 3) {
+    const row = []
+    for (let x = 1960; x <= 2260; x += 3) row.push(y > ridge(x) + 5 && glacierAt(x, y) ? 1 : 0)
+    mask.push(row)
+  }
+  const rim = chain(marchingSquares(mask, 3, 1960, 360, 0.5))
+    .map((points) => smooth(points, 2))
+    .flatMap((points) => pieces(points, rand, [16, 40], [3, 9]))
+    .filter((points) => {
+      const [x, y] = points[points.length >> 1]
+      return x > 2075 && y > ridge(x) + 12
+    })
+  // The moraine heaped round its tongue, and the meltwater running from it down through the scree to the trees.
+  const moraine = tremor(
+    GLACIER.slice(4, 11).map(([x, y]) => {
+      const away = Math.hypot(x - 2110, y - 560)
+      return [x + (7 * (x - 2110)) / away, y + (7 * (y - 560)) / away]
+    }),
+    rand,
+    { step: 6, amount: 1.4 },
+  )
+  const stream = []
+  for (let y = 690; y < forestAt(2100) + 8; y += 5) stream.push([2100 + 3 * Math.sin(y / 9) + between(rand, -0.8, 0.8), y])
 
   const strokes = [
     ...shading,
     ...edges,
-    stroke(crevasses, { width: 0.55, opacity: 0.4, at: mountainBeat(TIMING.contours + 2.4), dur: 0.9 }),
-    stroke(line(moraine), { width: 0.6, opacity: 0.34, at: mountainBeat(TIMING.contours + 2.8), dur: 0.6 }),
+    stroke(crevasses, { width: 0.6, opacity: 0.46, at: mountainBeat(TIMING.contours + 2.4), dur: 0.9 }),
+    stroke(rim.map((points) => line(points)).join(''), { width: 0.6, opacity: 0.4, at: mountainBeat(TIMING.contours + 2.2), dur: 0.8 }),
+    stroke(pieces(moraine, rand, [10, 26], [3, 8]).map((piece) => line(piece)).join(''), {
+      width: 0.6,
+      opacity: 0.4,
+      at: mountainBeat(TIMING.contours + 2.8),
+      dur: 0.6,
+    }),
+    stroke(line(stream), { width: 0.55, opacity: 0.42, at: mountainBeat(TIMING.contours + 3), dur: 0.5 }),
     ...skyline(rand, outline, {
       start: HORN[0],
       at: mountainBeat(TIMING.ridge),
@@ -325,7 +432,33 @@ function buildRange(rand) {
     }),
   ]
   const fill = `${line(outline)}L2470 ${RANGE_FOOT + 60}L960 ${RANGE_FOOT + 60}Z`
-  return { strokes, fill, ridge }
+  // The glacier's area, for its wash: along the skyline over the col, then round its tongue.
+  const col = Array.from({ length: 43 }, (_, k) => 1986 + k * 6)
+  const glacier = `M${col.map((x) => `${x} ${round(ridge(x))}`).join('L')}${GLACIER.slice(2).map(([x, y]) => `L${x} ${y}`).join('')}Z`
+  return { strokes, fill, ridge, glacier, forest: buildSlopeForest(rand, forestAt) }
+}
+
+/**
+ * The forest on the range's lower slopes, smaller than the one along the
+ * shore, being farther off: its ragged edge against the scree, a second rank
+ * of spires below it, and their shade, fading into the haze over the lake.
+ */
+function buildSlopeForest(rand, forestAt) {
+  const edge = treeTips(rand, 968, 2470, (x) => forestAt(x) + 8, [6, 12], [3.5, 6.5])
+  const rank = treeTips(rand, 968, 2470, (x) => forestAt(x) + 34, [7, 14], [4, 7.5])
+  const weight = (x) => lerp(0.55, 0.9, smoothstep(1000, 1500, x))
+  const shade = [
+    ...forestShade(rand, edge.tips, () => RANGE_FOOT, { fade: 36, weight }),
+    ...forestShade(rand, rank.tips, () => RANGE_FOOT, { fade: 30, weight: (x) => weight(x) * 0.8 }),
+  ]
+  return {
+    fill: `${relative(edge)} ${2470 - Math.round(edge[edge.length - 1][0])} 0V${RANGE_FOOT + 60}H968Z`,
+    strokes: [
+      ...penLine(rand, edge, { at: TIMING.forest - 0.2, speed: 900, width: 0.6, opacity: 0.5 }),
+      ...penLine(rand, rank, { at: TIMING.forest + 0.1, speed: 900, width: 0.55, opacity: 0.34 }),
+      ...patches(rand, shade, { cell: 60, at: TIMING.forest + 0.5, span: 2.2, width: 0.5, opacity: 0.36, order: (x) => (x - 968) / 1502 }),
+    ],
+  }
 }
 
 function buildFar(rand, hiddenAt) {
@@ -340,11 +473,13 @@ function buildFar(rand, hiddenAt) {
     if (side(x) < 0) {
       out.tone = 0.08 + 0.34 * smoothstep(0.45, 0.9, noise(x / 40, depth / 8))
       out.angle = Math.atan2(ridge(x + 8) - ridge(x - 8), 16)
+      out.tone *= 1 - smoothstep(30, 120, depth)
     } else {
-      out.tone = 0.4 + 0.28 * smoothstep(0.3, 0.8, noise(x / 7, depth / 40))
-      out.angle = 1.32 + 0.3 * (noise(x / 25 + 9, depth / 25) - 0.5)
+      // The sides turned from the sun: shaded just under the skyline, in strokes slanting down its fall, soon lost in the haze.
+      out.tone = 0.3 + 0.2 * smoothstep(0.3, 0.8, noise(x / 7, depth / 40))
+      out.angle = 1.05 + 0.3 * (noise(x / 25 + 9, depth / 25) - 0.5)
+      out.tone *= 1 - smoothstep(8, 46 + 30 * noise(x / 60, 17), depth)
     }
-    out.tone *= 1 - smoothstep(30, 120, depth)
     return true
   })
   const order = (x) => (x + 60) / 2530
@@ -491,10 +626,10 @@ function buildLake(rand, forestTips, farRidge, nearRidge) {
  */
 export const PEOPLE = {
   photographer: { x: 1478, y: 958, height: 164 },
-  bride: { x: 1890, y: 901, height: 100 },
-  groom: { x: 1925, y: 901, height: 110 },
+  bride: { x: 1898, y: 901, height: 100 },
+  groom: { x: 1916, y: 901, height: 110 },
   videographer: { x: 2262, y: 976, height: 186 },
-  tripod: { x: 2178, y: 978, height: 150 },
+  tripod: { x: 2211, y: 977, height: 150 },
 }
 
 /** Where nothing grows or lies on the meadow: where the people stand. */
@@ -700,17 +835,17 @@ function buildBirds(rand, pace) {
 
 /** Mist lying along the far shore, and a veil passing across the peaks. */
 export const MIST = [
-  { x: 420, y: 800, w: 1000, h: 60, opacity: 0.5, drift: 56, period: 36 },
-  { x: 1500, y: 792, w: 900, h: 56, opacity: 0.46, drift: 46, period: 31 },
-  { x: 2200, y: 796, w: 760, h: 54, opacity: 0.42, drift: 50, period: 34 },
-  { x: 1640, y: 560, w: 760, h: 40, opacity: 0.2, drift: 70, period: 42 },
+  { x: 420, y: 800, w: 1000, h: 60, opacity: 0.34, drift: 56, period: 36 },
+  { x: 1500, y: 790, w: 900, h: 56, opacity: 0.3, drift: 46, period: 31 },
+  { x: 2200, y: 794, w: 760, h: 54, opacity: 0.28, drift: 50, period: 34 },
+  { x: 1640, y: 560, w: 760, h: 40, opacity: 0.14, drift: 70, period: 42 },
 ]
 
 /** Stars, by night: where each is in the sky, how large, and how quickly it glimmers. */
 function buildStars(rand) {
   return Array.from({ length: 46 }, () => ({
     x: between(rand, 30, 2370),
-    y: between(rand, -260, 330) ** 1,
+    y: between(rand, -260, 330),
     size: between(rand, 1, 2.4),
     period: between(rand, 2.6, 6),
     delay: between(rand, 0, 6),

@@ -1,0 +1,151 @@
+import { Component, lazy, Suspense, useLayoutEffect, useRef } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { PACE } from '../../sketch/pencil'
+import { pctY, timing } from '../../sketch/sketchFrame'
+import { useTheme } from '@/hooks/useTheme'
+import { TIMING } from '../sketch/contactScene'
+import { crewColours, sketchCrew } from '../sketch/drawCrew'
+import { drawLake, pencilFor } from './lakeDrawing'
+import { FRAME, lakeAt } from './paddling'
+
+const Contact3D = lazy(() => import('../scene3d/Contact3D'))
+const START = TIMING.lake + 1.55
+const FADE = 0.48
+const INK_TIME = 0.78
+// In this still both boats are in open water between the photographer and couple.
+const STILL_TIME = START * PACE + INK_TIME + 1.8
+const height = FRAME.bottom - FRAME.top
+
+class LakeFallback extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error) {
+    this.props.onError(error)
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+// Both surfaces sample the same elapsed time, including during crossfades.
+// Pausing the picture or switching tabs never advances the boats off screen.
+function useLakeClock(running, still) {
+  const ref = useRef({
+    elapsed: still ? STILL_TIME : 0,
+    start: null,
+    history: [],
+    read() {
+      return this.elapsed + (this.start === null ? 0 : (performance.now() - this.start) / 1000)
+    },
+    sample() {
+      const elapsed = this.read() - START * PACE
+      // A saved 3D view can appear before the pencil has reached the lake.
+      // Sample the lead-in too, so the people are already moving on arrival.
+      return lakeAt(elapsed - INK_TIME, this.history)
+    },
+  })
+  useLayoutEffect(() => {
+    const clock = ref.current
+    if (still && clock.elapsed < START * PACE + INK_TIME) clock.elapsed = STILL_TIME
+    if (!running) return
+    const pause = () => {
+      clock.elapsed = clock.read()
+      clock.start = null
+    }
+    const resume = () => {
+      if (document.hidden) pause()
+      else clock.start = performance.now()
+    }
+    resume()
+    document.addEventListener('visibilitychange', resume)
+    return () => {
+      pause()
+      document.removeEventListener('visibilitychange', resume)
+    }
+  }, [running, still])
+  return ref
+}
+
+function Ink({ clock, running, shown, theme }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const canvas = ref.current
+    if (typeof CanvasRenderingContext2D === 'undefined') return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const pencil = pencilFor(canvas, theme === 'dark')
+    pencil.crew = crewColours(canvas)
+    let request
+    let width
+    let last = -Infinity
+    const until = shown ? Infinity : performance.now() + FADE * 1000
+    function draw() {
+      const t = clock.current.read() - START * PACE
+      if (t < 0 || !width) return
+      const frame = clock.current.sample()
+      drawLake(ctx, frame, pencil, width, Math.min(1, t / INK_TIME))
+      sketchCrew(ctx, frame, pencil, width, t + START * PACE)
+    }
+    function tick(now) {
+      if (now >= until) return
+      if (now - last >= 1000 / 60 - 1) {
+        last = now
+        draw()
+      }
+      request = requestAnimationFrame(tick)
+    }
+    const resize = () => {
+      width = canvas.clientWidth
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(canvas.clientHeight * ratio)
+      ctx.setTransform(canvas.width / FRAME.width, 0, 0, canvas.height / height, 0, -FRAME.top * canvas.height / height)
+      draw()
+    }
+    resize()
+    const observer = typeof ResizeObserver !== 'undefined' && new ResizeObserver(resize)
+    if (observer) observer.observe(canvas)
+    if (running) request = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(request)
+      if (observer) observer.disconnect()
+    }
+  }, [clock, running, shown, theme])
+  return <canvas ref={ref} className="absolute inset-0 size-full transition-opacity duration-[480ms]" style={{ opacity: shown ? 1 : 0 }} />
+}
+
+export function LakeActivity({ active, play, view }) {
+  const { theme } = useTheme()
+  const running = active && play === 'on'
+  const still = play === 'static'
+  const clock = useLakeClock(running, still)
+  const solid = view?.mode === '3d'
+  const shown = solid && view.ready
+  return (
+    <div aria-hidden="true" className="absolute inset-0">
+      <div className="sk-fade absolute inset-x-0" style={{ ...timing(START, 1.1), top: pctY(FRAME.top), height: pctY(height) }}>
+        <Ink clock={clock} running={running} shown={!shown} theme={theme} />
+      </div>
+      <AnimatePresence onExitComplete={view?.onExit}>
+        {solid ? (
+          <motion.div
+            key="lake"
+            className="ct-world absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: shown ? 1 : 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: still ? 0 : FADE }}
+          >
+            <LakeFallback onError={view.onError}>
+              <Suspense fallback={null}>
+                <Contact3D clock={clock} active={active} still={still} theme={theme} onReady={view.onReady} onError={view.onError} />
+              </Suspense>
+            </LakeFallback>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  )
+}

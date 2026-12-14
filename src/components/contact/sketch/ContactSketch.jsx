@@ -4,6 +4,7 @@ import { PAPER } from '@/components/sketch/pencil'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
 import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer } from '@/components/sketch/sketchFrame'
 import { cn } from '@/utils/cn'
+import { LakeActivity } from '../lake/LakeActivity'
 import { buildScene, TIMING } from './contactScene'
 import '@/components/about/banffSketch.css'
 import './contactSketch.css'
@@ -38,7 +39,7 @@ function SketchFar({ far }) {
   )
 }
 
-/** The near range: its rock washed grey, the last of the sun warm on its summits. */
+/** The near range: its rock washed grey, the glacier ice-blue, the last of the sun warm on its summits; the forest on its lower slopes. */
 function SketchRange({ range }) {
   return (
     <Plane className="sk-plane-range">
@@ -51,15 +52,26 @@ function SketchRange({ range }) {
           <stop offset="0" stopColor="var(--ct-alpenglow)" stopOpacity="0.38" />
           <stop offset="0.42" stopColor="var(--ct-alpenglow)" stopOpacity="0" />
         </linearGradient>
+        {/* The ice bluest in the horn's shadow on its west side, paling into the sun. */}
+        <linearGradient id="ct-ice" x1="0" y1="0" x2="1" y2="0.3">
+          <stop offset="0.1" stopColor="var(--ct-wash-glacier)" stopOpacity="0.55" />
+          <stop offset="0.75" stopColor="var(--ct-wash-glacier)" stopOpacity="0.16" />
+        </linearGradient>
       </defs>
       <path d={range.fill} fill={PAPER} />
       <Fade at={TIMING.washes + 0.2} dur={2.4}>
         <path d={range.fill} fill="url(#ct-rock)" />
+        <path d={range.glacier} fill="url(#ct-ice)" />
       </Fade>
       <Fade at={TIMING.washes + 0.8} dur={3.4}>
         <path d={range.fill} fill="url(#ct-alpenglow)" className="sk-breathe" style={{ '--p': '19s', '--o1': 0.7, '--o2': 1 }} />
       </Fade>
       <Strokes list={range.strokes} />
+      <path d={range.forest.fill} fill={PAPER} />
+      <Fade at={TIMING.washes + 0.4} dur={2.2}>
+        <path d={range.forest.fill} fill="var(--sk-wash-forest)" fillOpacity="0.14" />
+      </Fade>
+      <Strokes list={range.forest.strokes} />
     </Plane>
   )
 }
@@ -96,6 +108,8 @@ function SketchLake({ lake }) {
           <stop offset="1" stopColor="var(--ct-wash-lake)" stopOpacity="0.06" />
         </linearGradient>
       </defs>
+      {/* Hold out the ends of the mountain layers beneath the lake's translucent wash. */}
+      <path d={lake.area} fill={PAPER} />
       <Fade at={TIMING.washes + 0.1} dur={2.4}>
         <path d={lake.area} fill="url(#ct-lake)" />
       </Fade>
@@ -160,7 +174,7 @@ function SketchShore({ shore, people }) {
  * About page's sketch's does, BanffSketch), for whoever shows it to dissolve
  * into the page there.
  */
-export function ContactSketch({ className, paused = false, skyAbove = false }) {
+export function ContactSketch({ className, paused = false, skyAbove = false, lakeView }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const reduceMotion = useReducedMotion()
@@ -170,13 +184,15 @@ export function ContactSketch({ className, paused = false, skyAbove = false }) {
   const play = reduceMotion ? 'static' : started && scene ? 'on' : 'off'
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-  const pointer = usePointer(!reduceMotion)
+  const solid = lakeView?.mode === '3d' && lakeView.ready
+  const fixed = paused || solid
+  const pointer = usePointer(!reduceMotion && !fixed)
   const moving = reduceMotion ? 0 : 1
   const settled = useMotionValue(1)
   useEffect(() => {
-    const easing = animate(settled, paused ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, ease: [0.4, 0, 0.2, 1] })
+    const easing = animate(settled, fixed ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, ease: [0.4, 0, 0.2, 1] })
     return () => easing.stop()
-  }, [paused, reduceMotion, settled])
+  }, [fixed, reduceMotion, settled])
   const glow = useDepth(scrollYProgress, pointer, 36 * moving, 2 * moving, settled)
   const clouds = useDepth(scrollYProgress, pointer, 44 * moving, 3 * moving, settled)
   const far = useDepth(scrollYProgress, pointer, 28 * moving, 4 * moving, settled)
@@ -194,8 +210,9 @@ export function ContactSketch({ className, paused = false, skyAbove = false }) {
     <div
       ref={ref}
       role="img"
-      aria-label="Hand-drawn alpine lake in the Canadian Rockies: jagged, snow-banded peaks rising to a horn above a glacier, forest along the far shore, and on the near shore a photographer and a videographer at a camera on a tripod, capturing a bride and groom standing on a rock at the water's edge."
+      aria-label="Two kayakers and a stand-up paddleboarder glide across an alpine lake below the forest, glacier and snow-banded peaks of the Canadian Rockies. On the near shore a photographer and videographer capture a bride and groom on a rock at the water's edge."
       data-play={play}
+      data-solid={solid ? 'true' : undefined}
       data-active={visible && !paused ? 'true' : 'false'}
       data-sky={skyAbove ? 'above' : undefined}
       className={cn('sk-root contact-sketch pointer-events-none select-none', className)}
@@ -228,13 +245,15 @@ export function ContactSketch({ className, paused = false, skyAbove = false }) {
               ))}
             </Layer>
 
-            <Layer depth={far}>
-              <SketchFar far={scene.far} />
-            </Layer>
+            <div className="ct-art">
+              <Layer depth={far}>
+                <SketchFar far={scene.far} />
+              </Layer>
 
-            <Layer depth={range}>
-              <SketchRange range={scene.range} />
-            </Layer>
+              <Layer depth={range}>
+                <SketchRange range={scene.range} />
+              </Layer>
+            </div>
 
             {/* Mist lying along the far shore, and a veil passing the peaks. */}
             <Layer depth={mist}>
@@ -266,26 +285,33 @@ export function ContactSketch({ className, paused = false, skyAbove = false }) {
               </div>
             </Layer>
 
-            <Layer depth={mid}>
-              <SketchMid foothills={scene.foothills} forest={scene.forest} />
-            </Layer>
+            <div className="ct-art">
+              <Layer depth={mid}>
+                <SketchMid foothills={scene.foothills} forest={scene.forest} />
+              </Layer>
 
-            <Layer depth={near}>
-              <SketchLake lake={scene.lake} />
-            </Layer>
+              <Layer depth={near}>
+                <SketchLake lake={scene.lake} />
+              </Layer>
 
+              <Layer depth={near}>
+                <SketchShore shore={scene.shore} people={scene.people} />
+              </Layer>
+            </div>
             <Layer depth={near}>
-              <SketchShore shore={scene.shore} people={scene.people} />
+              <LakeActivity play={play} active={visible && !paused} view={lakeView} />
             </Layer>
 
             {/* Tall spruces framing the meadow on the right, each swaying a little in the breeze. */}
-            <Layer depth={trees}>
-              {scene.trees.map((tree, index) => (
-                <div key={index} className="sk-sway absolute" style={{ ...boxStyle(tree.box), '--p': `${tree.sway}s`, '--pd': `${-index * 1.7}s`, '--a': '0.5deg' }}>
-                  <SketchTree tree={tree} washes={TIMING.washes} />
-                </div>
-              ))}
-            </Layer>
+            <div className="ct-art">
+              <Layer depth={trees}>
+                {scene.trees.map((tree, index) => (
+                  <div key={index} className="sk-sway absolute" style={{ ...boxStyle(tree.box), '--p': `${tree.sway}s`, '--pd': `${-index * 1.7}s`, '--a': '0.5deg' }}>
+                    <SketchTree tree={tree} washes={TIMING.washes} />
+                  </div>
+                ))}
+              </Layer>
+            </div>
 
             {reduceMotion ? null : (
               <Layer depth={particles}>

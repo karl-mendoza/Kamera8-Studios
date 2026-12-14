@@ -88,8 +88,66 @@
   animation-play-state: paused;
 }
 
-/* A lens catching the light as the shutter fires: there, and gone. */
-.ct-flash {
-  transform-box: fill-box;
-  transform-origin: center;
+/* Keep the sketch mounted through the dissolve so the pen never restarts. */
+.ct-art {
+  position: absolute;
+  inset: 0;
+  transition: opacity 480ms, visibility 480ms;
+}
+
+.contact-sketch[data-solid] .ct-art {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.contact-sketch .sk-plane-cloud {
+  transition: filter 480ms, opacity 480ms;
+}
+
+.contact-sketch[data-solid] .sk-plane-cloud {
+  filter: blur(3px);
+  opacity: 0.72;
+}
+
+/* Let the same moving mist and birds cross the rendered peaks. */
+.contact-sketch[data-solid] .sk-stage > :is(:has(.sk-mist), :has(.sk-fly)) {
+  z-index: 1;
+}
+
+/* The breathing animation normally supplies the mist's low opacity. */
+.contact-sketch[data-play='static'] .sk-mist {
+  opacity: var(--o1);
+}
+
+@media (width >= 64rem) {
+  /* Leave the paper under the form, bringing in the darker trees and
+     reflections where the fields end. The mobile form sits below the art. */
+  .contact-sketch .ct-world {
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 10%) 39%, rgb(0 0 0 / 18%) 46%, #000 60%);
+  }
+}
+
+.contact-scene-fade {
+  --ct-fade: clamp(5rem, 12svh, 10rem);
+  mask-image: linear-gradient(transparent var(--nav-height), #000 calc(var(--nav-height) + var(--ct-fade)));
+}
+
+@media (width < 64rem) {
+  .contact-scene-page::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--nav-height) + var(--page-title-space) + 19rem);
+    z-index: -1;
+    content: '';
+    pointer-events: none;
+    background: linear-gradient(transparent var(--nav-height), color-mix(in srgb, var(--sk-sky) 72%, transparent) 77%, transparent);
+  }
+
+  .contact-scene-fade {
+    mask-image: linear-gradient(transparent, rgb(0 0 0 / 15%) 3%, rgb(0 0 0 / 85%) 9%, #000 12%, #000 92%, transparent);
+  }
+
+  .contact-sketch .sk-edges {
+    background: linear-gradient(to top, var(--background), transparent 8%);
+  }
 }

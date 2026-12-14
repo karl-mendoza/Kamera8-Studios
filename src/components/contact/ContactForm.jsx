@@ -203,9 +203,9 @@ export function ContactForm({ className }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
           aria-label="Inquiry form"
-          className={cn('space-y-4', className)}
+          className={cn('@container space-y-4', className)}
         >
-          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <div className="grid gap-x-8 gap-y-4 @[26rem]:grid-cols-2">
             <Field id={fieldId('name')} label="Name" error={errorFor('name')}>
               <Input autoComplete="name" placeholder="Your full name" {...fieldProps('name')} />
             </Field>
@@ -213,7 +213,7 @@ export function ContactForm({ className }) {
               <Input type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" {...fieldProps('email')} />
             </Field>
           </div>
-          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[auto_minmax(12rem,1fr)] sm:items-start">
+          <div className="grid gap-x-8 gap-y-4 @[34rem]:grid-cols-[auto_minmax(12rem,1fr)] @[34rem]:items-start">
             <ChoiceGroup
               id={fieldId('service')}
               name="service"
@@ -267,7 +267,7 @@ export function ContactForm({ className }) {
             ) : null}
           </div>
 
-          <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-5 @[30rem]:flex-row @[30rem]:items-center @[30rem]:justify-between">
             <p className="text-xs leading-relaxed text-muted-foreground">Your details are only used to reply to your inquiry.</p>
             <Button type="submit" size="lg" disabled={status === 'submitting'} className="sm:min-w-48">
               {status === 'submitting' ? (

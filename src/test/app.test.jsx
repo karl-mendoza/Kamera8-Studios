@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from './renderApp'
 
 const desktopNav = () => screen.getAllByRole('navigation', { name: 'Main' })[0]
+const contactTitle = () => screen.findByRole('heading', { level: 1, name: 'Let’s Capture Your Story.' }, { timeout: 5000 })
 
 describe('site shell', () => {
   it('renders the home page: hero, featured work, about and social sections', async () => {
@@ -35,7 +36,7 @@ describe('site shell', () => {
     await waitFor(() => expect(document.title).toMatch(/^Work — /))
 
     await user.click(within(desktopNav()).getByRole('link', { name: 'Contact' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contact' })).toBeInTheDocument()
+    expect(await contactTitle()).toBeInTheDocument()
   })
 
   it('opens the mobile menu as a dialog and closes it after navigating', async () => {
@@ -47,7 +48,7 @@ describe('site shell', () => {
 
     await user.click(within(dialog).getByRole('link', { name: /contact/i }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument())
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contact' })).toBeInTheDocument()
+    expect(await contactTitle()).toBeInTheDocument()
   })
 
   it('shows a not-found page for unknown routes', async () => {
@@ -59,7 +60,7 @@ describe('site shell', () => {
 
   it('does not request portfolio media on pages that do not show it', async () => {
     renderApp('/contact')
-    await screen.findByRole('heading', { level: 1, name: 'Contact' })
+    await contactTitle()
     expect(fetch).not.toHaveBeenCalled()
   })
 })
