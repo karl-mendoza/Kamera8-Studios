@@ -302,9 +302,9 @@ export function BanffSceneViewer({ className }) {
     <div
       ref={rootRef}
       data-view={phase === '3d' || phase === 'entering' || phase === 'returning' ? '3d' : '2d'}
-      className={cn('absolute inset-0', !fullscreen && 'about-scene-fade', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
+      className={cn('absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >
-      <div className="absolute inset-0" style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
+      <div className={cn('absolute inset-0', !fullscreen && 'about-scene-fade')} style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
         <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} />
       </div>
 
@@ -321,6 +321,7 @@ export function BanffSceneViewer({ className }) {
           onKeyDown={onKeyDown}
           className={cn(
             'absolute inset-0 outline-none transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:ring-inset',
+            !fullscreen && 'about-scene-fade',
             visible3d ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
           style={{ transitionDuration: `${fade}ms`, maskImage: mask, WebkitMaskImage: mask }}
