@@ -18,6 +18,8 @@
 
 /** The point straight away from the sun, about which both bows stand. */
 export const ANTISOLAR = { x: 2650, y: 1300 }
+/** The sun's small disk in the drawing, clear of the bows and above the left-hand range. */
+export const SUN_POSITION = { x: 410, y: 315 }
 /** The bow, and the second bow: the middle of each band, how wide it is from its red to its violet, and how high it shows before it has faded out (`fade`: from fully seen at `from` to nothing at `to`). */
 export const PRIMARY = { r: 1300, band: 64, fade: { from: 520, to: 70 } }
 export const SECONDARY = { r: Math.round((PRIMARY.r * 51) / 42), band: 118, fade: { from: 460, to: 140 } }

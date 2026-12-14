@@ -894,7 +894,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
     <div
       ref={ref}
       role="img"
-      aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, with deer grazing along the bank, a pair of ducks on the water, trout in the river, a rainbow over the peaks to the right, birds far overhead and a bald eagle that soars above the peaks and fishes the river."
+      aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, with a soft morning sun and rainbow overhead, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, deer grazing along the bank, ducks on the water, trout in the river, birds far overhead and a bald eagle soaring above the peaks to fish."
       data-play={play}
       data-active={visible && !paused ? 'true' : 'false'}
       className={cn('sk-root pointer-events-none select-none', className)}
@@ -915,6 +915,13 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
                     '--o2': 0.95,
                   }}
                 />
+              </div>
+            </Layer>
+
+            {/* The sun, drawn into the same morning sky and kept well left of the rainbow. */}
+            <Layer depth={glow}>
+              <div className="sk-fade absolute inset-0" style={timing(TIMING.washes + 0.5, 3.2)}>
+                <SketchSun />
               </div>
             </Layer>
 

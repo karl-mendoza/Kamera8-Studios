@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BackSide, Color, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
 import { NOISE } from './glsl'
-import { ANTISOLAR, SUN } from './layout'
+import { ANTISOLAR, SUN, SUN_DISC } from './layout'
 
 /** The bow's colours from its inside out, as the drawing has them (banffSketch.css), and how strongly each shows. */
 const BOW = ['#9a78bd', '#7276bd', '#6e9ecf', '#8dbd7b', '#e6c96e', '#e2985a', '#d46a5a']
@@ -28,6 +28,8 @@ uniform vec3 skyMiddle;
 uniform vec3 skyHorizon;
 uniform vec3 sunGlow;
 uniform vec3 sunDirection;
+uniform vec3 sunDiscDirection;
+uniform float night;
 uniform vec3 antisolar;
 uniform vec3 bowColours[7];
 uniform float bowStrength[7];
@@ -74,6 +76,15 @@ void main() {
   colour = mix(colour, sunGlow, 0.38 * side * side * side * (1.0 - smoothstep(0.0, 0.6, up)));
   float facing = max(dot(d, sunDirection), 0.0);
   colour += sunGlow * (0.25 * pow(facing, 6.0) + 0.6 * pow(facing, 120.0));
+  // A small, softly edged solar disk; the night palette eases it into a quiet moon.
+  float sunFacing = dot(d, sunDiscDirection);
+  float disk = 1.0 - smoothstep(0.99998318, 0.99999278, sunFacing);
+  float halo = 1.0 - smoothstep(0.99993, 0.99999, sunFacing);
+  float rim = halo * (1.0 - disk);
+  float sunReveal = smoothstep(0.0, 1.8, time);
+  vec3 diskColour = mix(vec3(1.0, 0.91, 0.72), vec3(0.72, 0.81, 0.94), night);
+  colour = mix(colour, diskColour, disk * sunReveal * mix(0.94, 0.52, night));
+  colour += sunGlow * rim * sunReveal * mix(0.1, 0.05, night);
 
   // The rainbow, 42° about the point opposite the sun, and the second bow at 51°: the sky brighter within, darker between.
   float angle = degrees(acos(clamp(dot(d, antisolar), -1.0, 1.0)));
@@ -128,6 +139,8 @@ export function Sky({ atmosphere }) {
         skyHorizon: { value: live.fog },
         sunGlow: { value: live.sunGlow },
         sunDirection: { value: new Vector3(...SUN) },
+        sunDiscDirection: { value: new Vector3(...SUN_DISC) },
+        night: { value: live.night },
         antisolar: { value: new Vector3(...ANTISOLAR) },
         bowColours: { value: BOW.map((hex) => new Color(hex)) },
         bowStrength: { value: BOW_STRENGTH },
@@ -151,6 +164,7 @@ export function Sky({ atmosphere }) {
   useFrame((state) => {
     const { uniforms } = material
     uniforms.bow.value = atmosphere.live.bow
+    uniforms.night.value = atmosphere.live.night
     uniforms.bowColours.value.forEach((colour, i) => colour.lerpColors(DAY_BOW[i], NIGHT_BOW[i], atmosphere.live.night))
     uniforms.stars.value = atmosphere.live.stars
     uniforms.time.value = state.clock.elapsedTime

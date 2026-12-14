@@ -293,7 +293,7 @@ export function BanffSceneViewer({ className }) {
           ref={layer3d}
           role="application"
           aria-roledescription="3D view"
-          aria-label="The Banff scene in 3D: the river, the footbridge, the bride and groom, deer, forest and the snow-capped range under a rainbow. Use the arrow keys to look around and the plus and minus keys to zoom."
+          aria-label="The Banff scene in 3D: a softly glowing sun and rainbow above the snow-capped range, with forest, river, footbridge, wildlife and a couple. Use the arrow keys to look around and the plus and minus keys to zoom."
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={visible3d ? 0 : -1}
           onKeyDown={onKeyDown}

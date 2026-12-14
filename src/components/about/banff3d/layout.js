@@ -20,6 +20,7 @@ import {
   TRESTLE,
   WATER_STONES,
 } from '../banffScene'
+import { SUN_POSITION } from '../banffRainbow'
 import { AHEAD, EYE, FOCAL, HORIZON, onGround, unproject } from './frame'
 import { heightAt } from './land'
 
@@ -39,6 +40,8 @@ export const SUN = (() => {
   const below = toRadians(19.25)
   return unit([-Math.sin(bearing) * Math.cos(below), Math.sin(below), Math.cos(bearing) * Math.cos(below)])
 })()
+/** Where its small visible disk falls in the drawing's clear sky, converted to a direction from the initial 3D view. */
+export const SUN_DISC = unit([(SUN_POSITION.x - AHEAD) / FOCAL, (HORIZON - SUN_POSITION.y) / FOCAL, -1])
 /** The point opposite the sun, which the rainbow stands about. */
 export const ANTISOLAR = SUN.map((value) => -value)
 

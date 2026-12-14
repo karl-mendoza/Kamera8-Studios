@@ -28,6 +28,9 @@
   /* Air and light. */
   --sk-sky: rgb(214 225 235 / 0.44);
   --sk-glow: rgb(240 224 190 / 0.7);
+  --sk-sun-core: #fff1d6;
+  --sk-sun-edge: #bd9b61;
+  --sk-sun-halo: #f4dba8;
   --sk-mist: rgb(255 255 255 / 0.95);
   --sk-fleck: #8c98a5;
 
@@ -88,6 +91,9 @@
   /* The forest as its wash leaves it, so the bank below carries on from it. */
   --sk-ground: #212e2a;
   --sk-glow: rgb(150 174 212 / 0.2);
+  --sk-sun-core: #d4deed;
+  --sk-sun-edge: #a9bede;
+  --sk-sun-halo: #91a9ca;
   --sk-mist: rgb(176 194 216 / 0.3);
   --sk-fleck: #c3ceda;
 
@@ -171,6 +177,21 @@
 /* The rainbow and its second bow, as strongly as each shows in this light. */
 .sk-rainbow {
   opacity: var(--sk-bow-strength);
+}
+
+.sk-root[data-play='on'] .sk-sun-pencil {
+  stroke-dasharray: 270;
+  stroke-dashoffset: 270;
+  animation: sk-sun-draw 3.2s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0s) + 0.1s) both;
+}
+
+.sk-root[data-play='static'] .sk-sun-pencil {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+
+@keyframes sk-sun-draw {
+  to { stroke-dashoffset: 0; }
 }
 
 .sk-bow-second {
