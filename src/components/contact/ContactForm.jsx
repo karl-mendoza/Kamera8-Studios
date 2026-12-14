@@ -8,39 +8,88 @@ import { EASE_OUT_EXPO } from '@/utils/motion'
 import { Spinner } from '@/components/ui/spinner'
 import { site } from '@/data/site'
 import { buildMailtoLink, sendContactMessage } from '@/services/contact'
-import { CONTACT_LIMITS, validateContact } from '@/utils/validation'
+import { CONTACT_LIMITS, SERVICES, validateContact } from '@/utils/validation'
 import { cn } from '@/utils/cn'
 
-const EMPTY = { name: '', email: '', subject: '', message: '' }
-const FIELDS = ['name', 'email', 'subject', 'message']
+const EMPTY = { name: '', email: '', date: '', service: '', message: '' }
+const FIELDS = ['name', 'email', 'date', 'service', 'message']
+const EVERY_FIELD_TOUCHED = Object.fromEntries(FIELDS.map((field) => [field, true]))
 
 const FAILURE_MESSAGES = {
-  NOT_CONFIGURED: 'Our online form isn’t connected to an inbox yet — please send your message by email instead.',
-  API_UNAVAILABLE: 'Our online form isn’t available right now — please send your message by email instead.',
+  NOT_CONFIGURED: 'Our online form isn’t connected to an inbox yet — please send your inquiry by email instead.',
+  API_UNAVAILABLE: 'Our online form isn’t available right now — please send your inquiry by email instead.',
   NETWORK_ERROR: 'We couldn’t reach the server. Check your connection and try again, or email us directly.',
   TIMEOUT: 'Sending took too long. Please try again, or email us directly.',
   RATE_LIMITED: 'You’ve sent several messages recently. Please try again later, or email us directly.',
 }
 
-function Field({ id, label, error, counter, children }) {
+/** Today in the visitor's own time zone, as a date field writes it (YYYY-MM-DD): the earliest date offered. */
+const today = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function FieldError({ id, error }) {
   return (
-    <div className="group/field">
-      <div className="flex items-baseline justify-between gap-4">
-        <Label htmlFor={id} className="transition-colors group-focus-within/field:text-foreground">
-          {label}
-        </Label>
-        {counter}
-      </div>
+    <p id={`${id}-error`} className={cn('mt-2 min-h-5 text-sm text-destructive', !error && 'invisible')}>
+      {error || ' '}
+    </p>
+  )
+}
+
+function Field({ id, label, error, className, children }) {
+  return (
+    <div className={cn('group/field', className)}>
+      <Label htmlFor={id} className="transition-colors group-focus-within/field:text-foreground">
+        {label}
+      </Label>
       {children}
-      <p id={`${id}-error`} className={cn('mt-2 min-h-5 text-sm text-destructive', !error && 'invisible')}>
-        {error || ' '}
-      </p>
+      <FieldError id={id} error={error} />
     </div>
   )
 }
 
-/** Contact form: client + server validation, honeypot, and an email fallback. */
-export function ContactForm() {
+/** The service asked for: three choices side by side, a radio group under the hood (arrow keys move between them). */
+function ServiceChoice({ id, value, error, disabled, onChange, onBlur, firstRef }) {
+  return (
+    <fieldset className="group/field min-w-0" aria-describedby={`${id}-error`} disabled={disabled}>
+      <legend className="label-caps text-muted-foreground transition-colors group-focus-within/field:text-foreground">Service</legend>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {SERVICES.map((service, index) => (
+          <label key={service} className="relative cursor-pointer has-disabled:cursor-not-allowed">
+            <input
+              ref={index === 0 ? firstRef : undefined}
+              type="radio"
+              name="service"
+              value={service}
+              checked={value === service}
+              onChange={() => onChange(service)}
+              onBlur={onBlur}
+              aria-describedby={`${id}-error`}
+              data-invalid={error ? '' : undefined}
+              className="peer sr-only"
+            />
+            <span
+              className={cn(
+                'inline-flex h-10 items-center rounded-full border px-4 text-sm transition-[background-color,border-color,color] duration-300',
+                'border-input text-foreground hover:border-foreground/60',
+                'peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background',
+                'peer-focus-visible:ring-2 peer-focus-visible:ring-foreground/40 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
+                'peer-data-invalid:border-destructive peer-disabled:opacity-50',
+              )}
+            >
+              {service}
+            </span>
+          </label>
+        ))}
+      </div>
+      <FieldError id={id} error={error} />
+    </fieldset>
+  )
+}
+
+/** Inquiry form: client + server validation, honeypot, and an email fallback. */
+export function ContactForm({ className }) {
   const id = useId()
   const [values, setValues] = useState(EMPTY)
   const [touched, setTouched] = useState({})
@@ -53,6 +102,12 @@ export function ContactForm() {
   const errorFor = (field) => serverErrors[field] || (touched[field] ? errors[field] : undefined)
   const fieldId = (field) => `${id}-${field}`
 
+  const change = (field, value) => {
+    setValues((current) => ({ ...current, [field]: value }))
+    if (serverErrors[field]) setServerErrors((current) => ({ ...current, [field]: undefined }))
+  }
+  const touch = (field) => setTouched((current) => ({ ...current, [field]: true }))
+
   const fieldProps = (field) => ({
     id: fieldId(field),
     name: field,
@@ -63,12 +118,8 @@ export function ContactForm() {
     ref: (node) => {
       refs.current[field] = node
     },
-    onChange: (event) => {
-      const { value } = event.target
-      setValues((current) => ({ ...current, [field]: value }))
-      if (serverErrors[field]) setServerErrors((current) => ({ ...current, [field]: undefined }))
-    },
-    onBlur: () => setTouched((current) => ({ ...current, [field]: true })),
+    onChange: (event) => change(field, event.target.value),
+    onBlur: () => touch(field),
     disabled: status === 'submitting',
   })
 
@@ -82,7 +133,7 @@ export function ContactForm() {
     if (status === 'submitting') return
     const currentErrors = validateContact(values)
     if (Object.keys(currentErrors).length > 0) {
-      setTouched({ name: true, email: true, subject: true, message: true })
+      setTouched(EVERY_FIELD_TOUCHED)
       focusFirstInvalid(currentErrors)
       return
     }
@@ -101,7 +152,7 @@ export function ContactForm() {
         requestAnimationFrame(() => focusFirstInvalid(error.fields))
         return
       }
-      setFailure(FAILURE_MESSAGES[error?.code] ?? error?.message ?? 'Your message could not be sent.')
+      setFailure(FAILURE_MESSAGES[error?.code] ?? error?.message ?? 'Your inquiry could not be sent.')
       setStatus('error')
     }
   }
@@ -126,7 +177,7 @@ export function ContactForm() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
-          className="flex min-h-[28rem] flex-col items-start justify-center"
+          className={cn('flex min-h-[26rem] flex-col items-start justify-center', className)}
         >
           <span className="mb-8 flex size-14 items-center justify-center rounded-full border border-foreground">
             <Check className="size-6" strokeWidth={1.25} />
@@ -135,10 +186,10 @@ export function ContactForm() {
             Thank you{values.name.trim() ? `, ${values.name.trim().split(/\s+/)[0]}` : ''}.
           </h2>
           <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
-            Your message is on its way. {site.responseTime}
+            Your inquiry is on its way. {site.responseTime}
           </p>
           <Button variant="outline" className="mt-10" onClick={reset}>
-            Send another message
+            Send another inquiry
           </Button>
         </motion.div>
       ) : (
@@ -150,10 +201,10 @@ export function ContactForm() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
-          aria-label="Contact form"
-          className="space-y-6"
+          aria-label="Inquiry form"
+          className={cn('space-y-4', className)}
         >
-          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
             <Field id={fieldId('name')} label="Name" error={errorFor('name')}>
               <Input autoComplete="name" placeholder="Your full name" {...fieldProps('name')} />
             </Field>
@@ -161,20 +212,24 @@ export function ContactForm() {
               <Input type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" {...fieldProps('email')} />
             </Field>
           </div>
-          <Field id={fieldId('subject')} label="Subject" error={errorFor('subject')}>
-            <Input autoComplete="off" placeholder="Wedding, portrait session, brand film…" {...fieldProps('subject')} />
-          </Field>
-          <Field
-            id={fieldId('message')}
-            label="Message"
-            error={errorFor('message')}
-            counter={
-              <span className="text-xs text-muted-foreground tabular-nums" aria-hidden="true">
-                {values.message.length} / {CONTACT_LIMITS.message}
-              </span>
-            }
-          >
-            <Textarea placeholder="Tell us about the date, the place and what you have in mind." rows={6} {...fieldProps('message')} />
+          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[auto_minmax(12rem,1fr)] sm:items-start">
+            <ServiceChoice
+              id={fieldId('service')}
+              value={values.service}
+              error={errorFor('service')}
+              disabled={status === 'submitting'}
+              onChange={(service) => change('service', service)}
+              onBlur={() => touch('service')}
+              firstRef={(node) => {
+                refs.current.service = node
+              }}
+            />
+            <Field id={fieldId('date')} label="Wedding or event date" error={errorFor('date')}>
+              <Input type="date" min={today()} data-empty={values.date ? undefined : ''} className="data-empty:text-muted-foreground" {...fieldProps('date')} />
+            </Field>
+          </div>
+          <Field id={fieldId('message')} label="Message" error={errorFor('message')}>
+            <Textarea placeholder="Tell us about your day, the place and what you have in mind." rows={4} className="min-h-32" {...fieldProps('message')} />
           </Field>
 
           {/* Honeypot for bots — hidden from people and assistive technology. */}
@@ -194,10 +249,8 @@ export function ContactForm() {
             ) : null}
           </div>
 
-          <div className="flex flex-col-reverse gap-6 pt-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Your details are only used to reply to your enquiry.
-            </p>
+          <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-relaxed text-muted-foreground">Your details are only used to reply to your inquiry.</p>
             <Button type="submit" size="lg" disabled={status === 'submitting'} className="sm:min-w-48">
               {status === 'submitting' ? (
                 <>
@@ -205,7 +258,7 @@ export function ContactForm() {
                 </>
               ) : (
                 <>
-                  Send Message <ArrowRight />
+                  Send Inquiry <ArrowRight />
                 </>
               )}
             </Button>

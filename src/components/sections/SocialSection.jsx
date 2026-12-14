@@ -53,7 +53,7 @@ export function SocialSection() {
           <h2 id="social-title" className="font-display text-[clamp(2.4rem,4.4vw,4rem)] leading-[1.02] tracking-[-0.015em]">
             Follow the work as it happens
           </h2>
-          <p className="mt-6 max-w-sm leading-relaxed text-muted-foreground">
+          <p className="reading-copy mt-6 text-muted-foreground">
             New stories, behind-the-scenes moments and films — shared first on Instagram and Facebook.
           </p>
           <SocialLinks variant="list" profiles={profiles} className="mt-10 max-w-sm" />

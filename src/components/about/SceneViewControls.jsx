@@ -1,5 +1,16 @@
-import { LoaderCircle, LocateFixed, Maximize2, Minimize2, Minus, Plus, Volume2, VolumeX } from 'lucide-react'
+import { LoaderCircle, LocateFixed, Layers, Maximize2, Minimize2, Minus, Plus, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { cn } from '@/utils/cn'
+
+const VIEW_CONTROLS_KEY = 'kamera8-scene-view-controls-open'
+
+function readViewControlsOpen() {
+  try {
+    return window.localStorage.getItem(VIEW_CONTROLS_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
 
 /** Small cube icons for the views, each with the face it looks at filled, as a draughtsman's views are drawn. */
 function ViewIcon({ name }) {
@@ -66,34 +77,69 @@ export function SceneViewControls({
   className,
 }) {
   const in3d = showViews
+  const [viewControlsOpen, setViewControlsOpen] = useState(readViewControlsOpen)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_CONTROLS_KEY, String(viewControlsOpen))
+    } catch {
+      // Keep the control usable when storage is unavailable.
+    }
+  }, [viewControlsOpen])
+
   return (
     <div className={cn('flex flex-col items-end gap-2', className)}>
       {in3d ? (
         <>
-          <div role="group" aria-label="Camera view" className={cn(PANEL, 'flex flex-col overflow-hidden py-1')}>
-            {views.map(({ name, label }) => {
-              const active = view === name
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onView(name)}
-                  className={cn(
-                    'relative flex h-9 items-center gap-2.5 pr-4 pl-3.5 text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
-                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {/* The active view's mark, as an instrument panel has it. */}
-                  <span
-                    aria-hidden="true"
-                    className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
-                  />
-                  <ViewIcon name={name} />
-                  {label}
-                </button>
-              )
-            })}
+          <div className={cn(PANEL, 'flex flex-col overflow-hidden')}>
+            <button
+              type="button"
+              className={cn(ICON_BUTTON, 'mx-auto rounded-xl')}
+              aria-label={viewControlsOpen ? 'Hide camera view options' : 'Show camera view options'}
+              aria-expanded={viewControlsOpen}
+              aria-controls="banff-camera-view-options"
+              title={viewControlsOpen ? 'Hide camera views' : 'Show camera views'}
+              onClick={() => setViewControlsOpen((open) => !open)}
+            >
+              <Layers aria-hidden="true" className="size-4" strokeWidth={1.6} />
+            </button>
+            <div
+              id="banff-camera-view-options"
+              role="group"
+              aria-label="Camera view"
+              aria-hidden={!viewControlsOpen}
+              inert={!viewControlsOpen}
+              className={cn(
+                'grid transition-[grid-template-rows,opacity] duration-300 ease-out-expo',
+                viewControlsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+              )}
+            >
+              <div className="min-h-0 overflow-hidden py-1">
+                {views.map(({ name, label }) => {
+                  const active = view === name
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onView(name)}
+                      className={cn(
+                        'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
+                        active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {/* The active view's mark, as an instrument panel has it. */}
+                      <span
+                        aria-hidden="true"
+                        className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
+                      />
+                      <ViewIcon name={name} />
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
           <div className={cn(PANEL, 'hidden overflow-hidden sm:block')}>
             <button type="button" className={ICON_BUTTON} onClick={onRecenter} aria-label="Return to the view" title="Return to the view">

@@ -234,6 +234,13 @@
   padding-inline: clamp(1.25rem, 4vw, 3.5rem);
 }
 
+/* Reading copy: a comfortable measure and leading for narrative text throughout the site. */
+@utility reading-copy {
+  max-width: 60ch;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
 /* On the dark stage of photographs and film, in either theme: the focus ring is white. */
 @utility on-ink {
   --ring: #fff;
@@ -309,28 +316,46 @@
   outline-offset: 4px;
 }
 
-/* Blend the Banff scene band into the page on phones; the shared viewer
-   wrapper keeps the same edge treatment in the drawing and 3D view. */
-@media (width < 40rem) {
+/* Carry the Banff sky behind the page title and header on small screens, then
+   fade both scene layers at their band edges using the 3D view's proportions. */
+@media (width < 64rem) {
   .about-scene-page::before {
+    --about-scene-band-size: clamp(300px, 88vw, 520px);
+    --about-scene-band-lead: 3.75rem;
+
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
-    block-size: calc(var(--nav-height) + var(--page-title-space) + 3.5rem + clamp(3.25rem, 12vw, 11rem) + clamp(180px, 36vw, 220px));
+    block-size: calc(var(--nav-height) + var(--page-title-space) + var(--about-scene-band-lead) + clamp(3.25rem, 12vw, 11rem) + var(--about-scene-band-size));
     background: linear-gradient(
       to bottom,
-      var(--background) 0,
-      var(--background) var(--nav-height),
-      var(--sk-sky, rgb(214 225 235 / 0.3)) 64%,
+      color-mix(in srgb, var(--background) 94%, var(--sk-sky, #d6e1eb)) 0%,
+      color-mix(in srgb, var(--background) 88%, var(--sk-sky, #d6e1eb)) var(--nav-height),
+      color-mix(in srgb, var(--background) 76%, var(--sk-sky, #d6e1eb)) 20%,
+      color-mix(in srgb, var(--background) 45%, var(--sk-sky, #d6e1eb)) 40%,
+      color-mix(in srgb, var(--background) 16%, var(--sk-sky, #d6e1eb)) 60%,
+      var(--sk-sky, #d6e1eb) 80%,
       transparent 100%
     );
     content: '';
     pointer-events: none;
   }
 
+  @media (width < 40rem) {
+    .about-scene-page::before {
+      --about-scene-band-size: clamp(180px, 36vw, 220px);
+    }
+  }
+
+  @media (width >= 48rem) {
+    .about-scene-page::before {
+      --about-scene-band-lead: 4.75rem;
+    }
+  }
+
   .about-scene-fade {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 92%, transparent 100%);
   }
 }
 

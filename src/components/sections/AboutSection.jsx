@@ -58,7 +58,7 @@ export function AboutSection() {
               {about.statement}
             </h2>
           </Reveal>
-          <Reveal delay={0.1} className="mt-8 space-y-5 text-[0.98rem] leading-relaxed text-muted-foreground">
+          <Reveal delay={0.1} className="reading-copy mt-8 space-y-5 text-muted-foreground">
             {about.paragraphs.map((paragraph) => (
               <p key={paragraph.slice(0, 24)}>{paragraph}</p>
             ))}

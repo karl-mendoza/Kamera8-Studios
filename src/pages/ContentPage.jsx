@@ -53,7 +53,7 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
             art && 'mt-3 pt-3 sm:mt-8 sm:pt-10 md:mt-12 lg:pointer-events-auto lg:mt-(--title-gap) lg:max-w-md xl:max-w-xl lg:[text-shadow:0_0_14px_var(--color-background),0_0_3px_var(--color-background)] dark:[&_[data-slot=button]]:[text-shadow:none]',
           )}
         >
-          <div className="space-y-6 text-lg leading-relaxed">{children}</div>
+          <div className="reading-copy space-y-6">{children}</div>
           <div className="mt-10 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <PrefetchLink to="/contact">

@@ -288,7 +288,7 @@ describe('GET /api/facebook', () => {
 
 describe('POST /api/contact', () => {
   const RESEND_ENV = { RESEND_API_KEY: 're_key', CONTACT_TO_EMAIL: 'studio@example.com', CONTACT_FROM_EMAIL: 'Site <site@example.com>' }
-  const valid = { name: 'Ada Lovelace', email: 'ada@example.com', subject: 'Wedding', message: 'Hello there, a wedding in June!' }
+  const valid = { name: 'Ada Lovelace', email: 'ada@example.com', date: '2027-06-14', service: 'Both', message: 'Hello there, a wedding in June!' }
   let ip = 0
   const post = (body, { contentType = 'application/json', address = `10.0.0.${(ip += 1)}` } = {}) =>
     request('/api/contact', {
@@ -298,9 +298,9 @@ describe('POST /api/contact', () => {
     })
 
   it('validates input with the shared rules', async () => {
-    const response = await handleContact(post({ ...valid, email: 'nope' }), RESEND_ENV)
+    const response = await handleContact(post({ ...valid, email: 'nope', service: 'Drone', date: '2027-02-30' }), RESEND_ENV)
     expect(response.status).toBe(422)
-    expect((await readJson(response)).error.fields).toHaveProperty('email')
+    expect(Object.keys((await readJson(response)).error.fields).sort()).toEqual(['date', 'email', 'service'])
   })
 
   it('rejects non-JSON bodies and other methods', async () => {
@@ -332,7 +332,8 @@ describe('POST /api/contact', () => {
     expect(JSON.parse(init.body)).toMatchObject({
       to: ['studio@example.com'],
       reply_to: 'ada@example.com',
-      subject: 'Website enquiry: Wedding',
+      subject: 'Website inquiry: Photography & videography · 14 June 2027',
+      text: expect.stringContaining('Service: Photography & videography\nDate: 14 June 2027'),
     })
   })
 

@@ -1,0 +1,95 @@
+/*
+ * The Contact sketch's own colours, beside the ones every sketch shares
+ * (banffSketch.css): a glacial lake, a dry meadow with wildflowers in it, the
+ * last light on the peaks, and the people's clothes. By day the end of a
+ * summer's day; in the dark theme the same lake by moonlight, with stars.
+ */
+.contact-sketch {
+  --sk-glow: rgb(243 211 168 / 0.72);
+  --ct-wash-lake: #7fb6bd;
+  --ct-wash-meadow: #a9a66b;
+  --ct-wash-glacier: #c9dce6;
+  --ct-alpenglow: #e7a27e;
+  --ct-glint: #fff;
+  --ct-fireweed: #c45a92;
+  --ct-paintbrush: #cf4f3e;
+  --ct-lupine: #6d7cc4;
+  --ct-star: #e9eef6;
+
+  /* The people: the crew in dark field clothes, the bride in ivory, the groom in charcoal. */
+  --ct-jacket: #2f3a40;
+  --ct-jacket-light: #4a5960;
+  --ct-trousers: #3b3631;
+  --ct-cap: #7a4f35;
+  --ct-skin: #e6cfb8;
+  --ct-hair: #2b241f;
+  --ct-gown: #fffdf8;
+  --ct-suit: #2a2c30;
+  --ct-gear: #1d1f21;
+  --ct-gear-light: #5c6166;
+  --ct-glass: #8fb1c4;
+  --ct-strap: #8a3b2c;
+}
+
+[data-theme='dark'] .contact-sketch {
+  --sk-glow: rgb(150 174 212 / 0.2);
+  --ct-wash-lake: #4f7f91;
+  --ct-wash-meadow: #3c4a3a;
+  --ct-wash-glacier: #9fb4c8;
+  --ct-alpenglow: #8ea3c8;
+  --ct-glint: #c9d7ea;
+  --ct-fireweed: #93637f;
+  --ct-paintbrush: #94574f;
+  --ct-lupine: #6f78a6;
+
+  --ct-jacket: #46525c;
+  --ct-jacket-light: #5d6a74;
+  --ct-trousers: #3f3b38;
+  --ct-cap: #6c5140;
+  --ct-skin: #b9a594;
+  --ct-hair: #1b1714;
+  --ct-gown: #d9d7cf;
+  --ct-suit: #4a505b;
+  --ct-gear: #15171a;
+  --ct-gear-light: #4c5258;
+  --ct-glass: #6f8aa0;
+  --ct-strap: #6d3a30;
+}
+
+/* By moonlight the meadow has its own paper, as each plane of the drawing does (banffSketch.css). */
+[data-theme='dark'] .contact-sketch .ct-plane-meadow {
+  --sk-paper: #1f2826;
+  --sk-ink: #6b7d78;
+}
+
+/* Stars come out only by night, each glimmering on its own slow rhythm. */
+.ct-stars {
+  display: none;
+}
+
+[data-theme='dark'] .ct-stars {
+  display: block;
+}
+
+.ct-star {
+  background: radial-gradient(closest-side, var(--ct-star), transparent);
+}
+
+/* The light on the water comes and goes, three sets of glints in turn. */
+.ct-glints {
+  mix-blend-mode: soft-light;
+}
+
+[data-theme='dark'] .ct-glints {
+  mix-blend-mode: normal;
+}
+
+.sk-root[data-active='false'] .ct-glint {
+  animation-play-state: paused;
+}
+
+/* A lens catching the light as the shutter fires: there, and gone. */
+.ct-flash {
+  transform-box: fill-box;
+  transform-origin: center;
+}

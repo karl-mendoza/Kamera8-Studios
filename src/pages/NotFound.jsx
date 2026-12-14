@@ -12,7 +12,7 @@ export default function NotFound() {
       <Reveal>
         <p className="label-caps mb-5 text-muted-foreground">Error 404</p>
         <h1 className="font-display text-[clamp(3.25rem,9vw,8.5rem)] leading-[0.92] tracking-[-0.02em]">This frame is missing.</h1>
-        <p className="mt-6 max-w-md leading-relaxed text-muted-foreground">
+        <p className="reading-copy mt-6 text-muted-foreground">
           The page you’re looking for has moved or never existed. Let’s get you back to the work.
         </p>
         <div className="mt-10 flex flex-wrap gap-3">

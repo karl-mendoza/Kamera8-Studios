@@ -25,7 +25,7 @@ function ErrorState({ error, onRetry }) {
   return (
     <div role="alert" className="mx-auto max-w-lg py-24 text-center">
       <p className="font-display text-3xl leading-tight md:text-4xl">The portfolio couldn’t be loaded right now.</p>
-      <p className="mt-4 leading-relaxed text-muted-foreground">
+      <p className="reading-copy mt-4 text-muted-foreground">
         {error?.message}
         {minutes ? ` Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.` : ''}
       </p>
@@ -205,7 +205,7 @@ export default function Work() {
           <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>
         </Reveal>
         <Reveal delay={0.1} className="mt-(--title-gap) grid gap-6 md:grid-cols-12 md:items-end">
-          <p className="leading-relaxed text-muted-foreground md:col-span-6 lg:col-span-5">
+          <p className="reading-copy text-muted-foreground md:col-span-6 lg:col-span-5">
             Photographs and films from weddings and events. Choose a category, or
             open any frame to view it full screen.
           </p>

@@ -1,7 +1,9 @@
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { animate, useInView, useMotionValue, useReducedMotion, useScroll } from 'motion/react'
 import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
+import { Fade, Layer, Plane, Shape, Shapes, SketchBird, SketchCloud, SketchTree, Stroke, Strokes } from '@/components/sketch/SketchKit'
+import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, VIEW_BOX, viewIn } from '@/components/sketch/sketchFrame'
 import { cn } from '@/utils/cn'
 import { sceneSound } from './banffAudio'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
@@ -13,9 +15,8 @@ import { EAGLE_LINE, EAGLE_PARTS } from './banffEagleModel'
 import { anchorOf, drawingIn, drawOnPage, followViewport, landingPlace, screenAt } from './banffPage'
 import { perchedStill } from './banffPerch'
 import { createRiver, RIVER_BOX } from './banffRiver'
-import { buildScene, DARK, DUCKS, INK, PACE, PALE, PAPER, TIMING, VIEW_H, VIEW_W } from './banffScene'
+import { buildScene, DARK, DUCKS, PALE, PAPER, TIMING, VIEW_W } from './banffScene'
 import { createSoundTrack } from './banffSound'
-import { lineWeight } from './banffSpace'
 import { stillSchool } from './banffSchool'
 import { LooseFeathers } from './SketchFeathers'
 import { SketchRainbow } from './SketchRainbow'
@@ -23,88 +24,7 @@ import { SketchSun } from './SketchSun'
 import { Mist, SketchRiver, Spray, Trout } from './SketchRiver'
 import './banffSketch.css'
 
-const VIEW_BOX = `0 0 ${VIEW_W} ${VIEW_H}`
 const STONE = 'var(--sk-stone)'
-const pctX = (value) => `${(value / VIEW_W) * 100}%`
-const pctY = (value) => `${(value / VIEW_H) * 100}%`
-const pct = (fraction) => `${(fraction * 100).toFixed(3)}%`
-
-/** The stretch of the drawing in view, in its own units, from the sketch's box and its stage's: on narrow screens the stage is wider than the page, and cropped. */
-function viewIn(outer, inner) {
-  const left = Math.min(VIEW_W, Math.max(0, ((outer.left - inner.left) / inner.width) * VIEW_W))
-  return { left, right: Math.min(VIEW_W, Math.max(left, ((outer.right - inner.left) / inner.width) * VIEW_W)) }
-}
-/** When a part of the drawing starts and how long it takes, from its schedule (in beats) to seconds at the drawing's pace. */
-const seconds = (beats) => `${Math.round(beats * PACE * 1000) / 1000}s`
-const timing = (at, dur) => ({ '--d': seconds(at), '--t': seconds(dur) })
-
-/** One pen stroke, drawn on at a steady pace when the sketch plays. */
-function Stroke({ stroke }) {
-  return (
-    <path
-      d={stroke.d}
-      className="sk-draw sk-line"
-      fill="none"
-      stroke={stroke.color}
-      strokeOpacity={stroke.opacity}
-      strokeWidth={stroke.width}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ ...timing(stroke.at, stroke.dur), '--w': stroke.width, '--len': stroke.len }}
-    />
-  )
-}
-
-function Strokes({ list }) {
-  return list.map((stroke, index) => <Stroke key={index} stroke={stroke} />)
-}
-
-/**
- * One shape of a figure (the couple, a deer, a duck): a fill, a pencil
- * outline, or both. Outlines keep their weight on screen like the other lines.
- * `part` names a shape the page redraws as the figure moves.
- */
-function Shape({ shape, part, className, style }) {
-  const outline = shape.line != null
-  const width = shape.width ?? 0.42
-  return (
-    <path
-      d={shape.d}
-      data-part={part}
-      className={cn(outline && 'sk-line', className)}
-      fill={shape.fill ?? 'none'}
-      fillOpacity={shape.opacity}
-      stroke={outline ? (shape.stroke ?? DARK) : undefined}
-      strokeOpacity={shape.line}
-      strokeWidth={outline ? width : undefined}
-      strokeLinecap={outline ? 'round' : undefined}
-      strokeLinejoin={outline ? 'round' : undefined}
-      style={outline ? { '--w': width, ...style } : style}
-    />
-  )
-}
-
-function Shapes({ list }) {
-  return list.map((shape, index) => <Shape key={index} shape={shape} />)
-}
-
-/** Fills (colour washes, paper masks) that fade in once their lines are drawn. */
-function Fade({ at, dur = 1.6, children }) {
-  return (
-    <g className="sk-fade" style={timing(at, dur)}>
-      {children}
-    </g>
-  )
-}
-
-/** One plane of the drawing, the full size of the scene. Its class sets its colours at night (banffSketch.css). */
-function Plane({ className, children }) {
-  return (
-    <svg viewBox={VIEW_BOX} className={cn('absolute inset-0 size-full overflow-visible', className)} aria-hidden="true" focusable="false">
-      {children}
-    </svg>
-  )
-}
 
 /** The range beyond, pale with distance. */
 export function SketchFar({ far }) {
@@ -223,65 +143,6 @@ export function SketchNear({ water, shore, couple }) {
       <Stroke stroke={couple.shadow} />
       <Strokes list={couple.reflection} />
     </Plane>
-  )
-}
-
-/** One tree — a tall spruce or a bare aspen — in its own small box, so it can sway cheaply. */
-export function SketchTree({ tree }) {
-  const { box } = tree
-  return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="sk-plane-tree absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
-      {tree.kind === 'spruce' ? (
-        <>
-          {/* Paper behind the boughs hides the mountains drawn behind the tree. */}
-          <g className="sk-fade" style={timing(tree.at, 0.8)}>
-            <path d={tree.silhouette} fill={PAPER} />
-          </g>
-          <Fade at={TIMING.washes + 0.6} dur={1.8}>
-            <path d={tree.silhouette} fill="var(--sk-wash-forest)" fillOpacity="0.2" />
-          </Fade>
-        </>
-      ) : null}
-      <Strokes list={tree.strokes} />
-    </svg>
-  )
-}
-
-/** One cloud, in its own small box so it can drift cheaply. */
-export function SketchCloud({ cloud }) {
-  const { box } = cloud
-  return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="sk-plane-cloud absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
-      <g className="sk-fade" style={timing(cloud.start, 1.8)}>
-        <path d={cloud.fill} fill={PAPER} fillOpacity="0.88" />
-      </g>
-      <Strokes list={cloud.strokes} />
-    </svg>
-  )
-}
-
-/** One bird on the wing: a few beats of its wings, then a glide. */
-export function SketchBird({ birds, bird }) {
-  return (
-    <svg
-      viewBox={birds.view}
-      className="sk-flap size-full overflow-visible"
-      style={{ '--p': `${bird.flap}s`, '--pd': `${-bird.phase}s` }}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d={birds.d}
-        className="sk-line"
-        fill="none"
-        stroke={INK}
-        strokeOpacity={bird.opacity}
-        strokeWidth={bird.width}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ '--w': bird.width }}
-      />
-    </svg>
   )
 }
 
@@ -579,18 +440,6 @@ function farFirst(pair) {
   return pair.map((duck, index) => ({ duck, index })).sort((a, b) => waterline(a.duck) - waterline(b.duck))
 }
 
-/** A plane of the drawing, shifted with scroll and pointer for depth. Composited, so moving it never repaints the drawing. */
-function Layer({ depth, children }) {
-  return (
-    <motion.div className="absolute inset-0 will-change-transform" style={depth}>
-      {children}
-    </motion.div>
-  )
-}
-
-/** A box of the drawing, positioned over it in percentages. */
-const boxStyle = (box) => ({ left: pctX(box.x), top: pctY(box.y), width: pctX(box.w), height: pctY(box.h) })
-
 /** Build the drawing when the browser is next idle, so it never holds up the page appearing. */
 function useIdleScene() {
   const [scene, setScene] = useState(() => (typeof window !== 'undefined' && 'requestIdleCallback' in window ? null : buildScene()))
@@ -600,39 +449,6 @@ function useIdleScene() {
     return () => window.cancelIdleCallback(id)
   }, [scene])
   return scene
-}
-
-/**
- * Where the pointer rests, eased: −1 … 1 across the window. Only for a mouse
- * or trackpad, and never with reduced motion.
- */
-function usePointer(enabled) {
-  const x = useMotionValue(0)
-  const y = useMotionValue(0)
-  const spring = { stiffness: 26, damping: 18, mass: 1.2 }
-  const sx = useSpring(x, spring)
-  const sy = useSpring(y, spring)
-  useEffect(() => {
-    if (!enabled || !window.matchMedia?.('(pointer: fine)').matches) return undefined
-    const move = (event) => {
-      x.set((event.clientX / window.innerWidth) * 2 - 1)
-      y.set((event.clientY / window.innerHeight) * 2 - 1)
-    }
-    window.addEventListener('pointermove', move, { passive: true })
-    return () => window.removeEventListener('pointermove', move)
-  }, [enabled, x, y])
-  return { x: sx, y: sy }
-}
-
-/**
- * A plane's offset: far planes lag behind the scroll and barely follow the
- * pointer; near ones move most. Scaled by `settled` (1 … 0): at 0 every plane
- * is where the drawing has it, as when the drawing is paused under its 3D view.
- */
-function useDepth(progress, pointer, scroll, drift, settled) {
-  const x = useTransform([pointer.x, settled], ([value, k]) => value * -drift * k)
-  const y = useTransform([progress, pointer.y, settled], ([p, v, k]) => ((p - 0.5) * 2 * scroll - v * drift * 0.45) * k)
-  return { x, y }
 }
 
 /** The page's title, if the eagle may land on it: the one marked `data-art-perch` beside the sketch. */
@@ -989,18 +805,8 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
   useStillPerch(still && scene !== null, link, layer, eagleIn3d, figures)
   useStillHerd(still && scene !== null, figures)
 
-  // Keep the pencil lines a fine, even weight on screen however large the drawing is shown: they thin a little on
-  // small screens, where the hatching packs closer, so the shading keeps its tone.
-  useEffect(() => {
-    const node = stageRef.current
-    if (!node || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width
-      if (width > 0) node.style.setProperty('--sk-k', lineWeight(width).toFixed(2))
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+  // Keep the pencil lines a fine, even weight on screen however large the drawing is shown.
+  useLineWeight(stageRef)
 
   return (
     <div
@@ -1188,7 +994,7 @@ export function BanffSketch({ className, paused = false, link = null, eagleIn3d 
                     '--a': tree.kind === 'spruce' ? '0.5deg' : '0.75deg',
                   }}
                 >
-                  <SketchTree tree={tree} />
+                  <SketchTree tree={tree} washes={TIMING.washes} />
                 </div>
               ))}
             </Layer>

@@ -1,52 +1,53 @@
 import { ContactForm } from '@/components/contact/ContactForm'
+import { ContactSceneViewer } from '@/components/contact/ContactSceneViewer'
 import { SocialLinks } from '@/components/social/SocialLinks'
 import { Reveal } from '@/components/ui/reveal'
 import { site } from '@/data/site'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { cn } from '@/utils/cn'
+
+/**
+ * On wide screens the scene lies behind the whole page, and the page's paper colour lies over it in a soft pool
+ * behind the words and the form, so they read clearly; it thins away to the right, where the people stand.
+ */
+const VEIL = cn(
+  'bg-[radial-gradient(ellipse_46%_84%_at_21%_50%,--alpha(var(--background)/90%),--alpha(var(--background)/70%)_55%,--alpha(var(--background)/0%)_100%)]',
+)
 
 export default function Contact() {
   useDocumentMeta({
     title: 'Contact',
-    description: `Get in touch with ${site.name} about weddings, events, portrait sessions and brand films.`,
+    description: `Tell ${site.name} about your wedding or adventure: photography, videography or both, in Banff and across the Canadian Rockies.`,
     path: '/contact',
   })
 
   return (
-    <div className="pt-(--nav-height)">
-      <section className="shell pt-(--page-title-space) pb-24 md:pb-36">
-        <Reveal>
-          <p className="label-caps mb-5 text-muted-foreground">Get in touch</p>
-          <h1 className="font-display text-[clamp(4.25rem,16.5vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Contact</h1>
+    <div className="contact-scene-page relative isolate pt-(--nav-height) lg:min-h-svh">
+      <section className="shell pt-(--page-title-space) pb-20 md:pb-28 lg:pointer-events-none lg:pb-24">
+        <Reveal className="lg:pointer-events-auto lg:max-w-[min(38rem,46%)]">
+          <p className="label-caps mb-5 text-muted-foreground">Contact</p>
+          <h1 className="font-display text-[clamp(2.9rem,7.4vw,6.25rem)] leading-[0.94] tracking-[-0.025em] text-balance">Let’s Capture Your Story.</h1>
+          <p className="reading-copy mt-4 text-muted-foreground md:mt-5">Your adventure begins here.</p>
         </Reveal>
 
-        <div className="mt-(--title-gap) grid gap-16 border-t border-border pt-10 lg:grid-cols-12 lg:gap-6">
-          <Reveal delay={0.05} className="lg:col-span-4">
-            <p className="font-display text-[1.75rem] leading-snug md:text-[2rem]">{site.contact.intro}</p>
-            <dl className="mt-12 space-y-7">
-              <div>
-                <dt className="label-caps text-muted-foreground">Email</dt>
-                <dd className="mt-2">
-                  <a href={`mailto:${site.email}`} className="link-underline text-lg">
-                    {site.email}
-                  </a>
-                </dd>
-              </div>
-              <div>
-                <dt className="label-caps text-muted-foreground">Studio</dt>
-                <dd className="mt-2">{site.location}</dd>
-              </div>
-              <div>
-                <dt className="label-caps text-muted-foreground">Response time</dt>
-                <dd className="mt-2">{site.responseTime}</dd>
-              </div>
-            </dl>
-            <SocialLinks variant="list" className="mt-12 max-w-sm" />
-          </Reveal>
-
-          <Reveal delay={0.12} className="lg:col-span-7 lg:col-start-6">
-            <ContactForm />
-          </Reveal>
+        {/* Phones and tablets: the scene is a band between the heading and the form. Wide screens: it fills the first screen behind both. */}
+        <div className="relative -mx-[clamp(1.25rem,4vw,3.5rem)] mt-6 h-[clamp(240px,64vw,320px)] [--sk-focus:0.74] [--sk-min-h:clamp(240px,64vw,320px)] sm:mt-8 sm:h-[clamp(320px,62vw,500px)] sm:[--sk-focus:0.7] sm:[--sk-min-h:clamp(320px,62vw,500px)] lg:absolute lg:inset-x-0 lg:top-0 lg:-z-10 lg:m-0 lg:h-svh lg:[--sk-focus:0.6] lg:[--sk-min-h:470px] xl:[--sk-min-h:560px]">
+          <ContactSceneViewer />
+          <div className={cn('pointer-events-none absolute inset-0 hidden lg:block', VEIL)} />
         </div>
+
+        <Reveal delay={0.06} className="mt-8 sm:mt-12 lg:pointer-events-auto lg:mt-[clamp(1.75rem,3.4vh,2.75rem)] lg:max-w-[min(38rem,46%)]">
+          <ContactForm />
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border pt-6">
+            <p className="text-sm text-muted-foreground">
+              Prefer email?{' '}
+              <a href={`mailto:${site.email}`} className="link-underline text-foreground">
+                {site.email}
+              </a>
+            </p>
+            <SocialLinks />
+          </div>
+        </Reveal>
       </section>
     </div>
   )

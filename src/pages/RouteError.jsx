@@ -12,7 +12,7 @@ export function PageCrash({ error, onRetry }) {
       <h1 className="font-display text-[clamp(2.75rem,7vw,6rem)] leading-[0.95]">
         {chunk ? 'A new version is available.' : 'This page didn’t develop properly.'}
       </h1>
-      <p className="mt-6 max-w-md text-muted-foreground">
+      <p className="reading-copy mt-6 text-muted-foreground">
         {chunk
           ? 'The site was updated while you were browsing. Reload to get the latest version.'
           : 'An unexpected error occurred. Try again, or head back to the home page.'}
@@ -39,7 +39,7 @@ export function RouteError() {
     <main className="shell flex min-h-dvh flex-col justify-center py-24">
       <p className="label-caps mb-5 text-muted-foreground">{status ? `Error ${status}` : 'Unexpected error'}</p>
       <h1 className="font-display text-[clamp(2.75rem,7vw,6rem)] leading-[0.95]">Something went wrong.</h1>
-      <p className="mt-6 max-w-md text-muted-foreground">Please reload the page. If the problem continues, try again later.</p>
+      <p className="reading-copy mt-6 text-muted-foreground">Please reload the page. If the problem continues, try again later.</p>
       <div className="mt-10 flex flex-wrap gap-3">
         <Button size="lg" onClick={() => window.location.reload()}>
           Reload

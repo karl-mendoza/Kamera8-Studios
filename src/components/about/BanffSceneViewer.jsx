@@ -15,6 +15,24 @@ const Banff3D = lazy(load3D)
 /** How long one view takes to fade into the other (ms). */
 const FADE = 750
 const LISTED = VIEW_NAMES.map((name) => ({ name, label: VIEWS[name].label }))
+const SCENE_MODE_KEY = 'kamera8-scene-mode'
+const CAMERA_VIEW_KEY = 'kamera8-camera-view'
+
+function readPreference(key, fallback) {
+  try {
+    return window.localStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writePreference(key, value) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // The scene still works when storage is unavailable.
+  }
+}
 
 /** Catches the 3D view failing (no WebGL, a lost context, its code not loading), so the drawing carries on. */
 class Fallback extends Component {
@@ -111,12 +129,16 @@ export function BanffSceneViewer({ className }) {
   const finePointer = useMediaQuery('(pointer: fine)')
   const inView = useInView(rootRef)
   const supported = useMemo(() => canDraw3D(), [])
+  const [restore3d] = useState(() => supported && readPreference(SCENE_MODE_KEY, '2d') === '3d')
   const hearable = useMemo(() => canPlaySound(), [])
   const audible = hearable && !reduceMotion
   const sound = useSceneSound()
   // '2d', 'loading' (the 3D view is being made, unseen), 'entering' (fading in), '3d', 'returning' (the camera going back to the drawing's view), 'leaving' (fading out).
-  const [phase, setPhase] = useState('2d')
-  const [view, setView] = useState('front')
+  const [phase, setPhase] = useState(() => (restore3d ? 'loading' : '2d'))
+  const [view, setView] = useState(() => {
+    const saved = readPreference(CAMERA_VIEW_KEY, 'front')
+    return VIEW_NAMES.includes(saved) ? saved : 'front'
+  })
   const [stage, setStage] = useState(null)
   const [fullscreen, setFullscreen] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -139,6 +161,13 @@ export function BanffSceneViewer({ className }) {
   const visible3d = phase === 'entering' || phase === '3d' || phase === 'returning'
   const paused = phase !== '2d' && phase !== 'loading'
   const fade = reduceMotion ? 0 : FADE
+
+  useEffect(() => {
+    if (restore3d) load3D().catch(() => {})
+  }, [restore3d])
+  useEffect(() => {
+    if (VIEW_NAMES.includes(view)) writePreference(CAMERA_VIEW_KEY, view)
+  }, [view])
 
   // The eagle over the page fishes the river where the drawing has it: so, in 3D, only while the camera is at the
   // drawing's own view (as it is while the drawing shows), and not full screen, where the page is out of sight. While
@@ -225,6 +254,7 @@ export function BanffSceneViewer({ className }) {
   const onError = useCallback(
     (error) => {
       if (import.meta.env.DEV) console.warn('The 3D view is not available:', error)
+      writePreference(SCENE_MODE_KEY, '2d')
       setNotice('The 3D view isn’t available on this device.')
       setPhase('2d')
       setFullscreen(null)
@@ -310,7 +340,7 @@ export function BanffSceneViewer({ className }) {
     [later],
   )
 
-  const mask = stage && !fullscreen && wide ? edgesOf(stage, wide) : 'none'
+  const mask = stage && !fullscreen && wide ? edgesOf(stage, wide) : undefined
 
   return (
     <div
@@ -388,7 +418,11 @@ export function BanffSceneViewer({ className }) {
             switchable={supported}
             sound={audible ? sound : null}
             onSound={setSceneSound}
-            onMode={(mode) => (mode === '3d' ? show3D() : show2D())}
+            onMode={(mode) => {
+              writePreference(SCENE_MODE_KEY, mode)
+              if (mode === '3d') show3D()
+              else show2D()
+            }}
             onView={(name) => {
               setView(name)
               api.current?.setView(name)

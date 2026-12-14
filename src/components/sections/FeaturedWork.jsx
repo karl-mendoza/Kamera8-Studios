@@ -32,7 +32,7 @@ export function FeaturedWork() {
             Recent stories
           </h2>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground md:text-right">
+        <p className="reading-copy text-muted-foreground md:text-right">
           A few favourite frames and films from recent weddings, portrait sessions and commissions.
         </p>
       </Reveal>

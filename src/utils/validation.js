@@ -2,23 +2,37 @@
  * Contact form validation — shared by the browser form and the /api/contact
  * handler so both sides enforce exactly the same rules.
  */
-export const CONTACT_LIMITS = { name: 100, email: 254, subject: 150, message: 5000 }
+export const CONTACT_LIMITS = { name: 100, email: 254, message: 5000 }
+
+/** What an inquiry can be for, as the form offers it. */
+export const SERVICES = ['Photography', 'Videography', 'Both']
+const SERVICE_NAMES = { Photography: 'Photography', Videography: 'Videography', Both: 'Photography & videography' }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** Whether `value` is a day on the calendar written as a date field gives it (YYYY-MM-DD). */
+export function isCalendarDate(value) {
+  if (!DATE_PATTERN.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
 
 export function normalizeContact(values = {}) {
   return {
     name: String(values.name ?? '').trim(),
     email: String(values.email ?? '').trim(),
-    // Subjects end up in email headers: strip line breaks.
-    subject: String(values.subject ?? '').replace(/[\r\n]+/g, ' ').trim(),
+    date: String(values.date ?? '').trim(),
+    service: String(values.service ?? '').trim(),
     message: String(values.message ?? '').trim(),
   }
 }
 
 /** @returns {Record<string, string>} field → error message (empty object when valid) */
 export function validateContact(values = {}) {
-  const { name, email, subject, message } = normalizeContact(values)
+  const { name, email, date, service, message } = normalizeContact(values)
   const errors = {}
 
   if (name.length < 2) errors.name = 'Please enter your name.'
@@ -26,11 +40,28 @@ export function validateContact(values = {}) {
 
   if (!EMAIL_PATTERN.test(email) || email.length > CONTACT_LIMITS.email) errors.email = 'Please enter a valid email address.'
 
-  if (subject.length < 3) errors.subject = 'Please add a short subject.'
-  else if (subject.length > CONTACT_LIMITS.subject) errors.subject = `Please keep the subject under ${CONTACT_LIMITS.subject} characters.`
+  // The date is optional: not every couple has one yet.
+  if (date && !isCalendarDate(date)) errors.date = 'Please enter a valid date.'
+
+  if (!SERVICES.includes(service)) errors.service = 'Please choose a service.'
 
   if (message.length < 10) errors.message = 'Please write a message of at least 10 characters.'
   else if (message.length > CONTACT_LIMITS.message) errors.message = `Please keep your message under ${CONTACT_LIMITS.message} characters.`
 
   return errors
+}
+
+/** A date field's value (YYYY-MM-DD) as people write it: 14 June 2027. */
+export function formatDate(value) {
+  if (!isCalendarDate(value)) return ''
+  const [year, month, day] = value.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]} ${year}`
+}
+
+/** A service as an email names it: "Both" reads as "Photography & videography". */
+export const serviceName = (service) => SERVICE_NAMES[service] ?? service
+
+/** What an inquiry is for, in a few words, for its email's subject: the service, and the date if there is one ("Photography · 14 June 2027"). */
+export function inquiryTopic({ service = '', date = '' } = {}) {
+  return [SERVICE_NAMES[service], formatDate(date)].filter(Boolean).join(' · ')
 }

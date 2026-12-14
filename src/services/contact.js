@@ -1,3 +1,4 @@
+import { formatDate, inquiryTopic, serviceName } from '@/utils/validation'
 import { requestJson } from './http'
 
 /** POST the contact form to /api/contact (delivered by email server-side). */
@@ -6,13 +7,12 @@ export function sendContactMessage(values, { signal } = {}) {
 }
 
 /** Pre-filled mailto: link — the fallback when the form can't be delivered. */
-export function buildMailtoLink(email, { name = '', subject = '', message = '' } = {}) {
-  const body = [message.trim(), name.trim() ? `\n— ${name.trim()}` : ''].join('')
-  const query = [
-    subject.trim() && `subject=${encodeURIComponent(subject.trim())}`,
-    body.trim() && `body=${encodeURIComponent(body)}`,
-  ]
+export function buildMailtoLink(email, { name = '', service = '', date = '', message = '' } = {}) {
+  const topic = inquiryTopic({ service, date })
+  const details = [service && `Service: ${serviceName(service)}`, formatDate(date) && `Date: ${formatDate(date)}`]
+  const body = [message.trim(), details.filter(Boolean).join('\n'), name.trim() && `— ${name.trim()}`].filter(Boolean).join('\n\n')
+  const query = [topic && `subject=${encodeURIComponent(`Inquiry: ${topic}`)}`, body && `body=${encodeURIComponent(body)}`]
     .filter(Boolean)
     .join('&')
-  return `mailto:${email}${query ? `?${query}` : ''}`
+  return query ? `mailto:${email}?${query}` : `mailto:${email}`
 }

@@ -57,12 +57,8 @@ export function hull(points) {
   return lower.slice(0, -1).concat(upper.slice(0, -1))
 }
 
-/**
- * How heavy the drawing's pencil lines are (`--sk-k`, banffSketch.css), for it shown `width` CSS pixels wide: a fine,
- * even weight on screen however large it is, a little lighter on small screens, where the hatching packs closer, so
- * the shading keeps its tone.
- */
-export const lineWeight = (width) => Math.min(2, Math.max(0.75, (2160 / width) ** 0.65))
+/** How heavy the drawing's pencil lines are, for it shown so wide (sketch/pencil.js). */
+export { lineWeight } from '../sketch/pencil'
 
 /** Whole numbers as text, ready: the most of what num writes, which it writes thousands of times a frame. */
 const WHOLE = Array.from({ length: 4096 }, (_, i) => String(i))

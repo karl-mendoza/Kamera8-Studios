@@ -5,7 +5,7 @@ import { arrangeFeatured } from './featured'
 import { formatDuration, formatMonthYear } from './format'
 import { aspectOf, buildSrcSet, clampAspect, unsplash } from './image'
 import { distributeIntoColumns } from './masonry'
-import { normalizeContact, validateContact } from './validation'
+import { formatDate, inquiryTopic, normalizeContact, validateContact } from './validation'
 
 const box = (id, width, height, extra = {}) => ({ id, width, height, ...extra })
 
@@ -110,23 +110,44 @@ describe('contact validation (shared by browser and server)', () => {
     expect(validateContact({})).toEqual({
       name: expect.any(String),
       email: expect.any(String),
-      subject: expect.any(String),
+      service: expect.any(String),
       message: expect.any(String),
     })
-    expect(
-      validateContact({ name: 'Ada', email: 'ada@example.com', subject: 'Hello', message: 'A long enough message.' }),
-    ).toEqual({})
+    expect(validateContact({ name: 'Ada', email: 'ada@example.com', service: 'Videography', message: 'A long enough message.' })).toEqual({})
+    expect(validateContact({ service: 'Drone' }).service).toBe('Please choose a service.')
     expect(validateContact({ email: 'ada@example' }).email).toBeDefined()
     expect(validateContact({ message: 'x'.repeat(5001) }).message).toMatch(/under 5000/)
   })
 
-  it('strips line breaks from the subject (header injection)', () => {
-    expect(normalizeContact({ subject: 'Hi\r\nBcc: someone@example.com' }).subject).toBe('Hi Bcc: someone@example.com')
+  it('takes an optional date, if it is a real day', () => {
+    expect(validateContact({ date: '' }).date).toBeUndefined()
+    expect(validateContact({ date: '2028-02-29' }).date).toBeUndefined()
+    expect(validateContact({ date: '2027-02-29' }).date).toBe('Please enter a valid date.')
+    expect(validateContact({ date: '14/06/2027' }).date).toBe('Please enter a valid date.')
+  })
+
+  it('keeps only the known fields, trimmed', () => {
+    expect(normalizeContact({ name: '  Ada ', date: ' 2027-06-14 ', subject: 'Bcc: someone@example.com' })).toEqual({
+      name: 'Ada',
+      email: '',
+      date: '2027-06-14',
+      service: '',
+      message: '',
+    })
+  })
+
+  it('names what an inquiry is for', () => {
+    expect(formatDate('2027-06-14')).toBe('14 June 2027')
+    expect(formatDate('nope')).toBe('')
+    expect(inquiryTopic({ service: 'Both', date: '2027-06-14' })).toBe('Photography & videography · 14 June 2027')
+    expect(inquiryTopic({ service: 'Videography' })).toBe('Videography')
   })
 
   it('builds a mailto fallback link', () => {
-    expect(buildMailtoLink('a@b.co', { name: 'Ada', subject: 'Hi there', message: 'Hello' })).toBe(
-      `mailto:a@b.co?subject=Hi%20there&body=${encodeURIComponent('Hello\n— Ada')}`,
+    expect(buildMailtoLink('a@b.co', { name: 'Ada', service: 'Both', date: '2027-06-14', message: 'Hello' })).toBe(
+      `mailto:a@b.co?subject=${encodeURIComponent('Inquiry: Photography & videography · 14 June 2027')}&body=${encodeURIComponent(
+        'Hello\n\nService: Photography & videography\nDate: 14 June 2027\n\n— Ada',
+      )}`,
     )
     expect(buildMailtoLink('a@b.co')).toBe('mailto:a@b.co')
   })

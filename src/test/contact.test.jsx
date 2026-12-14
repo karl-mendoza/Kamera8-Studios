@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { jsonResponse, routeFetch } from './fetchMock'
@@ -7,7 +7,8 @@ import { renderApp } from './renderApp'
 async function fillForm(user) {
   await user.type(await screen.findByLabelText('Name'), 'Ada Lovelace')
   await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-  await user.type(screen.getByLabelText('Subject'), 'Wedding in June')
+  await user.click(screen.getByRole('radio', { name: 'Photography' }))
+  fireEvent.change(screen.getByLabelText('Wedding or event date'), { target: { value: '2027-06-14' } })
   await user.type(screen.getByLabelText('Message'), 'We would love to talk about our wedding photography.')
 }
 
@@ -18,13 +19,15 @@ describe('contact page', () => {
     const user = userEvent.setup()
     renderApp('/contact')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contact' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /send message/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /capture your story/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /send inquiry/i }))
 
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Name')).toHaveFocus()
     expect(screen.getByText('Please enter your name.')).toBeInTheDocument()
     expect(screen.getByText('Please enter a valid email address.')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Photography' })).toHaveAccessibleDescription('Please choose a service.')
+    expect(screen.getByLabelText('Wedding or event date')).not.toHaveAttribute('aria-invalid') // optional
     expect(contactCalls()).toHaveLength(0)
 
     await user.type(screen.getByLabelText('Email'), 'not-an-email')
@@ -38,7 +41,7 @@ describe('contact page', () => {
     renderApp('/contact')
 
     await fillForm(user)
-    await user.click(screen.getByRole('button', { name: /send message/i }))
+    await user.click(screen.getByRole('button', { name: /send inquiry/i }))
 
     expect(await screen.findByRole('heading', { name: 'Thank you, Ada.' })).toBeInTheDocument()
     const [, init] = contactCalls()[0]
@@ -46,13 +49,15 @@ describe('contact page', () => {
     expect(JSON.parse(init.body)).toEqual({
       name: 'Ada Lovelace',
       email: 'ada@example.com',
-      subject: 'Wedding in June',
+      date: '2027-06-14',
+      service: 'Photography',
       message: 'We would love to talk about our wedding photography.',
       website: '',
     })
 
-    await user.click(screen.getByRole('button', { name: /send another message/i }))
+    await user.click(screen.getByRole('button', { name: /send another inquiry/i }))
     expect(await screen.findByLabelText('Name')).toHaveValue('')
+    expect(screen.getByRole('radio', { name: 'Photography' })).not.toBeChecked()
   })
 
   it('offers a pre-filled email when the form is not connected', async () => {
@@ -60,14 +65,14 @@ describe('contact page', () => {
     renderApp('/contact') // default mock: 503 NOT_CONFIGURED
 
     await fillForm(user)
-    await user.click(screen.getByRole('button', { name: /send message/i }))
+    await user.click(screen.getByRole('button', { name: /send inquiry/i }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/isn’t connected to an inbox/i)
     const link = within(alert).getByRole('link', { name: /email us instead/i })
     expect(link.getAttribute('href')).toBe(
-      `mailto:hello@example.com?subject=${encodeURIComponent('Wedding in June')}&body=${encodeURIComponent(
-        'We would love to talk about our wedding photography.\n— Ada Lovelace',
+      `mailto:hello@example.com?subject=${encodeURIComponent('Inquiry: Photography · 14 June 2027')}&body=${encodeURIComponent(
+        'We would love to talk about our wedding photography.\n\nService: Photography\nDate: 14 June 2027\n\n— Ada Lovelace',
       )}`,
     )
   })
@@ -85,7 +90,7 @@ describe('contact page', () => {
     )
     renderApp('/contact')
     await fillForm(user)
-    await user.click(screen.getByRole('button', { name: /send message/i }))
+    await user.click(screen.getByRole('button', { name: /send inquiry/i }))
     expect(await screen.findByText('This address bounced.')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
