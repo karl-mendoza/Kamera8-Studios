@@ -39,7 +39,7 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
           <h1 data-art-perch={art ? '' : undefined} className="font-display text-[clamp(3.25rem,12vw,11rem)] leading-[0.85] tracking-[-0.03em] uppercase">{title}</h1>
         </Reveal>
         {art ? (
-          <div className="relative -mx-[clamp(1.25rem,4vw,3.5rem)] mt-6 h-[clamp(300px,88vw,520px)] [--sk-focus:0.52] [--sk-min-h:clamp(300px,88vw,520px)] md:mt-10 lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:h-auto lg:[--sk-focus:0.6] lg:[--sk-min-h:470px] xl:[--sk-min-h:560px]">
+          <div className="relative -mx-[clamp(1.25rem,4vw,3.5rem)] mt-6 h-[clamp(180px,36vw,220px)] [--sk-focus:0.52] [--sk-min-h:clamp(180px,36vw,220px)] sm:h-[clamp(300px,88vw,520px)] sm:[--sk-min-h:clamp(300px,88vw,520px)] md:mt-10 lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:h-auto lg:[--sk-focus:0.6] lg:[--sk-min-h:470px] xl:[--sk-min-h:560px]">
             <ArtLayerContext.Provider value={layer}>{art}</ArtLayerContext.Provider>
             <div className={cn('pointer-events-none absolute inset-0 hidden lg:block', VEIL)} />
           </div>
@@ -50,7 +50,7 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
           data-art-clear=""
           className={cn(
             'mt-(--title-gap) max-w-2xl border-t border-border pt-10',
-            art && 'mt-8 md:mt-12 lg:pointer-events-auto lg:mt-(--title-gap) lg:max-w-md xl:max-w-xl lg:[text-shadow:0_0_14px_var(--color-background),0_0_3px_var(--color-background)] dark:[&_[data-slot=button]]:[text-shadow:none]',
+            art && 'mt-3 pt-3 sm:mt-8 sm:pt-10 md:mt-12 lg:pointer-events-auto lg:mt-(--title-gap) lg:max-w-md xl:max-w-xl lg:[text-shadow:0_0_14px_var(--color-background),0_0_3px_var(--color-background)] dark:[&_[data-slot=button]]:[text-shadow:none]',
           )}
         >
           <div className="space-y-6 text-lg leading-relaxed">{children}</div>

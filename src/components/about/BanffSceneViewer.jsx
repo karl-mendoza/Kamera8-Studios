@@ -296,18 +296,13 @@ export function BanffSceneViewer({ className }) {
     [later],
   )
 
-  const mask = stage && !fullscreen ? edgesOf(stage, wide) : 'none'
+  const mask = stage && !fullscreen && wide ? edgesOf(stage, wide) : 'none'
 
   return (
     <div
       ref={rootRef}
       data-view={phase === '3d' || phase === 'entering' || phase === 'returning' ? '3d' : '2d'}
-      className={cn(
-        'absolute inset-0',
-        fullscreen && 'bg-background',
-        fullscreen === 'window' && 'fixed z-[70]',
-        className,
-      )}
+      className={cn('absolute inset-0', !fullscreen && 'about-scene-fade', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >
       <div className="absolute inset-0" style={{ visibility: phase === '3d' || phase === 'returning' ? 'hidden' : undefined }}>
         <BanffSketch paused={paused} link={link} eagleIn3d={paused && eagle3d} />
