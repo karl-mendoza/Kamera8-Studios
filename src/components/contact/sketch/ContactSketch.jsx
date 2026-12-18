@@ -209,7 +209,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
     <div
       ref={ref}
       role="img"
-      aria-label="Two kayakers and a stand-up paddleboarder glide across an alpine lake below the forest, glacier and snow-banded peaks of the Canadian Rockies. On the near shore a photographer and videographer capture a bride and groom on a rock at the water's edge."
+      aria-label="Two kayakers and a stand-up paddleboarder glide across an alpine lake below the forest, glacier and snow-banded peaks of the Canadian Rockies. On the near shore a photographer captures a bride and groom on a rock at the water's edge."
       data-play={play}
       data-drawn={drawn || undefined}
       data-solid={solid ? 'true' : undefined}

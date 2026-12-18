@@ -3,8 +3,8 @@
  * Canadian Rockies late in the day. On the left the lake lies open and calm
  * under a low, pale range, so the page's form can sit over it; on the right a
  * row of jagged peaks climbs to a horn, its layered rock banded with snow, a
- * glacier in the saddle beyond it. On the near shore a photographer and a
- * videographer work with a bride and groom standing on a rock at the water's
+ * glacier in the saddle beyond it. On the near shore a photographer works
+ * while a bride and groom stand on a rock at the water's
  * edge, the horn above them (contactCrew.js draws the people).
  *
  * The same pencil as the About page's Banff sketch (sketch/pencil.js), and
@@ -621,15 +621,12 @@ function buildLake(rand, forestTips, farRidge, nearRidge) {
 /**
  * The people, where they stand on the shore (in the drawing; contactCrew.js
  * draws them there): the photographer on the meadow to the left of the point,
- * the bride and groom on the rock at its tip, and the videographer at the
- * camera on its tripod to the right. `height` is how tall each is drawn.
+ * and the bride and groom on the rock at its tip. `height` is how tall each is drawn.
  */
 export const PEOPLE = {
   photographer: { x: 1478, y: 958, height: 164 },
   bride: { x: 1898, y: 901, height: 100 },
   groom: { x: 1916, y: 901, height: 110 },
-  videographer: { x: 2262, y: 976, height: 186 },
-  tripod: { x: 2211, y: 977, height: 150 },
 }
 
 /** Where nothing grows or lies on the meadow: where the people stand. */
@@ -708,7 +705,7 @@ function buildShore(rand) {
  */
 function buildShadows(rand) {
   const shadows = Object.entries(PEOPLE).map(([name, { x, y, height }]) => {
-    const reach = height * (name === 'tripod' ? 0.5 : 0.62)
+    const reach = height * (0.62)
     return stroke(`M${round(x - height * 0.1)} ${round(y + 1)}Q${round(x + reach * 0.5)} ${round(y + 4)} ${round(x + reach)} ${round(y + 2)}`, {
       width: lerp(1.4, 2.4, height / 186),
       opacity: 0.2,
@@ -736,7 +733,7 @@ function buildShadows(rand) {
 
 /* ── trees: each in its own layer, so it can sway without redrawing the scene ── */
 
-/** Tall spruces framing the right of the meadow, behind the videographer. */
+/** Tall spruces framing the right of the meadow. */
 export const SPRUCES = [
   { x: 2372, base: 918, height: 420, width: 104, at: TIMING.trees + 0.5 },
   { x: 2428, base: 924, height: 590, width: 138, at: TIMING.trees + 0.2 },

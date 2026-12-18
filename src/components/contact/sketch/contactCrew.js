@@ -64,60 +64,36 @@ function figure(name, facing, paint) {
   return { head, legs, arm, part, oval, bar, box }
 }
 
-function cameraCrew(t, video, paint) {
-  const name = video ? 'videographer' : 'photographer'
-  const { head, legs, arm, part, oval, bar, box } = figure(name, video ? -1 : 1, paint)
-  const review = video ? beat(t, 8, 13, 1.5) : beat(t, 5, 9, 1)
-  const direct = video ? 0 : beat(t, 9.6, 13.5, 1.15)
-  const low = video ? 0 : beat(t, 15, 23.5, 2.1)
-  const up = video ? beat(t, 17, 23, 1.4) : 0
-  const breath = Math.sin(9 * CYCLE * t + (video ? 1 : 0))
+function photographer(t, paint) {
+  const { head, legs, arm, part, oval, bar, box } = figure('photographer', 1, paint)
+  const review = beat(t, 5, 9, 1)
+  const direct = beat(t, 9.6, 13.5, 1.15)
+  const low = beat(t, 15, 23.5, 2.1)
+  const breath = Math.sin(9 * CYCLE * t)
   const hip = [-2 - 7 * low, 49 - 18 * low + 0.36 * breath, 0]
-  const lean = (video ? 0.29 - 0.23 * up + 0.08 * review : 0.155 + 0.32 * low - 0.14 * direct) + 0.013 * breath
+  const lean = 0.155 + 0.32 * low - 0.14 * direct + 0.013 * breath
   const neck = add(hip, [35.5 * Math.sin(lean), 35.5 * Math.cos(lean), 0])
-  const lens = video ? [(PEOPLE.videographer.x - PEOPLE.tripod.x) * 100 / PEOPLE.videographer.height, 81, 0]
-    : add(neck, [10.7 + review * 7.6, 6 - 17 * review - 18 * direct, 1])
-  const pan = video ? 0.12 * Math.sin(2 * CYCLE * t) : -0.035 + 0.22 * review + 0.32 * direct + low * 0.14
+  const lens = add(neck, [10.7 + review * 7.6, 6 - 17 * review - 18 * direct, 1])
+  const pan = -0.035 + 0.22 * review + 0.32 * direct + low * 0.14
   const cam = (u, v, z = 0) => add(lens, [u * Math.cos(pan) - v * Math.sin(pan), u * Math.sin(pan) + v * Math.cos(pan), z])
-  legs(hip, video ? 8 : 11.4, low, 'trousers')
-  if (video) {
-    // The pan head stays over the tripod's centre while the lens tilts.
-    for (const [dx, dz] of [[-15,-8],[17,-6],[3,12]]) {
-      const foot = [lens[0] + dx, 0, dz]
-      const socket = add(lens, [0, -9, 0])
-      bar(socket, foot, 0.86, 'gear')
-      bar(socket, mix(socket, foot, 0.51), 1.31, 'gear-light')
-      oval(foot, 1.5, 0.85, 1.57, 'gear')
-    }
-    bar(lens, add(lens, [0, -10, 0]), 2.42, 'gear')
-    bar(cam(-2,-4,3), cam(-15,-11,4), 0.95, 'gear')
-  }
-  arm(neck, cam(video ? -13 : 9, video ? -11 : -4, -3), -1, 'jacket')
+  legs(hip, 11.4, low, 'trousers')
+  arm(neck, cam(9, -4, -3), -1, 'jacket')
   part('coat', hip, neck, 8.5, 10.4, 'jacket')
   bar(add(hip, [-6, 4, 6]), add(neck, [3, -1, 8]), 0.87, 'strap')
   bar(add(hip, [-5, 2, 6]), add(hip, [6, 2, 6]), 0.91, 'gear')
   box(add(hip, [-5, 1, 8]), add(hip, [-5, 7, 8]), 3.6, 2.5, 'gear')
-  head(neck, video ? 0.32 + review * 0.25 - up * 0.43 : 0.16 + 0.48 * review - direct * 0.2, !video, video)
-  if (!video) {
-    bar(add(neck, [0, -1, 5]), cam(-1, 1, 3), 0.56, 'gear')
-    bar(cam(0, -4, 3), mix(cam(0, -4, 3), hip, 0.48), 0.52, 'strap')
-  }
-  const length = video ? 19 : 16
+  head(neck, 0.16 + 0.48 * review - direct * 0.2, true, false)
+  bar(add(neck, [0, -1, 5]), cam(-1, 1, 3), 0.56, 'gear')
+  bar(cam(0, -4, 3), mix(cam(0, -4, 3), hip, 0.48), 0.52, 'strap')
+  const length = 16
   box(cam(-4, 0), cam(5, 0), 4.5, 4.9, 'gear')
   box(cam(-3, 5), cam(2, 5), 1.25, 3.5, 'gear')
   bar(cam(4, 0), cam(length, 0), 3.6, 'gear')
   for (const at of [7, 10, length - 1]) bar(cam(at,0), cam(at + 0.79,0), 3.92, 'gear-light')
   bar(cam(length,0), cam(length + 0.68,0), 3.2, 'glass')
-  if (video) {
-    bar(cam(-3,3), cam(-7,9), 0.64, 'gear')
-    box(cam(-8,6), cam(-7,13), 1.15, 4.6, 'gear')
-    bar(cam(-8.9,7,3), cam(-8.2,12,3), 0.52, 'glass')
-    bar(cam(1,7), cam(8,7), 0.92, 'gear-light')
-  } else {
-    const glint = Math.max(...[2, 4.3, 14.4, 18.6, 21.7, 25].map((s) => beat(t, s, s + 0.38, 0.19)))
-    if (glint > 0) oval(cam(length, 1.6, 2.8), 1.75 * glint, 1.75 * glint, 0.8, 'glint')
-  }
-  const hand = video ? cam(-4.6, 0, 4) : mix(cam(0, 0, 5), add(neck, [25, 12 + 2 * Math.sin(4 * t), 6]), direct)
+  const glint = Math.max(...[2, 4.3, 14.4, 18.6, 21.7, 25].map((s) => beat(t, s, s + 0.38, 0.19)))
+  if (glint > 0) oval(cam(length, 1.6, 2.8), 1.75 * glint, 1.75 * glint, 0.8, 'glint')
+  const hand = mix(cam(0, 0, 5), add(neck, [25, 12 + 2 * Math.sin(4 * t), 6]), direct)
   arm(neck, hand, 1, 'jacket-light')
 }
 
@@ -152,6 +128,5 @@ function wedding(t, paint) {
 export function drawCrew(t, paint) {
   const time = ((t % LOOP) + LOOP) % LOOP
   wedding(time, paint)
-  cameraCrew(time, false, paint)
-  cameraCrew(time, true, paint)
+  photographer(time, paint)
 }
