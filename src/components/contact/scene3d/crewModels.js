@@ -9,8 +9,10 @@ import { PROFILES } from '../sketch/drawCrew'
 import { meadowZ, place } from './contactWorld'
 
 const COLOURS = {
-  'jacket-light': '#54626a', jacket: '#354148', hair: '#38261b', cap: '#966443', suit: '#2c3038',
-  skin: '#ecc19d', trousers: '#4f453d', gear: '#151b20', 'gear-light': '#535e63',
+  'bride-skin': '#f5d7c7', 'bride-hair': '#bf9663', 'groom-skin': '#ebc3ac', 'groom-hair': '#765037',
+  'photographer-skin': '#c78a60', 'photographer-hair': '#201e1d', eye: '#38261b',
+  'jacket-light': '#54626a', jacket: '#354148', suit: '#2c3038',
+  trousers: '#4f453d', gear: '#151b20', 'gear-light': '#535e63',
   glass: '#8bd6e9', glint: '#ffffff', gown: '#fff9ed', strap: '#a74637', fireweed: '#da778c',
 }
 

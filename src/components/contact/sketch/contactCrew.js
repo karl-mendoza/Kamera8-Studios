@@ -15,6 +15,8 @@ function beat(t, from, to, fade) {
 // Both renderers use the same joints and costume profiles.
 function figure(name, facing, paint) {
   const { x, y, height } = PEOPLE[name]
+  const skin = name + '-skin'
+  const hair = name + '-hair'
   const k = height / 100
   const point = ([u, v, z = 0]) => [x + facing * k * u, y - k * v, k * z]
   const part = (kind, a, b, w, d, colour) => paint(kind, point(a), point(b), k * w, k * d, colour, name)
@@ -24,21 +26,18 @@ function figure(name, facing, paint) {
   const cloth = (a, b, r, colour) => part('cloth', a, b, r, r, colour)
   const box = (a, b, r, d, colour) => part('box', a, b, r, d, colour)
 
-  function head(neck, angle, hat, bun) {
+  function head(neck, angle) {
     const at = (u, v, z = 0) => add(neck, [u * Math.cos(angle) + v * Math.sin(angle), v * Math.cos(angle) - u * Math.sin(angle), z])
-    bar(at(0, -2), at(0, 6), 2.6, 'skin')
-    oval(at(0, 7), 5.1, 6.7, 4.7, 'skin')
-    oval(at(4.6, 6.2), 1.35, 0.92, 0.98, 'skin')
-    oval(at(-2.6, 8.7), 3.65, 5.7, 5.05, 'hair')
-    oval(at(0, 11.6), 5.23, 2.9, 5, 'hair')
-    if (bun) oval(at(-5.6, 7.6), 3.45, 3.9, 3.8, 'hair')
-    oval(at(3.55, 7.6, 3.45), 0.64, 0.48, 0.55, 'hair')
+    bar(at(0, -2), at(0, 6), 2.6, skin)
+    oval(at(0, 7), 5.1, 6.7, 4.7, skin)
+    oval(at(4.6, 6.2), 1.35, 0.92, 0.98, skin)
+    oval(at(-2.6, 8.7), 3.65, 5.7, 5.05, hair)
+    oval(at(0, 11.6), 5.23, 2.9, 5, hair)
+    if (name === 'bride') oval(at(-5.6, 7.6), 3.45, 3.9, 3.8, hair)
+    if (name === 'photographer') oval(at(1.6, 13.1), 3.9, 2.1, 4.1, hair)
+    oval(at(3.55, 7.6, 3.45), 0.64, 0.48, 0.55, 'eye')
     bar(at(3.5, 4.4, 3.8), at(4.6, 4.05, 2.6), 0.28, 'strap')
-    oval(at(-1.7, 6.3, 4.64), 0.91, 1.41, 0.65, 'skin')
-    if (hat) {
-      oval(at(-0.7, 11.4), 6.3, 3.9, 5.7, 'cap')
-      bar(at(-3, 10.7, 4.75), at(9.3, 9.4, 1.8), 0.82, 'cap')
-    }
+    oval(at(-1.7, 6.3, 4.64), 0.91, 1.41, 0.65, skin)
   }
 
   function legs(hip, stride, crouch, colour) {
@@ -53,13 +52,13 @@ function figure(name, facing, paint) {
     }
   }
 
-  function arm(neck, hand, side, colour, bare = false) {
+  function arm(neck, hand, side, colour = skin) {
     const shoulder = add(neck, [-1.25, -3.7, side * 7.2])
     const elbow = joint(shoulder, hand, [-0.17, -1, side * 0.3], 17, 17.5)
-    const radius = bare ? 1.95 : 3.5
+    const radius = colour === skin ? 1.95 : 3.5
     cloth(shoulder, elbow, radius, colour)
     cloth(elbow, hand, radius * 0.81, colour)
-    oval(hand, 2.1, 2.46, 1.7, 'skin')
+    oval(hand, 2.1, 2.46, 1.7, skin)
   }
   return { head, legs, arm, part, oval, bar, box }
 }
@@ -82,7 +81,7 @@ function photographer(t, paint) {
   bar(add(hip, [-6, 4, 6]), add(neck, [3, -1, 8]), 0.87, 'strap')
   bar(add(hip, [-5, 2, 6]), add(hip, [6, 2, 6]), 0.91, 'gear')
   box(add(hip, [-5, 1, 8]), add(hip, [-5, 7, 8]), 3.6, 2.5, 'gear')
-  head(neck, 0.16 + 0.48 * review - direct * 0.2, true, false)
+  head(neck, 0.16 + 0.48 * review - direct * 0.2)
   bar(add(neck, [0, -1, 5]), cam(-1, 1, 3), 0.56, 'gear')
   bar(cam(0, -4, 3), mix(cam(0, -4, 3), hip, 0.48), 0.52, 'strap')
   const length = 16
@@ -115,14 +114,14 @@ function wedding(t, paint) {
   him.bar(add(collar,[4,0,5]), add(collar,[5,-10,6]), 1.3, 'gown')
   him.oval(add(collar, [5,-2,7]), 2.15, 1.07, 1.2, 'gear')
   him.oval(add(collar, [3,-6,9]), 1.5, 1.35, 1.4, 'fireweed')
-  him.head(collar, 0.09 + 0.21 * kiss + 0.23 * dip, false, false)
+  him.head(collar, 0.09 + 0.21 * kiss + 0.23 * dip)
   her.part('veil', add(neck,[-5,10,-2]), [-21 - 2.4 * wind - 6 * dip, 36 + 3.1 * wind, -4], 8.5, 2, 'gown')
   her.part('gown', [-1, 0, 0], waist, 16.7, 13, 'gown')
   her.oval([-12 - 1.2 * wind, 1.4, -1], 16, 2.23, 8, 'gown')
   her.part('coat', waist, neck, 6.9, 8.7, 'gown')
-  her.head(neck, 0.02 + 0.11 * kiss - 0.28 * dip, false, true)
+  her.head(neck, 0.02 + 0.11 * kiss - 0.28 * dip)
   him.arm(collar, partner(add(waist, [-3, 4, 8])), 1, 'suit')
-  her.arm(neck, [15 - 7.5 * dip, 78 + close * 4 - dip * 5, 11], 1, 'skin', true)
+  her.arm(neck, [15 - 7.5 * dip, 78 + close * 4 - dip * 5, 11], 1)
 }
 
 export function drawCrew(t, paint) {

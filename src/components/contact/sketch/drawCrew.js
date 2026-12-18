@@ -8,7 +8,10 @@ export const CREW_DRAWN_AT = Math.max(TIMING.couple, TIMING.crew) * PACE + FADE
 
 export function crewColours(canvas) {
   const style = getComputedStyle(canvas)
-  const tokens = ['skin', 'hair', 'jacket', 'jacket-light', 'cap', 'trousers', 'suit', 'gown', 'gear', 'gear-light', 'strap', 'glass', 'glint', 'fireweed']
+  const tokens = [
+    'photographer-skin', 'photographer-hair', 'bride-skin', 'bride-hair', 'groom-skin', 'groom-hair', 'eye',
+    'jacket', 'jacket-light', 'trousers', 'suit', 'gown', 'gear', 'gear-light', 'strap', 'glass', 'glint', 'fireweed',
+  ]
   return Object.fromEntries(tokens.map((name) => [name, style.getPropertyValue('--ct-' + name).trim()]))
 }
 
