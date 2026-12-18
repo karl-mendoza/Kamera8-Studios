@@ -2,8 +2,9 @@ import { add, joint, mix } from '../lake/paddling'
 import { smooth, clamp } from '../../sketch/rig'
 import { PEOPLE } from './contactScene'
 
-const LOOP = 28
-const CYCLE = 2 * Math.PI / LOOP
+export const SESSION_LOOP = 28
+export const DIRECT_AT = 9.6
+const CYCLE = 2 * Math.PI / SESSION_LOOP
 
 // A shot list with eased holds. All movement is evaluated from the scene clock,
 // so the hands, lens and couple stay in the same pose across a change of view.
@@ -34,16 +35,20 @@ function figure(name, facing, paint) {
     oval(at(-2.6, 8.7), 3.65, 5.7, 5.05, hair)
     oval(at(0, 11.6), 5.23, 2.9, 5, hair)
     if (name === 'bride') oval(at(-5.6, 7.6), 3.45, 3.9, 3.8, hair)
-    if (name === 'photographer') oval(at(1.6, 13.1), 3.9, 2.1, 4.1, hair)
+    if (name === 'photographer') {
+      oval(at(1.4, 12.7), 3.8, 1.9, 4.2, hair)
+      bar(at(3.1, 8.6, 3.65), at(4.2, 8.65, 2.95), 0.29, hair)
+    }
     oval(at(3.55, 7.6, 3.45), 0.64, 0.48, 0.55, 'eye')
     bar(at(3.5, 4.4, 3.8), at(4.6, 4.05, 2.6), 0.28, 'strap')
     oval(at(-1.7, 6.3, 4.64), 0.91, 1.41, 0.65, skin)
   }
 
-  function legs(hip, stride, crouch, colour) {
+  function legs(hip, stride, crouch, colour, step = 0) {
     for (const side of [-1, 1]) {
       const root = add(hip, [side * 1.1, 0, side * 4])
-      const foot = [side * stride, 3, side * 5]
+      const advance = side === 1 ? step : 0
+      const foot = [side * stride + 6 * advance, 3 + 2 * Math.sin(Math.PI * advance), side * 5]
       const knee = joint(root, foot, [1, 0, side * 0.2], 24, 24)
       cloth(root, knee, 5.14, colour)
       cloth(knee, foot, 3.94, colour)
@@ -63,50 +68,52 @@ function figure(name, facing, paint) {
   return { head, legs, arm, part, oval, bar, box }
 }
 
-function photographer(t, paint) {
+function photographer(t, paint, session) {
   const { head, legs, arm, part, oval, bar, box } = figure('photographer', 1, paint)
   const review = beat(t, 5, 9, 1)
-  const direct = beat(t, 9.6, 13.5, 1.15)
+  const direct = beat(t, DIRECT_AT, 13.5, 1.15)
   const low = beat(t, 15, 23.5, 2.1)
   const breath = Math.sin(9 * CYCLE * t)
-  const hip = [-2 - 7 * low, 49 - 18 * low + 0.36 * breath, 0]
+  const step = session ? beat(t, 14.5, 24, 0.85) : 0
+  const hip = [-2 - 7 * low + 2 * step, 49 - 18 * low + 0.36 * breath, 0]
   const lean = 0.155 + 0.32 * low - 0.14 * direct + 0.013 * breath
   const neck = add(hip, [35.5 * Math.sin(lean), 35.5 * Math.cos(lean), 0])
-  const lens = add(neck, [10.7 + review * 7.6, 6 - 17 * review - 18 * direct, 1])
+  const cameraBody = add(neck, [7.9 + review * 7.6, 6.4 - 17 * review - 18 * direct, 1])
   const pan = -0.035 + 0.22 * review + 0.32 * direct + low * 0.14
-  const cam = (u, v, z = 0) => add(lens, [u * Math.cos(pan) - v * Math.sin(pan), u * Math.sin(pan) + v * Math.cos(pan), z])
-  legs(hip, 11.4, low, 'trousers')
-  arm(neck, cam(9, -4, -3), -1, 'jacket')
+  const cam = (u, v, z = 0) => add(cameraBody, [u * Math.cos(pan) - v * Math.sin(pan), u * Math.sin(pan) + v * Math.cos(pan), z])
+  legs(hip, 11.4, low, 'trousers', step)
+  arm(neck, cam(3.1, -2.6, -1.2), -1, 'jacket')
   part('coat', hip, neck, 8.5, 10.4, 'jacket')
   bar(add(hip, [-6, 4, 6]), add(neck, [3, -1, 8]), 0.87, 'strap')
   bar(add(hip, [-5, 2, 6]), add(hip, [6, 2, 6]), 0.91, 'gear')
   box(add(hip, [-5, 1, 8]), add(hip, [-5, 7, 8]), 3.6, 2.5, 'gear')
   head(neck, 0.16 + 0.48 * review - direct * 0.2)
   bar(add(neck, [0, -1, 5]), cam(-1, 1, 3), 0.56, 'gear')
-  bar(cam(0, -4, 3), mix(cam(0, -4, 3), hip, 0.48), 0.52, 'strap')
-  const length = 16
-  box(cam(-4, 0), cam(5, 0), 4.5, 4.9, 'gear')
-  box(cam(-3, 5), cam(2, 5), 1.25, 3.5, 'gear')
-  bar(cam(4, 0), cam(length, 0), 3.6, 'gear')
-  for (const at of [7, 10, length - 1]) bar(cam(at,0), cam(at + 0.79,0), 3.92, 'gear-light')
-  bar(cam(length,0), cam(length + 0.68,0), 3.2, 'glass')
+  const lug = cam(0, -1.8, 3.4)
+  bar(lug, mix(lug, hip, 0.48), 0.52, 'strap')
+  box(cam(-1.7, 0), cam(1.5, 0), 2.5, 3.8, 'gear')
+  box(cam(-1.6, 2.5), cam(0.7, 2.5), 0.68, 1.4, 'gear')
+  bar(cam(1.5, 0), cam(4.2, 0), 1.85, 'gear')
+  bar(cam(3.5, 0), cam(4.2, 0), 2.03, 'gear-light')
+  bar(cam(4.2, 0), cam(4.45, 0), 1.58, 'glass')
   const glint = Math.max(...[2, 4.3, 14.4, 18.6, 21.7, 25].map((s) => beat(t, s, s + 0.38, 0.19)))
-  if (glint > 0) oval(cam(length, 1.6, 2.8), 1.75 * glint, 1.75 * glint, 0.8, 'glint')
-  const hand = mix(cam(0, 0, 5), add(neck, [25, 12 + 2 * Math.sin(4 * t), 6]), direct)
+  if (glint > 0) oval(cam(4.45, 0.75, 0.9), 0.7 * glint, 0.7 * glint, 0.4, 'glint')
+  const hand = mix(cam(0, -0.6, 3.85), add(neck, [25, 12 + 2 * Math.sin(4 * t), 6]), direct)
   arm(neck, hand, 1, 'jacket-light')
 }
 
-function wedding(t, paint) {
+function wedding(t, paint, response) {
   const her = figure('bride', 1, paint)
   const him = figure('groom', -1, paint)
-  const close = beat(t, 1.1, 11.7, 2)
-  const kiss = beat(t, 3.5, 7.6, 1.8)
+  const direction = response ?? 0
+  const close = response ?? beat(t, 1.1, 11.7, 2)
+  const kiss = response === undefined ? beat(t, 3.5, 7.6, 1.8) : beat(t, 13.7, 17.9, 1.8)
   const dip = beat(t, 16, 23, 2.6)
   const wind = Math.sin(7 * CYCLE * t) + 0.35 * Math.sin(16 * CYCLE * t)
   const waist = [0.9 + close, 58 - 2.7 * dip, 0]
   const neck = [2 + close * 1.6 - 9.8 * dip, 85 - 4.9 * dip, 0]
   const hips = [1 + 2 * dip, 50 - 4.5 * dip, 0]
-  const collar = [1.5 + 1.18 * close + 0.89 * kiss + 10 * dip, 84 - 4.8 * kiss - 8.1 * dip, 0]
+  const collar = [1.5 + 1.18 * close + 0.89 * kiss + 10 * dip, 84 - 4.8 * kiss - 8.1 * dip - 1.2 * direction, 0]
   const partner = ([x,y,z]) => [(18 - x) / 1.1, y / 1.1, z]
   him.legs(hips, 5.6, dip, 'suit')
   him.arm(collar, partner(add(neck, [-1,-10,-5])), -1, 'suit')
@@ -119,13 +126,13 @@ function wedding(t, paint) {
   her.part('gown', [-1, 0, 0], waist, 16.7, 13, 'gown')
   her.oval([-12 - 1.2 * wind, 1.4, -1], 16, 2.23, 8, 'gown')
   her.part('coat', waist, neck, 6.9, 8.7, 'gown')
-  her.head(neck, 0.02 + 0.11 * kiss - 0.28 * dip)
+  her.head(neck, 0.02 + 0.11 * kiss - 0.28 * dip + 0.12 * direction)
   him.arm(collar, partner(add(waist, [-3, 4, 8])), 1, 'suit')
   her.arm(neck, [15 - 7.5 * dip, 78 + close * 4 - dip * 5, 11], 1)
 }
 
-export function drawCrew(t, paint) {
-  const time = ((t % LOOP) + LOOP) % LOOP
-  wedding(time, paint)
-  photographer(time, paint)
+export function drawCrew(t, paint, direction) {
+  const time = ((t % SESSION_LOOP) + SESSION_LOOP) % SESSION_LOOP
+  wedding(time, paint, direction)
+  photographer(time, paint, direction !== undefined)
 }

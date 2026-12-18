@@ -55,11 +55,18 @@ function profile(points) {
 
 // One instanced batch per profile. Round the joints and sculpt the limbs,
 // blades and buoyancy aids with different cross sections along their axes.
-function buildBoat(board) {
+function buildBoat(board, pedal = false) {
   const group = new Group()
   const shell = hull(board)
   shell.castShadow = shell.receiveShadow = true
   group.add(shell)
+  if (pedal) {
+    shell.scale.set(0.91, 2.1, 0.54)
+    shell.position.z = -0.55
+    const pontoon = shell.clone()
+    pontoon.position.z = 0.55
+    group.add(pontoon)
+  }
   const cloth = new MeshStandardMaterial({ roughness: 0.75, clippingPlanes: SURFACE })
   const batches = []
   const transform = new Object3D()
@@ -81,7 +88,7 @@ function buildBoat(board) {
     }
   }
   const rounded = batch(new SphereGeometry(1, 12, 9), 64)
-  const shaft = batch(new CylinderGeometry(1, 1, 1, 9).translate(0, 0.5, 0), 20)
+  const shaft = batch(new CylinderGeometry(1, 1, 1, 9).translate(0, 0.5, 0), pedal ? 24 : 20)
   const limb = batch(profile([[0,-0.13],[0.72,-0.09],[1,0.12],[0.97,0.38],[0.7,0.8],[0.66,1],[0,1.1]]), 18)
   const jacket = batch(profile([[0,0],[0.78,0],[0.94,0.18],[1,0.69],[0.91,0.93],[0.56,1.04],[0,1.05]]), 4)
   const blade = batch(profile([[0,0],[0.22,0.03],[0.83,0.4],[1,0.76],[0.93,0.94],[0.64,1],[0,1.015]]), 4)
@@ -132,6 +139,7 @@ function buildBoat(board) {
       oval(shoulder, 0.073, 0.073, 0.074, DARK)
       oval(hand, 0.051, 0.047, 0.043, skin)
     }
+    if (!ends) return
     span(shaft, ends[0], ends[1], 0.018, DARK)
     for (const i of board ? [0] : [0, 1]) {
       span(blade, mix(ends[i], ends[1 - i], 0.21), ends[i], 0.022, WOOD, board ? 0.103 : 0.086, 0.4)
@@ -143,7 +151,22 @@ function buildBoat(board) {
     group.position.set(boat.x, boat.y, boat.z)
     group.rotation.set(boat.roll, -boat.yaw, boat.pitch, 'YZX')
     for (const mesh of batches) mesh.count = 0
-    if (board) {
+    if (pedal) {
+      oval([0, 0.21, 0], 1.28, 0.09, 0.6, CREAM)
+      oval([-0.4, 0.34, 0], 0.33, 0.09, 0.29, DARK)
+      span(jacket, [-0.65, 0.29, 0], [-0.75, 0.78, 0], 0.07, '#318587', 0.29)
+      for (const side of [-1, 1]) {
+        const z = side * 0.55
+        span(shaft, [0.12, 0.32, side * 0.21], [-0.02, 0.7, side * 0.21], 0.023, DARK)
+        for (let i = 0; i < 4; i++) {
+          const a = boat.pedalPhase + i * Math.PI / 2
+          const tip = [-0.98 + 0.27 * Math.cos(a), 0.22 + 0.27 * Math.sin(a), z]
+          span(shaft, [-0.98, 0.22, z], tip, 0.019, DARK)
+          span(shaft, add(tip, [0, 0, -0.1]), add(tip, [0, 0, 0.1]), 0.049, '#48656a')
+        }
+        oval([-0.98, 0.35, z], 0.31, 0.17, 0.15, '#318587')
+      }
+    } else if (board) {
       oval([-0.24, 0.106, 0], 0.97, 0.014, 0.352, DARK)
       for (const x of [0.92, 1.05]) span(shaft, [x, 0.119, -0.27], [x, 0.119, 0.27], 0.013, STRAP)
     } else {
@@ -158,15 +181,15 @@ function buildBoat(board) {
     boat.people.forEach(person)
     for (const mesh of batches) {
       mesh.instanceMatrix.needsUpdate = true
-      mesh.instanceColor.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }
   }
   return { group, pose }
 }
 
-export function createFleet() {
+export function createFleet(pedal = false) {
   const group = new Group()
-  const craft = [buildBoat(false), buildBoat(true)]
+  const craft = [buildBoat(false), buildBoat(true, pedal)]
   group.add(...craft.map((model) => model.group))
   return {
     group,

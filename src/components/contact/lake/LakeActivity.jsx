@@ -31,7 +31,7 @@ class LakeFallback extends Component {
 
 // Both surfaces sample the same elapsed time, including during crossfades.
 // Pausing the picture or switching tabs never advances the boats off screen.
-function useLakeClock(play) {
+function useLakeClock(play, session) {
   const ref = useRef({
     elapsed: play === 'static' ? STILL_TIME : 0,
     start: null,
@@ -43,7 +43,11 @@ function useLakeClock(play) {
       const elapsed = this.read() - START * PACE
       // A saved 3D view can appear before the pencil has reached the lake.
       // Sample the lead-in too, so the people are already moving on arrival.
-      return lakeAt(elapsed - INK_TIME, this.history)
+      const frame = lakeAt(elapsed - INK_TIME, this.history, true)
+      // Without a session (no sound, no direction) the couple keep their opening pose.
+      frame.direction = session?.direction(frame.t) ?? 0
+      if (this.start !== null && frame.t >= 0) session?.onFrame(frame)
+      return frame
     },
   })
   useLayoutEffect(() => {
@@ -69,7 +73,7 @@ function useLakeClock(play) {
   return ref
 }
 
-function Ink({ clock, play, shown, theme }) {
+function Ink({ clock, play, shown, theme, session }) {
   const ref = useRef(null)
   // ThemeProvider applies the page's CSS variables in its layout effect.
   // Read them afterwards, including when reduced motion means only one draw.
@@ -88,12 +92,13 @@ function Ink({ clock, play, shown, theme }) {
       const t = clock.current.read() - START * PACE
       if (t < 0 || !width) return
       const frame = clock.current.sample()
-      drawLake(ctx, frame, pencil, width, Math.min(1, t / INK_TIME))
-      sketchCrew(ctx, frame, pencil, width, t + START * PACE)
+      drawLake(ctx, frame, pencil, width, Math.min(1, t / INK_TIME), session?.drawBoat)
+      sketchCrew(ctx, frame, pencil, width, t + START * PACE, frame.direction)
     }
     function tick(now) {
       if (now >= until) return
-      if (now - last >= 1000 / 60 - 1) {
+      const fps = session && width < 1200 ? 30 : 60
+      if (now - last >= 1000 / fps - 1) {
         last = now
         draw()
       }
@@ -115,22 +120,26 @@ function Ink({ clock, play, shown, theme }) {
       cancelAnimationFrame(request)
       if (observer) observer.disconnect()
     }
-  }, [clock, play, shown, theme])
+  }, [clock, play, shown, theme, session])
   return <canvas ref={ref} className="absolute inset-0 size-full transition-opacity duration-[480ms]" style={{ opacity: shown ? 1 : 0 }} />
 }
 
-export function LakeActivity({ active, play, view }) {
+export function LakeActivity({ active, play, view, session }) {
   const { theme } = useTheme()
   // An offscreen pause holds the current frame. Reduced motion needs a complete still.
   const playback = !active && play === 'on' ? 'off' : play
   const still = play === 'static'
-  const clock = useLakeClock(playback)
+  const clock = useLakeClock(playback, session)
+  useEffect(() => {
+    session?.setVisible(active)
+    return () => session?.setVisible(false)
+  }, [active, session])
   const solid = view?.mode === '3d'
   const shown = solid && view.ready
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <div className="sk-fade absolute inset-x-0" style={{ ...timing(START, 1.1), top: pctY(FRAME.top), height: pctY(height) }}>
-        <Ink clock={clock} play={playback} shown={!shown} theme={theme} />
+        <Ink clock={clock} play={playback} shown={!shown} theme={theme} session={session} />
       </div>
       {/* Discard a failed canvas immediately so even a quick retry mounts a new one. */}
       <AnimatePresence key={view?.failed ? 'failed' : 'lake'} onExitComplete={view?.onExit}>

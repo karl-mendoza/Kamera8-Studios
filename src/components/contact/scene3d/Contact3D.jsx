@@ -20,7 +20,7 @@ function sceneCamera() {
 
 function Scene({ clock, active, still, theme, onReady, quality }) {
   const [air] = useState(() => createAtmosphere(theme))
-  const fleet = useMemo(() => createFleet(), [])
+  const fleet = useMemo(() => createFleet(true), [])
   const crew = useMemo(() => createCrew(), [])
   const world = useMemo(() => contactWorld(quality), [quality])
   const sun = useRef(null)
@@ -49,7 +49,7 @@ function Scene({ clock, active, still, theme, onReady, quality }) {
     gl.toneMappingExposure = air.live.exposure
     const frame = clock.current.sample()
     fleet.pose(frame)
-    crew.pose(frame.t)
+    crew.pose(frame.t, frame.direction)
     world.sway(frame.t)
     if (!ready.current) {
       ready.current = true

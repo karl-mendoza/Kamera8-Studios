@@ -624,7 +624,7 @@ function buildLake(rand, forestTips, farRidge, nearRidge) {
  * and the bride and groom on the rock at its tip. `height` is how tall each is drawn.
  */
 export const PEOPLE = {
-  photographer: { x: 1478, y: 958, height: 164 },
+  photographer: { x: 1478, y: 958, height: 149 },
   bride: { x: 1898, y: 901, height: 100 },
   groom: { x: 1916, y: 901, height: 110 },
 }

@@ -57,6 +57,7 @@ export function SceneViewControls({
   fullscreen,
   switchable = true,
   sound = null,
+  soundTitle = 'Hear the scene: the eagle, the river',
   onMode,
   drawingRef,
   onView,
@@ -149,7 +150,7 @@ export function SceneViewControls({
               className={cn(ICON_BUTTON, 'rounded-full')}
               aria-pressed={sound}
               aria-label="Sound"
-              title={sound ? 'Turn the sound off' : 'Hear the scene: the eagle, the river'}
+              title={sound ? 'Turn the sound off' : soundTitle}
               onClick={() => onSound(!sound)}
             >
               {sound ? <Volume2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <VolumeX aria-hidden="true" className="size-4" strokeWidth={1.6} />}

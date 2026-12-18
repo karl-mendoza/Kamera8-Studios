@@ -17,7 +17,7 @@ export function pencilFor(canvas, dark) {
   }
 }
 
-export function drawLake(ctx, frame, pencil, width, reveal) {
+export function drawLake(ctx, frame, pencil, width, reveal, drawPedalBoat) {
   const k = lineWeight(width)
   const ink = pencil.ink
   ctx.clearRect(0, FRAME.top, FRAME.width, FRAME.bottom - FRAME.top)
@@ -96,6 +96,10 @@ export function drawLake(ctx, frame, pencil, width, reveal) {
   for (const boat of [...frame.boats].sort((a, b) => a.z - b.z)) {
     const { board, yaw, people } = boat
     const p = (point) => project(afloat(boat, point))
+    if (boat.pedalPhase !== undefined) {
+      drawPedalBoat(boat, p, pencil, { path, oval, limb })
+      continue
+    }
     const hull = board ? BOARD_HULL : KAYAK_HULL
     const side = Math.cos(yaw) >= 0 ? 1 : -1
     const body = board ? pencil.board : pencil.kayak

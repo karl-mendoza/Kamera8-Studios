@@ -25,7 +25,7 @@ export const PROFILES = {
   bar: [[0,1],[1,1]],
 }
 
-export function sketchCrew(ctx, frame, pencil, width, elapsed) {
+export function sketchCrew(ctx, frame, pencil, width, elapsed, direction) {
   const weight = lineWeight(width)
   const colors = pencil.crew
   drawCrew(frame.t, (kind, a, b, radius, depth, color, who) => {
@@ -64,5 +64,5 @@ export function sketchCrew(ctx, frame, pencil, width, elapsed) {
       ctx.stroke()
     }
     ctx.restore()
-  })
+  }, direction)
 }

@@ -10,7 +10,7 @@ import { meadowZ, place } from './contactWorld'
 
 const COLOURS = {
   'bride-skin': '#f5d7c7', 'bride-hair': '#bf9663', 'groom-skin': '#ebc3ac', 'groom-hair': '#765037',
-  'photographer-skin': '#c78a60', 'photographer-hair': '#201e1d', eye: '#38261b',
+  'photographer-skin': '#be896b', 'photographer-hair': '#201e1d', eye: '#38261b',
   'jacket-light': '#54626a', jacket: '#354148', suit: '#2c3038',
   trousers: '#4f453d', gear: '#151b20', 'gear-light': '#535e63',
   glass: '#8bd6e9', glint: '#ffffff', gown: '#fff9ed', strap: '#a74637', fireweed: '#da778c',
@@ -71,9 +71,9 @@ export function createCrew() {
   }
   return {
     group,
-    pose(t) {
+    pose(t, direction) {
       for (const mesh of group.children) mesh.count = 0
-      drawCrew(t, part)
+      drawCrew(t, part, direction)
       for (const mesh of group.children) {
         mesh.instanceMatrix.needsUpdate = true
         mesh.instanceColor.needsUpdate = true

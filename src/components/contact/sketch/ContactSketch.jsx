@@ -10,13 +10,23 @@ import { buildScene, TIMING } from './contactScene'
 import '@/components/about/banffSketch.css'
 import './contactSketch.css'
 
-/** Build the drawing when the browser is next idle, so it never holds up the page appearing. */
+let savedLandscape
+
+/** Cache the landscape across visits and prepare it after the page has mounted. */
 function useIdleScene() {
-  const [scene, setScene] = useState(() => (typeof window !== 'undefined' && 'requestIdleCallback' in window ? null : buildScene()))
+  const [scene, setScene] = useState(() => savedLandscape)
   useEffect(() => {
     if (scene) return undefined
-    const id = window.requestIdleCallback(() => setScene(buildScene()), { timeout: 400 })
-    return () => window.cancelIdleCallback(id)
+    const prepare = () => {
+      savedLandscape ??= buildScene()
+      setScene(savedLandscape)
+    }
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(prepare, { timeout: 400 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(prepare, 16)
+    return () => window.clearTimeout(timer)
   }, [scene])
   return scene
 }
@@ -175,7 +185,7 @@ function SketchShore({ shore, people }) {
  * About page's sketch's does, BanffSketch), for whoever shows it to dissolve
  * into the page there.
  */
-export function ContactSketch({ className, paused = false, skyAbove = false, lakeView }) {
+export function ContactSketch({ className, paused = false, skyAbove = false, lakeView, session }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -209,7 +219,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
     <div
       ref={ref}
       role="img"
-      aria-label="Two kayakers and a stand-up paddleboarder glide across an alpine lake below the forest, glacier and snow-banded peaks of the Canadian Rockies. On the near shore a Filipino photographer captures a bride and groom on a rock at the water's edge."
+      aria-label="Two kayakers and a paddle boat cross an alpine lake in the Canadian Rockies. On shore, a Filipino photographer directs a wedding couple on a rock at the water's edge."
       data-play={play}
       data-drawn={drawn || undefined}
       data-solid={solid ? 'true' : undefined}
@@ -299,7 +309,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
               </Layer>
             </div>
             <Layer depth={near}>
-              <LakeActivity play={play} active={visible && !paused} view={lakeView} />
+              <LakeActivity play={play} active={visible && !paused} view={lakeView} session={session} />
             </Layer>
 
             {/* Tall spruces framing the meadow on the right, each swaying a little in the breeze. */}

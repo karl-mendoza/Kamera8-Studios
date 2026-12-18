@@ -221,7 +221,23 @@ function disturbances(craft, t, index, rings, spray, history) {
   }
 }
 
-export function lakeAt(t, history = []) {
+function pedalRider(phase) {
+  const hips = [-0.38, 0.46, 0]
+  const chest = [-0.44 + 0.018 * cos(phase), 0.99, 0]
+  const legs = SIDES.map(side => {
+    const hip = add(hips, [0, 0, side * 0.13])
+    const ankle = [0.27 + side * 0.13 * cos(phase), 0.36 + side * 0.13 * sin(phase), hip[2]]
+    return { hip, knee: joint(hip, ankle, [0.3, 1, 0], 0.43, 0.42), ankle }
+  })
+  const arms = SIDES.map(side => ({
+    shoulder: add(chest, [0, 0, side * 0.15]),
+    elbow: [-0.36, 0.72, side * 0.15],
+    hand: [-0.02, 0.7, side * 0.21],
+  }))
+  return { hips, chest, head: add(chest, [0.02, 0.17, 0]), legs, arms, index: 0, look: 0, twist: 0 }
+}
+
+export function lakeAt(t, history = [], pedalBoat = false) {
   const boats = [course(KAYAK, t), course(SUP, t)]
   const rings = []
   const spray = []
@@ -235,6 +251,11 @@ export function lakeAt(t, history = []) {
     boat.board = craft === SUP
     boat.length = craft.length
     boat.wake = wake(craft, t)
+    if (pedalBoat && boat.board) {
+      boat.pedalPhase = TAU * t / 2.8 + 0.17 * sin(t * 0.54)
+      boat.people = [pedalRider(boat.pedalPhase)]
+      continue
+    }
     boat.people = (boat.board ? [0] : SEATS).map((_, index) => {
       const glance = meeting * Math.tanh(across * 0.7) * (0.69 + 0.23 * cos(1.5 * t - index))
       disturbances(craft, t, index, rings, spray, history)
