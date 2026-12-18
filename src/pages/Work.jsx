@@ -10,6 +10,7 @@ import { MasonryGallery } from '@/components/gallery/MasonryGallery'
 import { SampleNotice, SourceNotice } from '@/components/media/SourceNotice'
 import { Button } from '@/components/ui/button'
 import { Reveal } from '@/components/ui/reveal'
+import { WorkSketch } from '@/components/work/sketch/WorkSketch'
 import { CATEGORIES, CATEGORY_IDS } from '@/data/categories'
 import { site } from '@/data/site'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -199,21 +200,25 @@ export default function Work() {
 
   return (
     <div className="pt-(--nav-height)">
-      <header className="shell pt-(--page-title-space) pb-8">
-        <Reveal>
-          <p className="label-caps mb-5 text-muted-foreground">Portfolio</p>
-          <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>
-        </Reveal>
-        <Reveal delay={0.1} className="mt-(--title-gap) grid gap-6 md:grid-cols-12 md:items-end">
-          <p className="reading-copy text-muted-foreground md:col-span-6 lg:col-span-5">
-            Photographs and films from weddings and events. Choose a category, or
-            open any frame to view it full screen.
-          </p>
-          <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
-            {total ? `${total} ${filtered.length === 1 ? 'piece' : 'pieces'} · ${categoryName}` : ' '}
-          </p>
-        </Reveal>
-      </header>
+      {/* A pencil sketch behind the header, one for each filter, changing with it. */}
+      <div className="relative isolate">
+        <WorkSketch category={category} />
+        <header className="shell pt-(--page-title-space) pb-8">
+          <Reveal>
+            <p className="label-caps mb-5 text-muted-foreground">Portfolio</p>
+            <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>
+          </Reveal>
+          <Reveal delay={0.1} className="mt-(--title-gap) grid gap-6 md:grid-cols-12 md:items-end">
+            <p className="reading-copy text-muted-foreground md:col-span-6 lg:col-span-5">
+              Photographs and films from weddings and events. Choose a category, or
+              open any frame to view it full screen.
+            </p>
+            <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
+              {total ? `${total} ${filtered.length === 1 ? 'piece' : 'pieces'} · ${categoryName}` : ' '}
+            </p>
+          </Reveal>
+        </header>
+      </div>
 
       <div className="sticky top-(--nav-offset) z-30 border-y border-border bg-background/90 backdrop-blur-md transition-[top] duration-500 ease-out-expo">
         <div className="shell">

@@ -1,0 +1,332 @@
+/*
+ * The Work page's header drawing (WorkSketch.jsx): where it lies behind the
+ * header, how it dissolves into the page, its own colours beside the ones
+ * every sketch shares (banffSketch.css), and how its living parts move. By
+ * day the drawings are pencil on the page's paper; in the dark theme the same
+ * places by moonlight.
+ */
+
+/* ── Where it lies ─────────────────────────────────────────────────────── */
+
+/*
+ * From the top of the page, under the navigation, down to the filters below
+ * the header, the whole width of the window. It dissolves into the page
+ * under the navigation, above the filters, and towards the title on the left,
+ * so the words always lie on clear paper.
+ */
+.work-sketch-frame {
+  position: absolute;
+  inset: calc(-1 * var(--nav-height)) 0 0;
+  z-index: -1;
+  overflow: clip;
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 calc(var(--nav-height) + 1.5rem), #000 68%, transparent 96%),
+    linear-gradient(to right, transparent 26%, #000 56%);
+  mask-composite: intersect;
+}
+
+/*
+ * On a phone the header's words fill its width: the drawing keeps to the
+ * corner beside the title, and is gone before the introduction begins.
+ */
+@media (width < 48rem) {
+  .work-sketch-frame {
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 calc(var(--nav-height) + 0.5rem), #000 38%, transparent 58%),
+      linear-gradient(to right, transparent 34%, #000 72%);
+  }
+}
+
+/*
+ * By night the sky is a deep blue on a near-black page, and fading it out
+ * over a few hundred pixels leaves too few shades between them: the fade
+ * shows in bands. A faint, still grain over the drawing dithers it smooth.
+ */
+[data-theme='dark'] .work-sketch-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px;
+}
+
+/*
+ * The drawing keeps its proportions (2400 × 1100) at the frame's full height,
+ * on its right; on narrow screens it is wider than the frame, and cropped on
+ * the left. Its own left edge fades in, wherever that falls. It is a size
+ * container, so what moves over it is sized in its units (1 unit = 100cqw / 2400).
+ */
+.work-sketch .sk-stage {
+  left: auto;
+  right: 0;
+  width: auto;
+  height: 100%;
+  container-type: size;
+  mask-image: linear-gradient(to right, transparent, #000 34%);
+}
+
+@media (width < 48rem) {
+  /*
+   * On a phone only the corner beside the title shows: each drawing is moved
+   * so its subject (its focus, `--fx` `--fy`: 0 … 1 across and down) lies
+   * there: the summit, the sun in the col, the ridge over the river, the tent
+   * under its lights.
+   */
+  .work-sketch .sk-stage {
+    top: 36%;
+    right: auto;
+    bottom: auto;
+    left: 77%;
+    translate: calc(var(--fx, 0.8) * -100%) calc(var(--fy, 0.4) * -100%);
+  }
+}
+
+/* ── Colours ───────────────────────────────────────────────────────────── */
+
+.work-sketch {
+  --sk-glow: rgb(243 211 168 / 0.6);
+  --wk-alpenglow: #e7a27e;
+  --wk-water: #7fb6bd;
+  --wk-meadow: #a9a66b;
+  --wk-current: #3f5f6c;
+  --wk-glint: #fffdf6;
+  --wk-ripple: rgb(38 35 31 / 0.55);
+  --wk-sun-core: #fff1d6;
+  --wk-sun-edge: #bd9b61;
+  --wk-sun-halo: rgb(244 219 168 / 0.8);
+  --wk-sun-path: rgb(236 176 96 / 0.5);
+  --wk-moon: #f8edcf;
+  --wk-moon-halo: rgb(240 226 196 / 0.8);
+  --wk-shadow: rgb(47 60 72 / 0.1);
+  --wk-canvas: #efe4cf;
+  --wk-warm: #f2b25f;
+  --wk-warm-glow: rgb(244 178 88 / 0.5);
+  --wk-bulb: rgb(240 168 70 / 0.85);
+  --wk-bulb-core: #fff4d8;
+  --wk-firefly: #e2a937;
+  --wk-star: #e9eef6;
+}
+
+/* Each hour its own light: morning over the range and the river, sunrise on the lake, dusk in the meadow. */
+.wk-lake {
+  --sk-glow: rgb(246 210 150 / 0.85);
+}
+
+.wk-meadow {
+  --sk-glow: rgb(236 170 140 / 0.5);
+}
+
+[data-theme='dark'] .work-sketch {
+  --sk-glow: rgb(150 174 212 / 0.2);
+  --wk-alpenglow: #8ea3c8;
+  --wk-water: #4f7f91;
+  --wk-meadow: #3c4a3a;
+  --wk-current: #a9bccf;
+  --wk-glint: #d6e2f0;
+  --wk-ripple: rgb(201 215 234 / 0.5);
+  --wk-sun-core: #d4deed;
+  --wk-sun-edge: #a9bede;
+  --wk-sun-halo: rgb(150 174 212 / 0.42);
+  --wk-sun-path: rgb(150 176 212 / 0.36);
+  --wk-moon: #e3e7ee;
+  --wk-moon-halo: rgb(170 190 220 / 0.38);
+  --wk-shadow: rgb(4 8 12 / 0.26);
+  --wk-canvas: #4c4a43;
+  --wk-warm: #f0b766;
+  --wk-warm-glow: rgb(240 168 80 / 0.42);
+  --wk-bulb: rgb(255 194 108 / 0.95);
+  --wk-bulb-core: #fff3d6;
+  --wk-firefly: #f6df86;
+}
+
+[data-theme='dark'] .wk-meadow {
+  --sk-glow: rgb(168 124 150 / 0.24);
+}
+
+/* By moonlight each plane has its own paper (as in banffSketch.css): the far ridges hazy, the snow pale, the forest and meadow darkest. */
+[data-theme='dark'] .work-sketch .wk-plane-far {
+  --sk-paper: #283242;
+}
+
+[data-theme='dark'] .work-sketch .wk-plane-middle {
+  --sk-paper: #222c39;
+}
+
+[data-theme='dark'] .work-sketch .wk-plane-range {
+  --sk-paper: #5b6a7c;
+  --sk-ink: #10151b;
+}
+
+[data-theme='dark'] .work-sketch .wk-plane-forest {
+  --sk-paper: #18211f;
+  --sk-ink: #4f6460;
+}
+
+[data-theme='dark'] .work-sketch .wk-plane-water {
+  --sk-paper: #232b33;
+}
+
+[data-theme='dark'] .work-sketch .wk-plane-meadow {
+  --sk-paper: #1f2826;
+  --sk-ink: #6b7d78;
+}
+
+[data-theme='dark'] .work-sketch .wk-orb {
+  --sk-ink: #c9d3df;
+}
+
+/* ── The living parts ──────────────────────────────────────────────────── */
+
+.wk-halo {
+  background: radial-gradient(closest-side, var(--wk-sun-halo), transparent);
+}
+
+.wk-halo-moon {
+  background: radial-gradient(closest-side, var(--wk-moon-halo), transparent);
+}
+
+/* Stars come out only by night. */
+.wk-stars {
+  display: none;
+}
+
+[data-theme='dark'] .wk-stars {
+  display: block;
+}
+
+.wk-star {
+  opacity: var(--o2);
+  background: radial-gradient(closest-side, var(--wk-star), transparent);
+}
+
+/*
+ * The sun's path on the water: a wedge of light from just above the shore
+ * (`--apex`), `--half` either side of straight down, brightest down its
+ * middle and soft at its edges, fading out as it comes towards us.
+ */
+.wk-sunpath {
+  background: conic-gradient(
+    from calc(180deg - var(--half)) at 50% var(--apex),
+    transparent,
+    var(--wk-sun-path) var(--half),
+    transparent calc(var(--half) * 2)
+  );
+  mask-image: linear-gradient(to bottom, #000 12%, transparent);
+}
+
+/* The light on the water: thin bright strokes, a unit or two high. */
+.wk-glint {
+  height: max(1px, 0.22%);
+  border-radius: 1px;
+  background: var(--wk-glint);
+  opacity: calc(var(--o2) * 0.6);
+}
+
+/* Rings on still water, each widening from where the trout rose and fading as it goes. */
+.wk-ripple {
+  border: 1px solid var(--wk-ripple);
+  border-radius: 50%;
+  opacity: 0;
+  animation: wk-ripple var(--p, 8s) cubic-bezier(0.2, 0.55, 0.35, 1) var(--pd, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes wk-ripple {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 0.75;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* The river's current: each line moves on by one dash and gap per loop, so it runs on without a seam. */
+.wk-flow {
+  animation: wk-flow var(--p, 4s) linear var(--pd, 0s) infinite;
+}
+
+@keyframes wk-flow {
+  to {
+    stroke-dashoffset: var(--dl);
+  }
+}
+
+/* A cloud's shadow on the land, its edge as soft as the cloud's. */
+.wk-shadows {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.wk-shadow {
+  background: radial-gradient(closest-side, var(--wk-shadow), transparent);
+}
+
+/* The tent's light, spilling warm from its door. */
+.wk-tent-glow {
+  background: radial-gradient(closest-side, var(--wk-warm-glow), transparent);
+}
+
+/* A light on the strand: a bright core in a warm glow, about 28 units across. */
+.wk-bulb {
+  width: calc(var(--s, 1) * 1.17cqw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wk-bulb-core) 14%, var(--wk-bulb) 30%, transparent);
+}
+
+/* A firefly: a small loop of its own (about `--r` units across), glowing and fading as it goes. */
+.wk-wander {
+  --ru: calc(var(--r, 16) * 100cqw / 2400);
+  animation: wk-wander var(--p, 9s) ease-in-out var(--pd, 0s) infinite;
+  will-change: transform;
+}
+
+@keyframes wk-wander {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  25% {
+    transform: translate3d(calc(var(--ru) * 0.8), calc(var(--ru) * -0.45), 0);
+  }
+
+  50% {
+    transform: translate3d(calc(var(--ru) * 0.25), calc(var(--ru) * -1), 0);
+  }
+
+  75% {
+    transform: translate3d(calc(var(--ru) * -0.7), calc(var(--ru) * -0.5), 0);
+  }
+}
+
+.wk-firefly {
+  width: calc(var(--s, 2.6) * 0.19cqw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0.85;
+  background: radial-gradient(closest-side, var(--wk-bulb-core) 16%, var(--wk-firefly) 38%, transparent);
+}
+
+/* Nothing moves while the drawing is scrolled out of view. */
+.sk-root[data-active='false'] :is(.wk-ripple, .wk-flow, .wk-wander) {
+  animation-play-state: paused;
+}
+
+/* With reduced motion the drawing is still: the river's current, the fireflies and the light on the water stay where they are drawn. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.wk-ripple, .wk-flow, .wk-wander) {
+    animation: none !important;
+  }
+}
