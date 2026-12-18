@@ -45,7 +45,8 @@ const ICON_BUTTON =
 /**
  * The scene's view controls, over its lower right corner: the 2D / 3D switch
  * (where the 3D view can be shown: `switchable`), and the scene's sound, on or
- * off (`sound`, where it can be heard; null where not); in 3D, the camera's
+ * off (`sound`, where it can be heard; null where not), with a volume slider
+ * beside it while it is on (`volume`, 0 … 1, if `onVolume`); in 3D, the camera's
  * views (front, iso, side, top), returning to the view, zoom and full screen.
  */
 export function SceneViewControls({
@@ -66,6 +67,8 @@ export function SceneViewControls({
   onZoom,
   onFullscreen,
   onSound,
+  volume = 1,
+  onVolume,
   onPrefetch,
   className,
 }) {
@@ -142,6 +145,19 @@ export function SceneViewControls({
               </div>
             </Popover.Content>
           </Popover.Root>
+        ) : null}
+        {sound && onVolume ? (
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            aria-label="Scene volume"
+            title="Volume"
+            value={volume}
+            onChange={(event) => onVolume(Number(event.target.value))}
+            className="pointer-events-auto w-20 accent-current"
+          />
         ) : null}
         {sound !== null ? (
           <div className={cn(PANEL, 'overflow-hidden rounded-full')}>

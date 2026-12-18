@@ -48,11 +48,14 @@ const VOLUME = 1.6
 /** A little ahead of now, so that each sound starts cleanly (seconds). */
 const AHEAD = 0.01
 const SETTING = 'banff-scene-sound'
+const LEVEL_SETTING = 'banff-scene-volume'
 
-/* ── whether it is on ───────────────────────────────────────────────────── */
+/* ── whether it is on, and how loud ─────────────────────────────────────── */
 
 const listeners = new Set()
 let on = readSetting()
+/** The visitor's volume (0 … 1), from the slider beside the sound switch: kept for the visit, like the switch. */
+let level = readLevel()
 
 function readSetting() {
   try {
@@ -61,6 +64,35 @@ function readSetting() {
     return false
   }
 }
+
+function readLevel() {
+  try {
+    const saved = typeof window === 'undefined' ? null : window.sessionStorage.getItem(LEVEL_SETTING)
+    const value = saved === null ? NaN : Number(saved)
+    return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1
+  } catch {
+    return 1
+  }
+}
+
+/** Set the scene's volume (0 … 1); heard at once if the sound is on. */
+export function setSceneVolume(next) {
+  level = Math.min(1, Math.max(0, Number(next) || 0))
+  try {
+    window.sessionStorage.setItem(LEVEL_SETTING, String(level))
+  } catch {
+    // Not kept, then: it is still this loud for now.
+  }
+  listeners.forEach((listener) => listener())
+  if (on && audio) {
+    const { context, master } = audio
+    master.gain.cancelScheduledValues(context.currentTime)
+    master.gain.setTargetAtTime(VOLUME * level, context.currentTime, 0.035)
+  }
+}
+
+/** How loud the scene's sound is set (0 … 1). */
+export const useSceneVolume = () => useSyncExternalStore(subscribe, () => level, () => 1)
 
 /** Whether this browser can play the scene's sound at all. */
 export const canPlaySound = () => typeof window !== 'undefined' && Boolean(window.AudioContext ?? window.webkitAudioContext)
@@ -189,7 +221,7 @@ function wake() {
   const { context, master } = audio
   if (context.state !== 'running' && !document.hidden) context.resume().catch(() => {})
   master.gain.cancelScheduledValues(context.currentTime)
-  master.gain.setTargetAtTime(VOLUME, context.currentTime, 0.12)
+  master.gain.setTargetAtTime(VOLUME * level, context.currentTime, 0.12)
 }
 
 /** Off: the sound let down, then the context put to sleep. */

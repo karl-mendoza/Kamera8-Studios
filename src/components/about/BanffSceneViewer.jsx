@@ -3,7 +3,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, use
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/cn'
-import { canPlaySound, setSceneSound, useSceneSound } from './banffAudio'
+import { canPlaySound, setSceneSound, setSceneVolume, useSceneSound, useSceneVolume } from './banffAudio'
 import { VIEW_NAMES, VIEWS } from './banff3d/views'
 import { BanffSketch } from './BanffSketch'
 import { SceneViewControls } from './SceneViewControls'
@@ -125,6 +125,7 @@ export function BanffSceneViewer({ className }) {
   const hearable = useMemo(() => canPlaySound(), [])
   const audible = hearable && !reduceMotion
   const sound = useSceneSound()
+  const volume = useSceneVolume()
   // '2d', 'loading' (the 3D view is being made, unseen), 'entering' (fading in), '3d', 'returning' (the camera going back to the drawing's view), 'leaving' (fading out).
   const [phase, setPhase] = useState(() => (restore3d ? 'loading' : '2d'))
   const [view, setView] = useState(() => {
@@ -437,6 +438,8 @@ export function BanffSceneViewer({ className }) {
             switchable={supported}
             sound={audible ? sound : null}
             onSound={setSceneSound}
+            volume={volume}
+            onVolume={setSceneVolume}
             drawingRef={drawingRef}
             onMode={(mode, event) => {
               writePreference(SCENE_MODE_KEY, mode)
