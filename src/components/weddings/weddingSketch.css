@@ -1,0 +1,648 @@
+/*
+ * The Weddings page's drawing (WeddingSketch.jsx): its colours beside the ones
+ * every sketch shares (banffSketch.css), the light of each of its moments, and
+ * how its people and what is in the air about them move. By day it is pencil
+ * and watercolour on the page's paper; in the dark theme the same ceremony by
+ * moonlight.
+ */
+
+/* ── Where it lies ─────────────────────────────────────────────────────── */
+
+/*
+ * Its subject, the aisle and the arbour under the peak, lies right of
+ * middle: on screens narrower than the drawing it keeps that in view. It is a
+ * container, so what moves over it is sized in its units (1 unit = 100cqw / 2400).
+ */
+.wedding-sketch {
+  --sk-focus: 0.7;
+}
+
+/*
+ * On a phone the drawing is shown a little taller than the row the page
+ * keeps for it, cropped in on the ceremony so its people can be made out: the
+ * sky above it rises behind the page's title, as it does anyway.
+ */
+@media (width < 40rem) {
+  .wedding-sketch {
+    --sk-min-h: clamp(220px, 64vw, 260px);
+  }
+}
+
+.wedding-sketch .sk-stage {
+  container-type: inline-size;
+}
+
+/* The sky dissolves into the page under its header, in the same steps as the About page's. */
+.wd-veil {
+  --top: var(--nav-height, 4.5rem);
+  --fade: 120px;
+  height: calc(var(--top) + var(--fade));
+  background: linear-gradient(
+    to bottom,
+    var(--color-background, #f6f5f1) var(--top),
+    color-mix(in srgb, var(--color-background, #f6f5f1) 94%, transparent) calc(var(--top) + var(--fade) * 0.2),
+    color-mix(in srgb, var(--color-background, #f6f5f1) 76%, transparent) calc(var(--top) + var(--fade) * 0.4),
+    color-mix(in srgb, var(--color-background, #f6f5f1) 45%, transparent) calc(var(--top) + var(--fade) * 0.6),
+    color-mix(in srgb, var(--color-background, #f6f5f1) 16%, transparent) calc(var(--top) + var(--fade) * 0.8),
+    transparent
+  );
+}
+
+/* ── Colours ───────────────────────────────────────────────────────────── */
+
+.wedding-sketch {
+  /* The people: their pencil, the paper under them, and their colours, washed on lightly, as watercolour is. */
+  --wd-ink: #2b2622;
+  --wd-paper: var(--sk-paper);
+  --wd-skin: #edd2bb;
+  --wd-gown: #fefcf7;
+  --wd-veil: #fffefb;
+  --wd-suit: #56595e;
+  --wd-grey: #bcbfc0;
+  --wd-sage: #b4c1a7;
+  --wd-hat: #817971;
+  --wd-green: #90a27c;
+  --wd-blush: #f0cdc6;
+  --wd-rose: #dcb2ad;
+  --wd-navy: #5d677d;
+  --wd-dusty: #afc1d1;
+  --wd-mustard: #dbb76b;
+  --wd-burgundy: #945961;
+  --wd-beige: #d4c4a9;
+  --wd-olive: #9d9d71;
+  --wd-cream: #f1e9d8;
+  --wd-phone: #4c4f54;
+  --wd-hair-dark: #554a42;
+  --wd-hair-brown: #856754;
+  --wd-hair-blond: #dac18f;
+  --wd-hair-red: #bf7055;
+  --wd-hair-grey: #c2bfb7;
+
+  /* The arbour, the chairs, the meadow and the aisle. */
+  --wd-wood: #a28366;
+  --wd-chair: #fff;
+  --wd-glass: #f6eeda;
+  --wd-meadow: #9aa66c;
+  --wd-runner: #f3ede2;
+  --wd-petal-line: #c98a82;
+
+  /* What is in the air: petals, the lanterns' flames, the low sun's motes, stars. */
+  --wd-petal: #e9aca4;
+  --wd-petal-white: #fffaf5;
+  --wd-petal-edge: rgb(150 86 80 / 0.6);
+  --wd-flame: rgb(255 196 104 / 0.75);
+  --wd-flame-core: #fff7df;
+  --wd-mote: rgb(255 214 140 / 0.8);
+  --wd-mote-core: #fff8e6;
+  --wd-star: #e9eef6;
+
+  /* The light of each moment. */
+  --wd-glow-celebration: rgb(244 224 192 / 0.72);
+  --wd-glow-golden: rgb(247 172 108 / 0.85);
+  --wd-glow-vows: rgb(222 234 247 / 0.9);
+  --wd-alpenglow: #f2a27c;
+  --wd-dusk-sky: rgb(255 190 132 / 0.5);
+  --wd-dusk-land: rgb(255 216 160 / 0.32);
+  --wd-morning: rgb(230 240 251 / 0.45);
+  --wd-haze: rgb(255 255 255 / 0.6);
+}
+
+[data-theme='dark'] .wedding-sketch {
+  --wd-ink: #b4bdc7;
+  --wd-paper: #1f2826;
+  --wd-skin: #a8897a;
+  --wd-gown: #dcdad3;
+  --wd-veil: #d9dde2;
+  --wd-suit: #2a2f37;
+  --wd-grey: #7d848d;
+  --wd-sage: #6e7d68;
+  --wd-hat: #4c4741;
+  --wd-green: #556a51;
+  --wd-blush: #b68d89;
+  --wd-rose: #9c7877;
+  --wd-navy: #333d55;
+  --wd-dusty: #6b7f94;
+  --wd-mustard: #9c8048;
+  --wd-burgundy: #6a3940;
+  --wd-beige: #8f826f;
+  --wd-olive: #626448;
+  --wd-cream: #b3ac9c;
+  --wd-phone: #15181c;
+  --wd-hair-dark: #1d1814;
+  --wd-hair-brown: #4b3627;
+  --wd-hair-blond: #9a8559;
+  --wd-hair-red: #84452f;
+  --wd-hair-grey: #8a8780;
+
+  --wd-wood: #6c5440;
+  --wd-chair: #858d96;
+  --wd-glass: #c9b98e;
+  --wd-meadow: #3c4a3a;
+  --wd-runner: #3b423c;
+  --wd-petal-line: #9b6f6a;
+
+  --wd-petal: #c29a96;
+  --wd-petal-white: #d9d6d0;
+  --wd-petal-edge: rgb(40 28 28 / 0.5);
+  --wd-flame: rgb(255 184 96 / 0.85);
+  --wd-flame-core: #fff1d2;
+  --wd-mote: rgb(255 206 140 / 0.7);
+  --wd-mote-core: #fff2dc;
+
+  --wd-glow-celebration: rgb(150 174 212 / 0.2);
+  --wd-glow-golden: rgb(214 140 104 / 0.32);
+  --wd-glow-vows: rgb(176 196 226 / 0.26);
+  --wd-alpenglow: #c98a7a;
+  --wd-dusk-sky: rgb(255 176 140 / 0.42);
+  --wd-dusk-land: rgb(255 214 170 / 0.3);
+  --wd-morning: rgb(160 184 214 / 0.12);
+  --wd-haze: rgb(176 194 216 / 0.22);
+}
+
+/* By moonlight each plane has its own paper (as on the other pages): the far ridges hazy, the snow pale, the forest and meadow darkest. */
+[data-theme='dark'] .wedding-sketch .wd-plane-far {
+  --sk-paper: #283242;
+}
+
+[data-theme='dark'] .wedding-sketch .wd-plane-peak {
+  --sk-paper: #5b6a7c;
+  --sk-ink: #10151b;
+}
+
+[data-theme='dark'] .wedding-sketch .wd-plane-hill {
+  --sk-paper: #222c39;
+}
+
+[data-theme='dark'] .wedding-sketch .wd-plane-forest {
+  --sk-paper: #18211f;
+  --sk-ink: #4f6460;
+}
+
+[data-theme='dark'] .wedding-sketch .wd-plane-meadow {
+  --sk-paper: #1f2826;
+  --sk-ink: #6b7d78;
+}
+
+/* The chairs pale grey in the moonlight, their pencil darker than they are, so row stands out from row. */
+[data-theme='dark'] .wedding-sketch .wd-plane-stand {
+  --sk-ink: #1b2126;
+}
+
+/* ── The light of each moment ──────────────────────────────────────────── */
+
+/* Each moment's light comes in with it, slowly, as the light of the day changes. */
+.wd-light {
+  opacity: 0;
+  transition: opacity 3.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sk-root[data-moment='celebration'] .wd-for-celebration,
+.sk-root[data-moment='golden'] .wd-for-golden,
+.sk-root[data-moment='vows'] .wd-for-vows {
+  opacity: 1;
+}
+
+.wd-glow {
+  background: radial-gradient(closest-side, var(--wd-glow), transparent);
+}
+
+.wd-for-celebration > .wd-glow {
+  --wd-glow: var(--wd-glow-celebration);
+}
+
+.wd-for-golden > .wd-glow {
+  --wd-glow: var(--wd-glow-golden);
+}
+
+.wd-for-vows > .wd-glow {
+  --wd-glow: var(--wd-glow-vows);
+}
+
+/*
+ * At golden hour the peak glows, and the low sun warms everything, most of
+ * all round where it is going down (on the right, away from the page's words);
+ * the warmth fades out towards the top, where the sky goes on above the drawing.
+ */
+.wd-alpenglow {
+  mix-blend-mode: multiply;
+}
+
+.sk-root[data-moment='golden'] .wd-alpenglow {
+  opacity: 0.75;
+}
+
+.wd-dusk {
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse 62% 80% at 74% 26%, var(--wd-dusk-sky), transparent 78%),
+    linear-gradient(to bottom, transparent 38%, var(--wd-dusk-land) 72%);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%);
+}
+
+[data-theme='dark'] .wedding-sketch :is(.wd-alpenglow, .wd-dusk) {
+  mix-blend-mode: soft-light;
+}
+
+/* At the vows, morning: a cool, clear sky, and haze lying in the valley below the peak. */
+.wd-morning {
+  background: linear-gradient(to bottom, var(--wd-morning), transparent 52%);
+}
+
+.wd-haze {
+  background: linear-gradient(to bottom, transparent 50%, var(--wd-haze) 64%, color-mix(in srgb, var(--wd-haze) 40%, transparent) 69%, transparent 74%);
+}
+
+/* Stars come out only by night. */
+.wd-stars {
+  display: none;
+}
+
+[data-theme='dark'] .wd-stars {
+  display: block;
+}
+
+.wd-star {
+  opacity: var(--o2);
+  background: radial-gradient(closest-side, var(--wd-star), transparent);
+}
+
+/* Each star glimmers on its own slow rhythm: a breath in and out takes twice --p, and its loop holds three, none quite as bright as another. */
+.sk-root[data-play='on'] .wd-star {
+  animation: wd-glimmer calc(var(--p) * 6) ease-in-out var(--pd) infinite;
+}
+
+@keyframes wd-glimmer {
+  0%,
+  33.33%,
+  66.67%,
+  100% {
+    opacity: var(--o1);
+  }
+  16.67% {
+    opacity: var(--o2);
+  }
+  50% {
+    opacity: calc(var(--o2) * 0.8);
+  }
+  83.33% {
+    opacity: calc(var(--o2) * 0.92);
+  }
+}
+
+/* ── Drawing on ────────────────────────────────────────────────────────── */
+
+/* A shape is paper as soon as the pen reaches it, and takes its colour once its figure is drawn. */
+.wd-shape {
+  opacity: 0;
+  fill: var(--c);
+}
+
+.sk-root[data-play='on'] .wd-shape {
+  animation:
+    sk-fade var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) both,
+    wd-wash 1.3s cubic-bezier(0.4, 0, 0.2, 1) var(--dw) both;
+}
+
+.sk-root:is([data-play='static'], [data-drawn]) .wd-shape {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes wd-wash {
+  from {
+    fill: var(--wd-paper);
+  }
+}
+
+/* ── The people's life ─────────────────────────────────────────────────── */
+
+/*
+ * Each moving part turns about its own point (its transform-origin), from the
+ * pose it is drawn in, and begins once its figure is drawn (--pd). A swing
+ * takes --p; its loop holds two of them.
+ */
+.sk-root[data-play='on'] .wd-swing {
+  animation: wd-swing calc(var(--p) * 2) linear var(--pd) infinite both;
+}
+
+.sk-root[data-play='on'] .wd-pump {
+  animation: wd-pump var(--p) cubic-bezier(0.3, 0, 0.3, 1) var(--pd) infinite both;
+}
+
+/* A burst of clapping and a rest takes --p; its loop holds two of them. */
+.sk-root[data-play='on'] .wd-clap {
+  animation: wd-clap calc(var(--p) * 2) linear var(--pd) infinite both;
+}
+
+.sk-root[data-play='on'] .wd-flutter {
+  animation: wd-flutter var(--p) ease-in-out var(--pd) infinite both;
+}
+
+.sk-root[data-play='on'] .wd-tilt {
+  animation: wd-tilt var(--p) ease-in-out var(--pd) infinite both;
+}
+
+.sk-root[data-play='on'] .wd-lean {
+  animation: wd-lean var(--p) ease-in-out var(--pd) infinite both;
+}
+
+/*
+ * A pendulum's swing, out to one side and back through rest to the other, and
+ * again a little less (a loop that comes round less often asks less of the
+ * page): a bouquet waved, a skirt swishing, someone swaying.
+ */
+@keyframes wd-swing {
+  0%,
+  25%,
+  50%,
+  75% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+  12.5% {
+    rotate: var(--a);
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  37.5% {
+    rotate: calc(var(--a) * -1);
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  62.5% {
+    rotate: calc(var(--a) * 0.8);
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  87.5% {
+    rotate: calc(var(--a) * -0.8);
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/* A fist punched up into the air, twice, and a rest. */
+@keyframes wd-pump {
+  0%,
+  46%,
+  100% {
+    rotate: 0deg;
+  }
+  10% {
+    rotate: calc(var(--a) * -1);
+  }
+  22% {
+    rotate: calc(var(--a) * 0.25);
+  }
+  33% {
+    rotate: calc(var(--a) * -0.75);
+  }
+}
+
+/* Clapping in bursts: hands apart and together five times and held together a moment, then four times and held. */
+@keyframes wd-clap {
+  0%,
+  5%,
+  10%,
+  15%,
+  20%,
+  50%,
+  55%,
+  60%,
+  65% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  2.5%,
+  7.5%,
+  12.5%,
+  17.5%,
+  52.5%,
+  57.5%,
+  62.5% {
+    rotate: var(--a);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+  }
+  22.5%,
+  67.5% {
+    rotate: calc(var(--a) * 0.7);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+  }
+  25%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/* A veil lifting in the breeze and settling, billowing a little as it goes. */
+@keyframes wd-flutter {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  28% {
+    rotate: var(--a);
+    scale: 1.025 0.985;
+  }
+  62% {
+    rotate: calc(var(--a) * -0.45);
+    scale: 0.99 1.01;
+  }
+}
+
+/* A head turned now and then, to say something to a neighbour. */
+@keyframes wd-tilt {
+  0%,
+  52%,
+  100% {
+    rotate: 0deg;
+  }
+  62%,
+  86% {
+    rotate: var(--a);
+  }
+}
+
+/* The two of them leaning in to each other now and then, at the arbour. */
+@keyframes wd-lean {
+  0%,
+  44%,
+  100% {
+    rotate: 0deg;
+  }
+  58%,
+  84% {
+    rotate: var(--a);
+  }
+}
+
+/* ── What is in the air ────────────────────────────────────────────────── */
+
+/*
+ * Petals, each drifting down its own way and tumbling as it falls, fading in
+ * as it is thrown and out as it lands. How far is a share of the petal's own
+ * size (--tx, --ty, --sw), so all of it is left to the compositor.
+ */
+.wd-petal {
+  aspect-ratio: 1.55;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.sk-root[data-play='on'] .wd-petal {
+  animation: wd-fall var(--p) linear var(--pd) infinite;
+}
+
+@keyframes wd-fall {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  9%,
+  84% {
+    opacity: 0.95;
+  }
+  100% {
+    translate: var(--tx) var(--ty);
+    opacity: 0;
+  }
+}
+
+.wd-tumble {
+  border-radius: 100% 0;
+  background: var(--wd-petal);
+  box-shadow: inset 0 0 0 0.6px var(--wd-petal-edge);
+}
+
+.wd-petal-white {
+  background: var(--wd-petal-white);
+}
+
+/*
+ * In the time it takes to fall, it sways from side to side four times, flips
+ * over four times and spins round twice (--turn: which way), each in step with
+ * its fall, so it comes round no more often than that. The sway and the flips
+ * ease to and fro; the spin keeps an even pace.
+ */
+.sk-root[data-play='on'] .wd-tumble {
+  animation: wd-tumble var(--p) linear var(--pd) infinite;
+}
+
+@keyframes wd-tumble {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
+    translate: calc(var(--sw) * -1) 0;
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  12.5%,
+  62.5% {
+    translate: var(--sw) 0;
+    scale: 1 0.24;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  37.5%,
+  87.5% {
+    translate: var(--sw) 0;
+    scale: 1 0.32;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: calc(var(--turn, 1) * 180deg);
+  }
+  50% {
+    rotate: calc(var(--turn, 1) * 360deg);
+  }
+  75% {
+    rotate: calc(var(--turn, 1) * 540deg);
+  }
+  100% {
+    rotate: calc(var(--turn, 1) * 720deg);
+  }
+}
+
+/* A lantern's flame: a warm glow round it, flickering. */
+.wd-flame {
+  width: calc(var(--s) * 100cqw / 2400);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wd-flame-core) 7%, var(--wd-flame) 20%, color-mix(in srgb, var(--wd-flame) 30%, transparent) 46%, transparent);
+}
+
+.sk-root[data-play='on'] .wd-flame {
+  animation: wd-flicker var(--p) ease-in-out var(--pd) infinite alternate;
+}
+
+@keyframes wd-flicker {
+  0% {
+    opacity: 0.72;
+    scale: 0.94;
+  }
+  35% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  70% {
+    opacity: 0.84;
+    scale: 0.98;
+  }
+  100% {
+    opacity: 0.96;
+    scale: 1.02;
+  }
+}
+
+/* Motes in the low sun: each wanders a small loop of its own (about `--r` units across), glowing and fading as it goes. */
+.wd-wander {
+  --ru: calc(var(--r, 16) * 100cqw / 2400);
+}
+
+.sk-root[data-play='on'] .wd-wander {
+  animation: wd-wander var(--p, 12s) ease-in-out var(--pd, 0s) infinite;
+}
+
+@keyframes wd-wander {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: var(--ru) calc(var(--ru) * -0.6);
+  }
+  50% {
+    translate: calc(var(--ru) * 0.3) calc(var(--ru) * -1.2);
+  }
+  75% {
+    translate: calc(var(--ru) * -0.7) calc(var(--ru) * -0.5);
+  }
+}
+
+.wd-mote {
+  width: calc(var(--s, 2.4) * 0.2cqw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wd-mote-core) 16%, var(--wd-mote) 40%, transparent);
+}
+
+/* ── Still ─────────────────────────────────────────────────────────────── */
+
+/* Nothing moves while the drawing is scrolled out of view. */
+.sk-root[data-active='false'] :is(.wd-swing, .wd-pump, .wd-clap, .wd-flutter, .wd-tilt, .wd-lean, .wd-petal, .wd-tumble, .wd-flame, .wd-wander, .wd-star) {
+  animation-play-state: paused;
+}
+
+/* With reduced motion the drawing is the first moment, finished and still. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.wd-swing, .wd-pump, .wd-clap, .wd-flutter, .wd-tilt, .wd-lean, .wd-petal, .wd-tumble, .wd-flame, .wd-wander, .wd-star) {
+    animation: none !important;
+  }
+}

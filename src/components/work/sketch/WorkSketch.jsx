@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useIsPresent, useMotionValue, useScroll } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PACE, PAPER, VIEW_H, VIEW_W } from '@/components/sketch/pencil'
+import { PACE, VIEW_H, VIEW_W } from '@/components/sketch/pencil'
+import { Mist, ScenePlane } from '@/components/sketch/ScenePlane'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
 import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useSketchPlayback } from '@/components/sketch/sketchFrame'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -53,57 +54,6 @@ function usePrebuild(ready) {
 }
 
 /* ── the planes of a drawing ────────────────────────────────────────────── */
-
-/** One plane: its paper, colour washes and pencil lines, painted in order. */
-function ScenePlane({ plane, id }) {
-  return (
-    <Plane className={plane.className}>
-      {plane.items.map((item, index) => {
-        const key = `${id}-${index}`
-        if (item.type === 'paper') return <path key={key} d={item.d} fill={PAPER} />
-        if (item.type === 'wash') {
-          return (
-            <Fade key={key} at={item.at} dur={item.dur}>
-              <path d={item.d} fill={item.color} fillOpacity={item.opacity} />
-            </Fade>
-          )
-        }
-        if (item.type === 'gradient') {
-          return (
-            <Fade key={key} at={item.at} dur={item.dur}>
-              <defs>
-                <linearGradient id={key} x1="0" y1="0" x2={item.to[0]} y2={item.to[1]}>
-                  {item.stops.map(([offset, color, opacity]) => (
-                    <stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
-                  ))}
-                </linearGradient>
-              </defs>
-              <path d={item.d} fill={`url(#${key})`} />
-            </Fade>
-          )
-        }
-        return <Strokes key={key} list={item.list} />
-      })}
-    </Plane>
-  )
-}
-
-/** Mist lying in a valley, drifting slowly along it and thinning and thickening as it goes. */
-function Mist({ bands }) {
-  return (
-    <div className="sk-fade absolute inset-0" style={timing(TIMING.life - 0.4, 3)}>
-      {bands.map((band, index) => (
-        <div
-          key={index}
-          className="sk-drift absolute"
-          style={{ ...boxStyle({ x: band.x - band.w / 2, y: band.y - band.h / 2, w: band.w, h: band.h }), '--dx': `${(band.drift / band.w) * 100}%`, '--p': `${band.period}s`, '--pd': `${-index * 7}s` }}
-        >
-          <div className="sk-mist sk-breathe size-full" style={{ '--o1': band.opacity * 0.55, '--o2': band.opacity, '--p': `${band.period * 0.6}s` }} />
-        </div>
-      ))}
-    </div>
-  )
-}
 
 /** The sun in the col, or the young moon over the meadow: a washed disc and its pencil edge, with a halo that breathes. */
 function Orb({ orb, kind }) {
@@ -356,7 +306,7 @@ function WorkScene({ variant, reduceMotion }) {
             {scene.planes.map((plane, index) =>
               plane.mist ? (
                 <Layer key={index} depth={mist}>
-                  <Mist bands={plane.mist} />
+                  <Mist bands={plane.mist} at={TIMING.life - 0.4} />
                 </Layer>
               ) : (
                 <Layer key={index} depth={layers[plane.layer]}>
