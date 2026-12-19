@@ -124,7 +124,13 @@ function Ink({ clock, play, shown, theme, session }) {
   return <canvas ref={ref} className="absolute inset-0 size-full transition-opacity duration-[480ms]" style={{ opacity: shown ? 1 : 0 }} />
 }
 
-export function LakeActivity({ active, play, view, session }) {
+/**
+ * The lake's life over the drawing: the paddlers, the photographer and the
+ * couple, drawn (Ink), or in the 3D view once it is chosen (`view`); `shown`
+ * says when the 3D view is the one on show, which the drawing decides, once
+ * its planes are at rest where the 3D view has them.
+ */
+export function LakeActivity({ active, play, view, shown = false, session }) {
   const { theme } = useTheme()
   // An offscreen pause holds the current frame. Reduced motion needs a complete still.
   const playback = !active && play === 'on' ? 'off' : play
@@ -135,7 +141,6 @@ export function LakeActivity({ active, play, view, session }) {
     return () => session?.setVisible(false)
   }, [active, session])
   const solid = view?.mode === '3d'
-  const shown = solid && view.ready
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <div className="sk-fade absolute inset-x-0" style={{ ...timing(START, 1.1), top: pctY(FRAME.top), height: pctY(height) }}>

@@ -76,6 +76,8 @@ function buildBoat(board, pedal = false) {
   const temp = new Vector3()
   const batch = (shape, capacity) => {
     const mesh = new InstancedMesh(shape, cloth, capacity)
+    // Coloured from the start, so the shaders compiled before the first frame (Contact3D) are the ones it draws with.
+    mesh.setColorAt(0, colour.set('#ffffff'))
     mesh.frustumCulled = false
     mesh.castShadow = mesh.receiveShadow = true
     mesh.instanceMatrix.setUsage(DynamicDrawUsage)

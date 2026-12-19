@@ -1,4 +1,4 @@
-import { animate, useMotionValue, useScroll } from 'motion/react'
+import { animate, useMotionValue, useMotionValueEvent, useScroll } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { PAPER } from '@/components/sketch/pencil'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
@@ -11,6 +11,9 @@ import '@/components/about/banffSketch.css'
 import './contactSketch.css'
 
 let savedLandscape
+
+/** How long the 3D view takes to fade in or out over the drawing (LakeActivity, and .ct-art in contactSketch.css), in seconds. */
+const SOLID_FADE = 0.48
 
 /** Cache the landscape across visits and prepare it after the page has mounted. */
 function useIdleScene() {
@@ -183,7 +186,10 @@ function SketchShore({ shore, people }) {
  * `paused`: under the scene's 3D view, it holds still with every plane where
  * the drawing has it. `skyAbove`: its sky goes on up past its top edge (as the
  * About page's sketch's does, BanffSketch), for whoever shows it to dissolve
- * into the page there.
+ * into the page there. `lakeView`: the lake's 3D view (ContactSceneViewer);
+ * once it is chosen the planes come to rest, and it fades in over them when
+ * it is ready and they are still, so the two line up as one gives way to the
+ * other.
  */
 export function ContactSketch({ className, paused = false, skyAbove = false, lakeView, session }) {
   const ref = useRef(null)
@@ -193,15 +199,21 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
   const { play, drawn, visible } = useSketchPlayback(ref, scene, reduceMotion)
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-  const solid = lakeView?.mode === '3d' && lakeView.ready
-  const fixed = paused || solid
+  const chosen = lakeView?.mode === '3d'
+  const fixed = paused || chosen
   const pointer = usePointer(!reduceMotion && !fixed)
   const moving = reduceMotion ? 0 : 1
   const settled = useMotionValue(1)
+  // Whether every plane has come to rest where the drawing has it, which is where the 3D view has it too.
+  const [resting, setResting] = useState(false)
+  useMotionValueEvent(settled, 'change', (value) => setResting(value === 0))
   useEffect(() => {
-    const easing = animate(settled, fixed ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, ease: [0.4, 0, 0.2, 1] })
+    // The planes come to rest before the 3D view fades in over the drawing, so nothing shifts as one gives way to
+    // the other; back on the drawing, they part again once the 3D view has faded out.
+    const easing = animate(settled, fixed ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, delay: fixed || reduceMotion ? 0 : SOLID_FADE, ease: [0.4, 0, 0.2, 1] })
     return () => easing.stop()
   }, [fixed, reduceMotion, settled])
+  const solid = chosen && lakeView.ready && resting
   const glow = useDepth(scrollYProgress, pointer, 36 * moving, 2 * moving, settled)
   const clouds = useDepth(scrollYProgress, pointer, 44 * moving, 3 * moving, settled)
   const far = useDepth(scrollYProgress, pointer, 28 * moving, 4 * moving, settled)
@@ -309,7 +321,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
               </Layer>
             </div>
             <Layer depth={near}>
-              <LakeActivity play={play} active={visible && !paused} view={lakeView} session={session} />
+              <LakeActivity play={play} active={visible && !paused} view={lakeView} shown={solid} session={session} />
             </Layer>
 
             {/* Tall spruces framing the meadow on the right, each swaying a little in the breeze. */}

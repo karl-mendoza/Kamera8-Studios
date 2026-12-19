@@ -43,6 +43,8 @@ export function createCrew() {
   const add = (name, shape, count, options) => {
     const material = new MeshStandardMaterial({ roughness: 0.68, ...options })
     const mesh = new InstancedMesh(shape, material, count)
+    // Coloured from the start, so the shaders compiled before the first frame (Contact3D) are the ones it draws with.
+    mesh.setColorAt(0, colour.set('#ffffff'))
     mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     mesh.frustumCulled = false
     mesh.castShadow = mesh.receiveShadow = true

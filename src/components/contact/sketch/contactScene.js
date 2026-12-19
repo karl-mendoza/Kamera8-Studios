@@ -129,7 +129,7 @@ export const HORN = [1862, 202]
  * its outline, wide under the col (it reaches above the skyline, which bounds
  * it there) and narrowing down its tongue.
  */
-const GLACIER = [
+export const GLACIER = [
   [1978, 300], [2242, 300], [2236, 420], [2222, 500], [2200, 572], [2174, 630], [2140, 668], [2100, 682],
   [2068, 672], [2050, 640], [2034, 588], [2018, 526], [2000, 450], [1986, 380],
 ]
@@ -146,7 +146,7 @@ function inside(points, x, y) {
 }
 
 /** Where an outline begins and ends along the level y. */
-function spanAt(points, y) {
+export function spanAt(points, y) {
   let left = Infinity
   let right = -Infinity
   for (let index = 0, last = points.length - 1; index < points.length; last = index, index += 1) {
@@ -182,7 +182,7 @@ export const FAR_RIDGE = [
   [1330, 494], [1400, 474], [1470, 456], [1540, 444], [1600, 452], [1660, 440], [1760, 410], [1860, 398], [1960, 404],
   [2040, 418], [2110, 424], [2180, 404], [2250, 386], [2330, 380], [2410, 390], [2470, 398],
 ]
-const FAR_SUMMITS = [210, 556, 930, 1540, 1860, 2330]
+export const FAR_SUMMITS = [210, 556, 930, 1540, 1860, 2330]
 
 /** Forested hills along the left of the lake, in front of the range beyond. */
 export const FOOTHILLS = [
@@ -191,7 +191,7 @@ export const FOOTHILLS = [
 const foothillsAt = heightTable(FOOTHILLS)
 
 /** Where the near range meets the forest along the lake: its foot. */
-const RANGE_FOOT = 800
+export const RANGE_FOOT = 800
 
 /**
  * How the near range's faces lie, left to right: the spurs running down from
@@ -202,7 +202,7 @@ const RANGE_FOOT = 800
  * (`fall`, radians, y down). The horn's west face is parted again by a lesser
  * spur, so it turns to the light in two facets.
  */
-const PARTINGS = [
+export const PARTINGS = [
   [[1290, 410], [1296, 470], [1306, 540], [1318, 620], [1330, 700], [1340, 800]],
   [[1402, 428], [1408, 490], [1418, 560], [1430, 640], [1440, 720], [1446, 800]],
   [[1580, 500], [1584, 560], [1590, 640], [1598, 800]],
@@ -211,7 +211,7 @@ const PARTINGS = [
   [[2100, 462], [2104, 540], [2110, 640], [2118, 800]],
   [[2290, 344], [2300, 420], [2312, 520], [2326, 640], [2340, 800]],
 ]
-const FACES = [
+export const FACES = [
   { light: 0.2, fall: 2.0, lit: true },
   { light: 0.6, fall: 1.02 },
   { light: 0.5, fall: 1.1 },
@@ -233,6 +233,43 @@ function partingAt(points, y) {
 }
 
 /**
+ * The near range's own noise, which places everything in its rock: where the
+ * partings waver, its beds and ledges, its gullies and scree. The 3D view
+ * (contactWorld.js) places its rock with the same.
+ */
+export const rangeNoise = valueNoise(23)
+
+/** How a parting wavers from its line, as a ridge does: in long sweeps and small kinks. */
+const waver = (index, y) => 16 * (rangeNoise(y / 48, index * 7.3) - 0.5) + 5 * (rangeNoise(y / 13 + 40, index * 3.1) - 0.5)
+
+/** Where parting `index` (PARTINGS) crosses the level y, wavering. */
+export const partingX = (index, y) => partingAt(PARTINGS[index], y) + waver(index, y)
+
+/** How far x lies to the right of the couloir's line at y (the parting from the col between the summits). */
+export const couloirOffset = (x, y) => x - partingAt(PARTINGS[2], y) - waver(2, y)
+
+/** The level through the range's layered limestone at a point: its beds dip gently to the east. */
+export const beddingAt = (x, y) => y - 0.12 * (x - HORN[0]) + 10 * rangeNoise(x / 160, 3)
+
+/** Its darker bands along the bedding, broken here and there: 0 … 1. */
+export const bandAt = (x, bedding) => smoothstep(0.56, 0.7, rangeNoise(bedding / 10, x / 260)) * smoothstep(0.25, 0.5, rangeNoise(x / 120 + 11, bedding / 50))
+
+/** The ledges along the bedding, where the snow lies: 0 … 1. */
+export const ledgeAt = (x, bedding) =>
+  smoothstep(0.74, 0.82, rangeNoise(bedding / 5 + 50, x / 180)) * smoothstep(0.35, 0.6, rangeNoise(x / 90 + 31, bedding / 30))
+
+/**
+ * Where the scree begins above the forest (`forest`, where it starts at x):
+ * in cones reaching up into the gullies, each its own height, its sides
+ * straight, at the angle loose stone comes to rest.
+ */
+export function screeTopAt(x, forest) {
+  const phase = x / 104 + 1.7 * rangeNoise(x / 300, 9)
+  const cone = (18 + 24 * rangeNoise(Math.floor(phase) * 3.7, 13)) * (1 - Math.abs(2 * (phase % 1) - 1))
+  return forest - 56 - cone + 12 * (rangeNoise(x / 40, 5) - 0.5)
+}
+
+/**
  * Light and shade on the near range, as a pencil sees it at the end of the
  * day: each face as it is turned to the low sun (FACES), the sunlit ones pale,
  * crossed by the darker bands of the Rockies' layered limestone, the shaded
@@ -243,8 +280,6 @@ function partingAt(points, y) {
  * (0 white paper … 1 the darkest pencil) and the direction strokes run there.
  */
 function rangeLight(ridge, noise, forestAt, glacierAt) {
-  // How a parting wavers from its line, as a ridge does: in long sweeps and small kinks.
-  const waver = (index, y) => 16 * (noise(y / 48, index * 7.3) - 0.5) + 5 * (noise(y / 13 + 40, index * 3.1) - 0.5)
   return (x, y, out) => {
     const top = ridge(x)
     const forest = forestAt(x)
@@ -259,12 +294,12 @@ function rangeLight(ridge, noise, forestAt, glacierAt) {
     }
     // Which face the point is on: how many partings lie to its left.
     let index = 0
-    while (index < PARTINGS.length && partingAt(PARTINGS[index], y) + waver(index, y) <= x) index += 1
+    while (index < PARTINGS.length && partingX(index, y) <= x) index += 1
     const face = FACES[index]
     // The bedding, dipping gently to the east: long bands of darker rock, broken here and there, and snow on the ledges.
-    const bedding = y - 0.12 * (x - HORN[0]) + 10 * noise(x / 160, 3)
-    const band = smoothstep(0.56, 0.7, noise(bedding / 10, x / 260)) * smoothstep(0.25, 0.5, noise(x / 120 + 11, bedding / 50))
-    const ledge = smoothstep(0.74, 0.82, noise(bedding / 5 + 50, x / 180)) * smoothstep(0.35, 0.6, noise(x / 90 + 31, bedding / 30))
+    const bedding = beddingAt(x, y)
+    const band = bandAt(x, bedding)
+    const ledge = ledgeAt(x, bedding)
     // Lower down, the faces' light and shade give way to the even slopes at the range's foot.
     const form = 1 - 0.6 * Math.max(smoothstep(200, 420, depth), smoothstep(540, 700, y))
     if (face.lit) {
@@ -282,7 +317,7 @@ function rangeLight(ridge, noise, forestAt, glacierAt) {
     }
     out.tone = lerp(out.tone, 0.03, ledge * 0.9)
     // The couloir from the col: its rock walls darker, snow down its middle, widening as it runs down.
-    const couloir = Math.abs(x - partingAt(PARTINGS[2], y) - waver(2, y))
+    const couloir = Math.abs(couloirOffset(x, y))
     const wall = (1 - smoothstep(8 + 0.06 * depth, 44 + 0.08 * depth, couloir)) * smoothstep(0, 30, depth)
     if ((0.36 + 0.1 * grain) * wall > out.tone) {
       out.tone = (0.36 + 0.1 * grain) * wall
@@ -291,10 +326,7 @@ function rangeLight(ridge, noise, forestAt, glacierAt) {
     out.tone = lerp(out.tone, 0.04, 1 - smoothstep(3 + 0.04 * depth, 6 + 0.06 * depth, couloir))
     // Scree below the cliffs, down to the trees, in cones reaching up into the gullies: pale, a stipple of stones,
     // the strokes short and down the fall line.
-    // Each cone its own height, its sides straight, at the angle loose stone comes to rest.
-    const phase = x / 104 + 1.7 * noise(x / 300, 9)
-    const cone = (18 + 24 * noise(Math.floor(phase) * 3.7, 13)) * (1 - Math.abs(2 * (phase % 1) - 1))
-    const screeTop = forest - 56 - cone + 12 * (noise(x / 40, 5) - 0.5)
+    const screeTop = screeTopAt(x, forest)
     const scree = smoothstep(screeTop - 6, screeTop + 18, y)
     const stones = smoothstep(0.6, 0.82, noise(x / 6 + 70, y / 4.5))
     out.tone = lerp(out.tone, 0.06 + 0.4 * stones, scree)
@@ -305,11 +337,30 @@ function rangeLight(ridge, noise, forestAt, glacierAt) {
   }
 }
 
-const rangeNoise = valueNoise(23)
 export const glacierAt = (x, y) => inside(GLACIER, x + 18 * (rangeNoise(y / 40, 61) - 0.5), y + 10 * (rangeNoise(x / 34, 67) - 0.5))
 
+/** How far a point lies inside the glacier's edge (units; outside it, less than 0), the edge wavering as glacierAt's does. */
+export function glacierInside(x, y) {
+  const qx = x + 18 * (rangeNoise(y / 40, 61) - 0.5)
+  const qy = y + 10 * (rangeNoise(x / 34, 67) - 0.5)
+  let distance = Infinity
+  for (let index = 0, last = GLACIER.length - 1; index < GLACIER.length; last = index, index += 1) {
+    const [ax, ay] = GLACIER[index]
+    const ex = GLACIER[last][0] - ax
+    const ey = GLACIER[last][1] - ay
+    const t = clamp(((qx - ax) * ex + (qy - ay) * ey) / (ex * ex + ey * ey), 0, 1)
+    distance = Math.min(distance, Math.hypot(qx - ax - ex * t, qy - ay - ey * t))
+  }
+  return inside(GLACIER, qx, qy) ? distance : -distance
+}
+
+/** The near range's skyline as the pencil draws it: rugged and trembling a little, from the scene's own random numbers. */
+const rangeOutline = (rand) => tremor(rugged(RIDGE, rand, { depth: 2, factor: 0.07 }), rand, { step: 7, amount: 0.45 })
+/** The range beyond's, the same way. */
+const farOutline = (rand) => tremor(rugged(FAR_RIDGE, rand, { depth: 2, factor: 0.06 }), rand, { step: 9, amount: 0.45 })
+
 function buildRange(rand) {
-  const outline = tremor(rugged(RIDGE, rand, { depth: 2, factor: 0.07 }), rand, { step: 7, amount: 0.45 })
+  const outline = rangeOutline(rand)
   const ridge = heightTable(outline)
   // Where the forest begins on the lower slopes; on the low shoulder at the left, it covers the skyline itself.
   const forestAt = (x) => Math.max(treelineAt(x), ridge(x) + 4)
@@ -462,7 +513,7 @@ function buildSlopeForest(rand, forestAt) {
 }
 
 function buildFar(rand, hiddenAt) {
-  const outline = tremor(rugged(FAR_RIDGE, rand, { depth: 2, factor: 0.06 }), rand, { step: 9, amount: 0.45 })
+  const outline = farOutline(rand)
   const ridge = heightTable(outline)
   const side = fallSides(FAR_SUMMITS, ridge)
   const noise = valueNoise(31)
@@ -865,7 +916,15 @@ function buildParticles(rand) {
 
 /* ── the scene ───────────────────────────────────────────────────────────── */
 
-export function buildScene(seed = 2024, pace = 0.69) {
+/** The seed the drawing is made from, so it is drawn the same on every visit. */
+export const SCENE_SEED = 2024
+
+/** The two ranges' skylines, exactly as the drawing has them, for the 3D view to stand its mountains on. */
+export function sceneOutlines(seed = SCENE_SEED) {
+  return { range: rangeOutline(random(seed)), far: farOutline(randomFrom(seed, 1 << 20)) }
+}
+
+export function buildScene(seed = SCENE_SEED, pace = 0.69) {
   // Nearer planes first: each one hides what lies behind it, so nothing hidden is drawn.
   const range = buildRange(random(seed))
   const far = buildFar(randomFrom(seed, 1 << 20), (x) => Math.min(x >= 968 ? range.ridge(x) : Infinity, x < 1010 ? foothillsAt(x) + 8 : Infinity, 800))
