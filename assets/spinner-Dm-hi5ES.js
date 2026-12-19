@@ -1,0 +1,1 @@
+import{a as e}from"./dist-yowGwGf9.js";import{t}from"./react-CxjVg_M2.js";var n=t();function r({className:t}){return(0,n.jsx)(`span`,{"aria-hidden":`true`,className:e(`inline-block size-5 animate-spin rounded-full border border-current border-t-transparent`,t)})}export{r as t};
