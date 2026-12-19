@@ -1,5 +1,6 @@
 import { Languages, LoaderCircle, LocateFixed, Layers, Maximize2, Minimize2, Minus, Plus, Volume2, VolumeX } from 'lucide-react'
 import { Popover } from 'radix-ui'
+import { LanguageFlag } from '@/components/sketch/LanguageFlag'
 import { cn } from '@/utils/cn'
 
 /** Small cube icons for the views, each with the face it looks at filled, as a draughtsman's views are drawn. */
@@ -78,7 +79,7 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
           aria-label={`Voice language: ${labelOf(language)}`}
           title="Voice language"
         >
-          <Languages aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
+          {language === ORIGINAL.code ? <Languages aria-hidden="true" className="size-3.5" strokeWidth={1.6} /> : <LanguageFlag code={language} />}
           <span aria-hidden="true">{language === ORIGINAL.code ? 'Orig' : language}</span>
         </Popover.Trigger>
         <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={8} aria-label="Voice language" className={cn(PANEL, 'z-10 max-h-[60vh] overflow-y-auto py-1')}>
@@ -95,6 +96,7 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
                     className={cn(MENU_ITEM, active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
                   >
                     <span aria-hidden="true" className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
+                    <LanguageFlag code={code} />
                     {label}
                     {note ? <span className="font-normal tracking-normal normal-case opacity-70">{note}</span> : null}
                   </button>
