@@ -1,8 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { builtWedding } from './weddingScene'
+import { isLanguage, ORIGINAL, speech, spokenLanguages, wakeSpeech } from './weddingSpeech'
 
 /** How often the sound looks ahead by the drawing's clock (ms). */
 const TICK = 100
+/** Where the language chosen for the voices is kept between visits. */
+const LANGUAGE_KEY = 'kamera8-weddings-voice'
+
+function savedLanguage() {
+  try {
+    const code = window.localStorage.getItem(LANGUAGE_KEY)
+    return isLanguage(code) ? code : ORIGINAL
+  } catch {
+    return ORIGINAL
+  }
+}
+
+/** The languages the device can speak, kept up to date: browsers list their voices only after a while, and may add more. */
+function useSpokenLanguages() {
+  const [languages, setLanguages] = useState(() => spokenLanguages())
+  useEffect(() => {
+    const engine = speech()
+    if (!engine) return undefined
+    const update = () => setLanguages(spokenLanguages(engine))
+    update()
+    engine.addEventListener?.('voiceschanged', update)
+    return () => engine.removeEventListener?.('voiceschanged', update)
+  }, [])
+  return languages
+}
 
 const contextClass = () => (typeof window === 'undefined' ? null : (window.AudioContext ?? window.webkitAudioContext ?? null))
 
@@ -17,6 +43,11 @@ const loadMixer = () => import('./weddingAudio')
  * paused, the tab hidden). Its audio context is made, and woken, by the click
  * that first turns it on, as some browsers allow sound to start only then; the
  * mixer takes it over once it has been fetched.
+ *
+ * The voices speak in no language (`language` 'original'), or in one the
+ * visitor chooses (`setLanguage`, from `languages`: those the device has a
+ * voice for; weddingSpeech.js), kept between visits. `toggleEnglish` goes to
+ * English, and back to the language before it.
  */
 export function useWeddingSound(clockRef) {
   const [available] = useState(() => contextClass() !== null)
@@ -28,6 +59,12 @@ export function useWeddingSound(clockRef) {
   const wanted = useRef(false)
   const level = useRef(0.72)
   const gone = useRef(false)
+  const languages = useSpokenLanguages()
+  const [language, setLanguageState] = useState(savedLanguage)
+  const spoken = useRef(language)
+  // The language English is toggled back to.
+  const before = useRef(language === 'en' ? ORIGINAL : language)
+  const [previous, setPrevious] = useState(language === 'en' ? ORIGINAL : language)
 
   // While on: a look ahead every tick (once the mixer is here), and at once when the tab is hidden or shown again.
   useEffect(() => {
@@ -86,7 +123,7 @@ export function useWeddingSound(clockRef) {
         loadMixer()
           .then(({ createWeddingMixer }) => {
             if (gone.current || context.current !== made) return
-            const player = createWeddingMixer(() => made, builtWedding(), level.current)
+            const player = createWeddingMixer(() => made, builtWedding(), level.current, { language: spoken.current })
             mixer.current = player
             player.ready.catch(() => {
               if (mixer.current !== player) return
@@ -103,8 +140,9 @@ export function useWeddingSound(clockRef) {
             fail('The scene’s sound could not load. Try again.')
           })
       }
-      // Woken from the click itself: browsers let sound start only from one.
+      // Woken from the click itself: browsers let sound start only from one (speech too, in some).
       if (want) context.current.resume?.().catch(() => {})
+      if (want && spoken.current !== ORIGINAL) wakeSpeech()
       wanted.current = want
       setOn(want)
     },
@@ -117,5 +155,26 @@ export function useWeddingSound(clockRef) {
     mixer.current?.volume(value)
   }, [])
 
-  return { available, on, toggle, volume, setVolume, error }
+  /** The voices in `code` (or 'original'), from a click: kept, and spoken from the next line on. */
+  const setLanguage = useCallback((code) => {
+    if (!isLanguage(code)) return
+    if (code !== 'en') {
+      before.current = code
+      setPrevious(code)
+    }
+    spoken.current = code
+    setLanguageState(code)
+    mixer.current?.language(code)
+    if (code !== ORIGINAL) wakeSpeech()
+    try {
+      window.localStorage.setItem(LANGUAGE_KEY, code)
+    } catch {
+      // Chosen for this visit only.
+    }
+  }, [])
+
+  /** English, or back from it to the language before. */
+  const toggleEnglish = useCallback(() => setLanguage(spoken.current === 'en' ? before.current : 'en'), [setLanguage])
+
+  return { available, on, toggle, volume, setVolume, error, language, languages, setLanguage, toggleEnglish, previous }
 }

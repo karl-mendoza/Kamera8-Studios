@@ -19,12 +19,21 @@
  * head and ears, HRTF, for the voices). The guests and the voices sound a
  * little in the meadow's echo.
  *
+ * The voices can speak a language instead (`language`, chosen by the visitor:
+ * weddingSpeech.js): then what the couple and the officiant say is said in
+ * words (weddingWords.js) by the browser's own speech voices, still one at a
+ * time, the crowd turned down under them. The browser speaks them itself, so
+ * they come from in front, not from where each stands, and the meadow's echo
+ * is not on them. Laughs and cheers are as ever.
+ *
  * A recording can stand in for any line of the score: put it in
  * src/assets/sounds/, import it here, and add it to RECORDED by the line's id
  * (weddingSound.js: "celebration/groom/1", "vows/officiant/2" …).
  */
 import { bedsAt, CLAPS, scoreOf } from './weddingSound'
+import { deliveryOf, ORIGINAL, speech, voiceFor } from './weddingSpeech'
 import { birdsong, clap, cricketsMaker, meadowEcho, murmurMaker, RATE, rustle, voiceLine, whistle, windMaker } from './weddingVoices'
+import { CEREMONY, wordsOf } from './weddingWords'
 
 /** Recordings that stand in for lines of the score, by the line's id (none yet: every line is made). */
 const RECORDED = {}
@@ -49,6 +58,10 @@ const BEDS = {
   crickets: { level: 0.35, bus: 'ambience', make: () => cricketsMaker(37), rate: RATE },
   murmur: { level: 0.5, bus: 'crowd', make: () => murmurMaker(43), rate: RATE / 2 },
 }
+/** How loud a spoken line is beside the made sounds; how late one may start before it is let go (ms, but never in the ceremony); how long the crowd is held down for a line still being spoken. */
+const SPOKEN = 0.9
+const LATE = 2500
+const HELD = 30
 /** Where we stand: the drawing's eye. */
 const EAR = [0, 1.1, 0]
 
@@ -77,7 +90,7 @@ function placeNode(node, [x, y, z], setter = 'setPosition', prefix = 'position')
  * `makeContext` gives it its audio context; `scene` is the drawing
  * (weddingScene.js), whose people it scores.
  */
-export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = AHEAD } = {}) {
+export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = AHEAD, language: initialLanguage = ORIGINAL } = {}) {
   const context = makeContext()
   const realtime = typeof context.startRendering !== 'function'
   // Held under full scale, so that a cheer over the claps never clips.
@@ -139,6 +152,12 @@ export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = 
   let speakingUntil = 0
   let restoreAt = -Infinity
   const recordings = {}
+  /** The language the voices speak; the line being spoken in it, those waiting to be, and those set for later. */
+  let language = initialLanguage
+  let talking = null
+  let watchdog
+  const waiting = []
+  const timers = new Set()
 
   // Any recordings, fetched and decoded; one that fails is made instead.
   const ready = Promise.all(
@@ -204,8 +223,105 @@ export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = 
     for (const name of Object.keys(DUCKED)) buses[name].gain.setTargetAtTime(BUSES[name], restoreAt, 0.3)
   }
 
+  /** The crowd and the meadow back up, someone having finished speaking at `at` (the context's time). */
+  function release(at) {
+    for (const name of Object.keys(DUCKED)) {
+      buses[name].gain.cancelScheduledValues(at)
+      buses[name].gain.setTargetAtTime(BUSES[name], at + 0.12, 0.3)
+    }
+    restoreAt = at + 0.12
+  }
+
+  /** A line in the chosen language, where it has words there and the device a voice for it: what is said, by which voice, how. */
+  function spokenOf(cue) {
+    if (language === ORIGINAL || cue.sound !== 'voice' || cue.bus !== 'dialogue' || cue.line.kind !== 'say') return null
+    const engine = speech()
+    const text = engine ? wordsOf(language, cue.line) : null
+    if (!text) return null
+    const delivery = deliveryOf(cue.line)
+    const voice = voiceFor(language, delivery.who, engine)
+    return voice ? { text, voice, engine, ...delivery } : null
+  }
+
+  /**
+   * A line in words, to be said at `when` (the context's time), or as soon after as whoever is speaking has finished:
+   * after a made line, when it ends; after one said in words, in its turn (speakNext).
+   */
+  function sayAloud(cue, spoken, when) {
+    const wait = Math.max(0, when - context.currentTime, talking ? 0 : speakingUntil - context.currentTime)
+    const item = { cue, spoken, turn: score.turn, due: performance.now() + wait * 1000 }
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      speakNext(item)
+    }, wait * 1000)
+    timers.add(timer)
+  }
+
+  /** Say a line now, unless someone is still speaking (then it waits its turn) or its moment has gone (then it goes). */
+  function speakNext(item) {
+    if (!active || disposed) return
+    if (talking) {
+      waiting.push(item)
+      return
+    }
+    const late = performance.now() - item.due
+    if (score?.turn !== item.turn || (late > LATE && !CEREMONY.includes(item.cue.line.part))) {
+      speakWaiting()
+      return
+    }
+    const { text, voice, rate, pitch, engine } = item.spoken
+    const utterance = new window.SpeechSynthesisUtterance(text)
+    utterance.voice = voice
+    utterance.lang = voice.lang
+    utterance.rate = rate
+    utterance.pitch = pitch
+    utterance.volume = Math.min(1, volume * item.cue.gain * SPOKEN)
+    talking = utterance
+    const now = context.currentTime
+    speakingUntil = now + HELD
+    duck(now, now + HELD)
+    const done = () => {
+      if (talking !== utterance) return
+      clearTimeout(watchdog)
+      talking = null
+      const at = context.currentTime
+      speakingUntil = at
+      release(at)
+      speakWaiting()
+    }
+    utterance.onend = done
+    utterance.onerror = done
+    // Should the browser never say it has finished, the line is over in a while all the same.
+    clearTimeout(watchdog)
+    watchdog = setTimeout(done, (2 + text.length / (8 * rate)) * 1000)
+    engine.speak(utterance)
+  }
+
+  function speakWaiting() {
+    const item = waiting.shift()
+    if (item) speakNext(item)
+  }
+
+  /** No one speaking in words, nor waiting to: the line being said cut short, the crowd back up. */
+  function hush() {
+    for (const timer of timers) clearTimeout(timer)
+    timers.clear()
+    waiting.length = 0
+    clearTimeout(watchdog)
+    if (!talking) return
+    talking = null
+    speech()?.cancel()
+    speakingUntil = context.currentTime
+    release(context.currentTime)
+  }
+
   /** Set a cue going at `when` (the context's time). A line waits for whoever is speaking, or is let go if its moment has passed. */
   function play(cue, when) {
+    const spoken = spokenOf(cue)
+    if (spoken) {
+      sayAloud(cue, spoken, when)
+      return
+    }
     const buffer = bufferOf(cue, score.turn)
     if (!buffer) return
     const rate = cue.rate ?? 1
@@ -310,7 +426,8 @@ export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = 
     const started = performance.now()
     for (let i = next; i < score.cues.length && score.cues[i].at < t + MAKE_AHEAD; i += 1) {
       if (performance.now() - started > BUDGET) break
-      bufferOf(score.cues[i], score.turn)
+      // Not a line that will be said in words.
+      if (language === ORIGINAL || !spokenOf(score.cues[i])) bufferOf(score.cues[i], score.turn)
     }
     while (next < score.cues.length && score.cues[next].at < t + ahead) {
       const cue = score.cues[next]
@@ -336,6 +453,8 @@ export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = 
       return
     }
     master.gain.setTargetAtTime(0, now, 0.05)
+    // Words are spoken by the browser, past the mix: stopped at once.
+    hush()
     sleepTimer = setTimeout(() => {
       for (const source of live) {
         try {
@@ -365,11 +484,18 @@ export function createWeddingMixer(makeContext, scene, initialVolume, { ahead = 
       volume = value
       if (active) master.gain.setTargetAtTime(VOLUME * value, context.currentTime, 0.035)
     },
+    /** The language the voices speak (weddingSpeech.js), from the next line on; whoever is speaking in words stops. */
+    language(code) {
+      if (code === language) return
+      language = code
+      hush()
+    },
     dispose() {
       if (disposed) return
       disposed = true
       active = false
       clearTimeout(sleepTimer)
+      hush()
       master.gain.cancelScheduledValues(context.currentTime)
       master.gain.setTargetAtTime(0, context.currentTime, 0.02)
       setTimeout(() => {

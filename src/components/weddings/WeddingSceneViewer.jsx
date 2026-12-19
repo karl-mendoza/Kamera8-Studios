@@ -36,7 +36,9 @@ const canDraw3D = () => typeof window !== 'undefined' && 'WebGL2RenderingContext
  * murmur, laughter and applause, the couple and the officiant, the meadow
  * (weddingSound.js, weddingAudio.js), kept in time with the drawing's clock,
  * whichever view shows it. With reduced motion nothing moves, so nothing
- * sounds, and it is not shown.
+ * sounds, and it is not shown. While it is on, the language the couple and the
+ * officiant speak: none (the original voices), English, or another the device
+ * can speak (weddingSpeech.js).
  */
 export function WeddingSceneViewer({ className }) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -87,6 +89,8 @@ export function WeddingSceneViewer({ className }) {
     },
     [select, resetFocus],
   )
+  // While the sound is on, the voices' language sits over the controls: on a phone the hint goes over it.
+  const voiced = audible && sound.on && sound.languages.length > 0
   const notice = failure === 'lost' ? 'The 3D view was interrupted. You can try 3D again.' : 'The 3D view isn’t available on this device.'
 
   return (
@@ -106,12 +110,19 @@ export function WeddingSceneViewer({ className }) {
             onSound={sound.toggle}
             volume={sound.volume}
             onVolume={sound.setVolume}
+            voice={sound.languages.length ? {
+              language: sound.language,
+              previous: sound.previous,
+              languages: sound.languages,
+              onLanguage: sound.setLanguage,
+              onEnglish: sound.toggleEnglish,
+            } : null}
             {...navigation.toolbar}
             views={weddingViewOptions}
             onPrefetch={() => loadWedding3D().catch(() => {})}
           />
           {interactive && hint ? (
-            <p aria-hidden="true" className="pointer-events-none absolute right-3 bottom-16 rounded-full bg-background/85 px-3 py-1.5 text-xs sm:right-64 sm:bottom-6">{hint}</p>
+            <p aria-hidden="true" className={cn('pointer-events-none absolute right-3 rounded-full bg-background/85 px-3 py-1.5 text-xs sm:right-64 sm:bottom-6', voiced ? 'bottom-[6.75rem]' : 'bottom-16')}>{hint}</p>
           ) : null}
           {failure ? (
             <p role="status" className="pointer-events-auto mt-2 rounded-full bg-background/85 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">

@@ -17,6 +17,11 @@
  *                couple next lean in to each other, the guests' "aww"; the
  *                officiant's last words
  *
+ * Each line the couple and the officiant say is marked with the part it plays
+ * (`part`, and which of several: `n`, `side`), for the words it has when the
+ * visitor chooses a language for the voices (weddingWords.js). Marking them
+ * changes nothing in the score itself.
+ *
  * Only one person speaks at a time: each line waits for the one before to
  * finish (the crowd's cheers and laughter may come over them, and are turned
  * down under them, weddingAudio.js). Nothing new begins in a turn's last
@@ -122,6 +127,9 @@ function birds(score, kinds, gain) {
   }
 }
 
+/** The next exchange's number in a turn (from the turn, so the same moment says something else when it comes round). */
+const nextTalk = (score) => (score.talks += 1) + score.turn * 2
+
 /** Keep going while the turn has time and something is still being added (at most `tries` times). */
 function whileTime(score, tries, add) {
   for (let k = 0; k < tries && score.free < score.end - 1.2; k += 1) {
@@ -185,8 +193,9 @@ const SCORES = {
       const gap = between(rand, 1.4, 3.4)
       if (beat < 0.45) {
         // She says something, he answers, and she laughs.
-        say(score, score.free + gap, 'bride', bride, { kind: 'say', voice: 'bride', mood: 'excited', syllables: Math.round(between(rand, 4, 7)) })
-        say(score, score.free, 'groom', groom, { kind: 'say', voice: 'groom', mood: 'warm', syllables: Math.round(between(rand, 4, 8)) })
+        const n = nextTalk(score)
+        say(score, score.free + gap, 'bride', bride, { kind: 'say', voice: 'bride', mood: 'excited', syllables: Math.round(between(rand, 4, 7)), part: 'together', side: 0, n })
+        say(score, score.free, 'groom', groom, { kind: 'say', voice: 'groom', mood: 'warm', syllables: Math.round(between(rand, 4, 8)), part: 'together', side: 1, n })
         if (rand() < 0.6) laughWith(say(score, score.free, 'bride', bride, { kind: 'laugh', voice: 'bride', style: rand() < 0.5 ? 'laugh' : 'giggle', size: 0.8 }))
       } else if (beat < 0.75) {
         // He punches the air again, and someone in the crowd answers him.
@@ -197,7 +206,7 @@ const SCORES = {
         }
       } else {
         // He says something, and she laughs.
-        say(score, score.free + gap, 'groom', groom, { kind: 'say', voice: 'groom', mood: 'excited', syllables: Math.round(between(rand, 3, 6)) })
+        say(score, score.free + gap, 'groom', groom, { kind: 'say', voice: 'groom', mood: 'excited', syllables: Math.round(between(rand, 3, 6)), part: 'proud', n: nextTalk(score) })
         laughWith(say(score, score.free, 'bride', bride, { kind: 'laugh', voice: 'bride', style: 'laugh' }))
       }
     })
@@ -214,8 +223,9 @@ const SCORES = {
     whileTime(score, 12, () => {
       const first = rand() < 0.5 ? 'groom' : 'bride'
       const other = first === 'groom' ? 'bride' : 'groom'
-      say(score, score.free, first, place[first], { kind: 'say', voice: first, mood: 'tender', syllables: Math.round(between(rand, 4, 8)) })
-      say(score, score.free + between(rand, 0.35, 0.8), other, place[other], { kind: 'say', voice: other, mood: 'tender', syllables: Math.round(between(rand, 3, 7)) })
+      const n = nextTalk(score)
+      say(score, score.free, first, place[first], { kind: 'say', voice: first, mood: 'tender', syllables: Math.round(between(rand, 4, 8)), part: 'quiet', side: 0, n })
+      say(score, score.free + between(rand, 0.35, 0.8), other, place[other], { kind: 'say', voice: other, mood: 'tender', syllables: Math.round(between(rand, 3, 7)), part: 'quiet', side: 1, n })
       exchanges += 1
       if (exchanges === 1 || rand() < 0.5) {
         const who = rand() < 0.7 ? 'bride' : 'groom'
@@ -247,12 +257,12 @@ const SCORES = {
     // little, the lines that can go (marked `spare`) go, last first.
     const line = (who, from, words, gap, spare = false) => ({ who, from, words: { ...words, seed: score.seed() }, gap, spare })
     let lines = [
-      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 6, 8)) }, 0),
-      line('groom', groom, { kind: 'say', voice: 'groom', mood: 'earnest', syllables: Math.round(between(rand, 4, 6)), phrases: 2 }, between(rand, 0.4, 0.6)),
-      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 5, 6)), ask: true }, between(rand, 0.3, 0.45), true),
-      line('bride', bride, { kind: 'say', voice: 'bride', mood: 'earnest', syllables: 2 }, between(rand, 0.35, 0.5)),
-      line('bride', bride, { kind: 'say', voice: 'bride', mood: 'earnest', syllables: Math.round(between(rand, 4, 5)) }, 0.2),
-      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 5, 7)) }, between(rand, 0.3, 0.45)),
+      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 6, 8)), part: 'welcome' }, 0),
+      line('groom', groom, { kind: 'say', voice: 'groom', mood: 'earnest', syllables: Math.round(between(rand, 4, 6)), phrases: 2, part: 'vow' }, between(rand, 0.4, 0.6)),
+      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 5, 6)), ask: true, part: 'ask' }, between(rand, 0.3, 0.45), true),
+      line('bride', bride, { kind: 'say', voice: 'bride', mood: 'earnest', syllables: 2, part: 'answer' }, between(rand, 0.35, 0.5)),
+      line('bride', bride, { kind: 'say', voice: 'bride', mood: 'earnest', syllables: Math.round(between(rand, 4, 5)), part: 'promise' }, 0.2),
+      line('officiant', minister, { kind: 'say', voice: 'elder', mood: 'formal', syllables: Math.round(between(rand, 5, 7)), part: 'pronounce' }, between(rand, 0.3, 0.45)),
     ]
     const lean = couple.parts.find((part) => part.anim === 'lean')
     const begin = Math.max(A, aliveAt(officiant, lead)) + 0.4
@@ -296,6 +306,7 @@ export function scoreOf(scene, turn) {
     cues: [],
     free: 0,
     said: {},
+    talks: 0,
     rand: random(0x5eed + turn * 7919),
     seed: () => (seed += 1),
   }

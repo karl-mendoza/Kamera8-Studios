@@ -19,6 +19,7 @@ import {
   wind,
   windMaker,
 } from '@/components/weddings/weddingVoices'
+import { CEREMONY, WORDS } from '@/components/weddings/weddingWords'
 
 const scene = builtWedding()
 const TURNS = 9
@@ -199,6 +200,7 @@ describe('the Weddings scene’s score', () => {
 describe('the Weddings scene’s mixer', () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   /** A stand-in for the browser's audio context: it records what is connected to what, and what is set going when. */
@@ -348,5 +350,105 @@ describe('the Weddings scene’s mixer', () => {
     const spoken = started.filter((source) => !source.loop && busOf(source, master) === dialogue).sort((a, b) => a.at - b.at)
     expect(spoken.length).toBeGreaterThanOrEqual(5)
     for (let i = 1; i < spoken.length; i += 1) expect(spoken[i].at).toBeGreaterThanOrEqual(spoken[i - 1].at + spoken[i - 1].buffer.duration)
+  })
+
+  it('says the couple’s and the officiant’s lines in the chosen language, one at a time, the crowd down under each', () => {
+    vi.useFakeTimers()
+    // A stand-in for the browser's speech engine: each line takes a while to say, then says it is done.
+    const said = []
+    let saying = null
+    let overlapped = false
+    const engine = {
+      getVoices: () => [{ name: 'Samantha', lang: 'en-US' }, { name: 'Daniel', lang: 'en-GB' }],
+      speak(utterance) {
+        if (!utterance.text) return
+        if (saying) overlapped = true
+        saying = utterance
+        said.push(utterance)
+        setTimeout(() => {
+          if (saying !== utterance) return
+          saying = null
+          utterance.onend?.()
+        }, utterance.text.length * 105)
+      },
+      cancel: vi.fn(() => {
+        saying = null
+      }),
+    }
+    vi.stubGlobal('window', { speechSynthesis: engine, SpeechSynthesisUtterance: class { constructor(text) { this.text = text } } })
+    const { context, started, gains } = standIn()
+    const mixer = createWeddingMixer(() => context, scene, 0.8, { language: 'en' })
+    const master = gains[0]
+    const crowd = gains.find((gain) => gain.gain.value === 0.7)
+    const dialogue = gains.find((gain) => gain !== master && gain.gain.value === 1 && gain.outputs.includes(master))
+    mixer.setActive(true)
+    // The vows: the ceremony, said in words, in order, each in its speaker's voice.
+    const score = scores[2]
+    expect(score.name).toBe('vows')
+    const clock = { turn: 2, turnAt: 0, last: null, start: 0, now: 0, read: () => clock.now }
+    for (let k = 0; k * 0.1 < score.length + 4; k += 1) {
+      clock.now = k * 0.1
+      context.currentTime = clock.now
+      mixer.hear(clock)
+      vi.advanceTimersByTime(100)
+    }
+    const parts = score.cues.filter((cue) => cue.line?.kind === 'say').map((cue) => cue.line.part)
+    expect(said.map((utterance) => utterance.text)).toEqual(parts.map((part) => WORDS.en[part]))
+    expect(parts).toEqual(CEREMONY.filter((part) => parts.includes(part)))
+    expect(overlapped).toBe(false)
+    expect(said.find((utterance) => utterance.text === WORDS.en.answer).voice.name).toBe('Samantha')
+    expect(said.find((utterance) => utterance.text === WORDS.en.vow).voice.name).toBe('Daniel')
+    for (const utterance of said) expect(utterance.volume).toBeCloseTo(0.8 * 0.9, 5)
+    // None of them made as well.
+    expect(started.filter((source) => !source.loop && busOf(source, master) === dialogue)).toHaveLength(0)
+    // The crowd down under the lines (kept down from one straight into the next), and back up after the last.
+    const levels = crowd.gain.events.filter(([kind]) => kind === 'target').map(([, level]) => level)
+    expect(levels.filter((level) => Math.abs(level - 0.7 * 0.36) < 1e-9).length).toBeGreaterThanOrEqual(1)
+    expect(levels.at(-1)).toBe(0.7)
+
+    // The celebration: each thing she says and his answer, and what he calls out, none let go for waiting its turn.
+    const celebration = { turn: 6, turnAt: 0, last: null, start: 0, now: 0, read: () => celebration.now }
+    const from = said.length
+    for (let k = 0; k * 0.1 < scores[6].length + 4; k += 1) {
+      celebration.now = k * 0.1
+      context.currentTime = 50 + celebration.now
+      mixer.hear(celebration)
+      vi.advanceTimersByTime(100)
+    }
+    const talk = scores[6].cues.filter((cue) => cue.line?.kind === 'say').map((cue) => cue.line)
+    expect(talk.length).toBeGreaterThanOrEqual(4)
+    expect(said.slice(from).map((utterance) => utterance.text)).toEqual(talk.map((line) => (line.part === 'proud' ? WORDS.en.proud[line.n % WORDS.en.proud.length] : WORDS.en.together[line.n % WORDS.en.together.length][line.side])))
+    expect(overlapped).toBe(false)
+
+    // Back to the original voices: the next turn's lines are made again, none spoken.
+    mixer.language('original')
+    const before = said.length
+    const next = { turn: 3, turnAt: 0, last: null, start: 0, now: 0, read: () => next.now }
+    for (let k = 0; k * 0.1 < scores[3].length; k += 1) {
+      next.now = k * 0.1
+      context.currentTime = 100 + next.now
+      mixer.hear(next)
+      vi.advanceTimersByTime(100)
+    }
+    expect(said).toHaveLength(before)
+    expect(started.filter((source) => !source.loop && busOf(source, master) === dialogue).length).toBeGreaterThan(0)
+
+    // In English again, stopped with the scene: whoever is speaking stops at once, and nothing more is said.
+    mixer.language('en')
+    const third = { turn: 4, turnAt: 0, last: null, start: 0, now: 0, read: () => third.now }
+    let k = 0
+    while (said.length === before && k < 400) {
+      third.now = k * 0.1
+      context.currentTime = 200 + third.now
+      mixer.hear(third)
+      vi.advanceTimersByTime(100)
+      k += 1
+    }
+    expect(said.length).toBe(before + 1)
+    mixer.setActive(false)
+    expect(engine.cancel).toHaveBeenCalled()
+    vi.advanceTimersByTime(20000)
+    expect(said.length).toBe(before + 1)
+    mixer.dispose()
   })
 })
