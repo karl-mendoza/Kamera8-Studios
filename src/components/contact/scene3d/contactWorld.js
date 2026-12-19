@@ -19,10 +19,22 @@ export const meadowZ = (x, y) => lakeZ(y) + (y - nearShoreAt(x)) * 0.03
 // that same point in the site's long-lens framing.
 export const place = (x, y, z) => [(x - FRAME.x) / scale, ((FRAME.y - y) / scale + slope * z) / WATERLINE, z]
 
+/**
+ * The camera's frame on a canvas `aspect` wide for its height: the drawing's frame, with as much more above it as the
+ * canvas is taller than the drawing (where the sky goes on up), so what the drawing shows stays where it is.
+ */
+export function fitFrame(camera, aspect = FRAME.width / FRAME.bottom) {
+  const { x, y, width, bottom } = FRAME
+  const above = Math.max(0, width / aspect - bottom)
+  camera.setViewOffset(width, bottom, width / 2 - x, bottom / 2 - y - above, width, bottom + above)
+}
+
 /** The 3D view's camera: looking down the lake at the framing's slope and showing the drawing's whole frame, so that place puts every point where the drawing has it. */
 export function sceneCamera() {
-  const { x, y, width, bottom } = FRAME
-  const camera = new OrthographicCamera(-x / scale, (width - x) / scale, y / scale, (y - bottom) / scale, 0.1, 210)
+  const { width, bottom } = FRAME
+  // Keep the lake at the drawing’s principal point as the visitor zooms.
+  const camera = new OrthographicCamera(-width / (2 * scale), width / (2 * scale), bottom / (2 * scale), -bottom / (2 * scale), 0.1, 210)
+  fitFrame(camera)
   camera.manual = true
   camera.position.set(0, slope * 105, WATERLINE * 105)
   camera.lookAt(0, 0, 0)

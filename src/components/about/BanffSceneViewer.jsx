@@ -1,3 +1,5 @@
+import { useSceneFullscreen } from '@/hooks/useSceneFullscreen'
+import { handleCameraKey } from '@/components/sketch/cameraKeys'
 import { useInView } from 'motion/react'
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -133,7 +135,6 @@ export function BanffSceneViewer({ className }) {
     return VIEW_NAMES.includes(saved) ? saved : 'front'
   })
   const [stage, setStage] = useState(null)
-  const [fullscreen, setFullscreen] = useState(null)
   const [notice, setNotice] = useState(null)
   const [hint, setHint] = useState(null)
   // Whether the 3D view has been seen: from then on, going back to the drawing is announced too.
@@ -150,6 +151,7 @@ export function BanffSceneViewer({ className }) {
   const mounted = phase !== '2d'
   const interactive = phase === 'entering' || phase === '3d'
   const visible3d = interactive || phase === 'returning'
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useSceneFullscreen(rootRef, interactive)
   const paused = phase !== '2d' && phase !== 'loading'
   const fade = reduceMotion ? 0 : FADE
 
@@ -282,77 +284,6 @@ export function BanffSceneViewer({ className }) {
     setHint(null)
   }, [])
 
-  /* ── full screen ──────────────────────────────────────────────────── */
-
-  const exitFullscreen = useCallback(() => {
-    if (rootRef.current && document.fullscreenElement === rootRef.current) document.exitFullscreen?.().catch(() => {})
-    setFullscreen(null)
-  }, [])
-  // A graphics failure can also happen while the browser is granting a fullscreen request.
-  useEffect(() => {
-    if (fullscreen && phase !== 'entering' && phase !== '3d') exitFullscreen()
-  }, [fullscreen, phase, exitFullscreen])
-
-  const toggleFullscreen = async () => {
-    if (fullscreen) {
-      exitFullscreen()
-      return
-    }
-    const root = rootRef.current
-    if (root?.requestFullscreen) {
-      try {
-        await root.requestFullscreen({ navigationUI: 'hide' })
-        setFullscreen('native')
-        return
-      } catch {
-        // Not allowed here: fill the window instead.
-      }
-    }
-    setFullscreen('window')
-  }
-  useEffect(() => {
-    const changed = () => {
-      if (!document.fullscreenElement) setFullscreen((current) => (current === 'native' ? null : current))
-    }
-    document.addEventListener('fullscreenchange', changed)
-    return () => document.removeEventListener('fullscreenchange', changed)
-  }, [])
-  // Filling the window: the page behind holds still, and Escape returns.
-  useEffect(() => {
-    if (fullscreen !== 'window') return undefined
-    const { documentElement } = document
-    const before = documentElement.style.overflow
-    documentElement.style.overflow = 'hidden'
-    const key = (event) => event.key === 'Escape' && setFullscreen(null)
-    window.addEventListener('keydown', key)
-    return () => {
-      documentElement.style.overflow = before
-      window.removeEventListener('keydown', key)
-    }
-  }, [fullscreen])
-
-  /* ── looking round from the keyboard ──────────────────────────────── */
-
-  const onKeyDown = (event) => {
-    const controls = api.current
-    if (!controls || !interactive || event.ctrlKey || event.metaKey || event.altKey) return
-    const step = event.shiftKey ? 15 : 6
-    const keys = {
-      ArrowLeft: () => controls.turn(step),
-      ArrowRight: () => controls.turn(-step),
-      ArrowUp: () => controls.tilt(step * 0.6),
-      ArrowDown: () => controls.tilt(-step * 0.6),
-      '+': () => controls.zoom(1.25),
-      '=': () => controls.zoom(1.25),
-      '-': () => controls.zoom(0.8),
-      Home: () => controls.setView('front'),
-    }
-    if (keys[event.key]) {
-      event.preventDefault()
-      keys[event.key]()
-    }
-  }
-
   const onMove = useCallback((how) => {
     if (how === 'drag') setHint(null)
     else if (how === 'wheel') {
@@ -385,7 +316,7 @@ export function BanffSceneViewer({ className }) {
           tabIndex={interactive ? 0 : -1}
           aria-hidden={!interactive}
           inert={!interactive}
-          onKeyDown={onKeyDown}
+          onKeyDown={event => interactive && handleCameraKey(event, api.current)}
           className={cn(
             'absolute inset-0 outline-none transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:ring-inset',
             visible3d ? 'opacity-100' : 'pointer-events-none opacity-0',

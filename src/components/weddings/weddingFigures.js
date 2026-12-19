@@ -493,7 +493,7 @@ export function celebratingCouple(pen, { apart = 0.72 } = {}) {
 /* ── everyone else, from the front ───────────────────────────────────────── */
 
 /* Elbows and hands for each pose, on the figure's left (our right); the other side mirrors them. */
-const POSES = {
+export const POSES = {
   rest: { elbow: [0.205, 1.13], hand: [0.215, 0.87] },
   clap: { elbow: [0.215, 1.16], hand: [0.03, 1.29] },
   posy: { elbow: [0.19, 1.14], hand: [0.035, 1.04] },
@@ -503,7 +503,7 @@ const POSES = {
 }
 
 /* Hair, from the front, round a head at 0, 1.585 (taller heads are drawn as tall, and scaled). */
-const HAIR = {
+export const HAIR = {
   long: [
     [-0.088, 1.36], [-0.1, 1.46], [-0.096, 1.57], [-0.072, 1.655], [-0.018, 1.692], [0.042, 1.685], [0.084, 1.648], [0.1, 1.57], [0.104, 1.46],
     [0.092, 1.36], [0.07, 1.335], [0.066, 1.37], [0.074, 1.48], [0.07, 1.58], [0.035, 1.64], [-0.02, 1.645], [-0.062, 1.6], [-0.072, 1.5],
@@ -528,7 +528,7 @@ const HAIR = {
   ],
 }
 
-const FEDORA = {
+export const FEDORA = {
   brim: [[-0.17, 1.652], [-0.1, 1.64], [0, 1.636], [0.1, 1.64], [0.17, 1.652], [0.1, 1.664], [0, 1.668], [-0.1, 1.664]],
   crown: [[-0.098, 1.655], [-0.1, 1.7], [-0.088, 1.748], [-0.045, 1.763], [-0.008, 1.752], [0.038, 1.764], [0.084, 1.75], [0.098, 1.702], [0.096, 1.655]],
   band: [[-0.099, 1.657], [0.097, 1.657], [0.098, 1.688], [-0.1, 1.688]],
@@ -611,6 +611,43 @@ export function standing(pen, { dress = false, hem = 0.4, outfit, hair = 'short'
   for (const side of [1, -1]) arm(pen, side, { root, elbow, hand, sleeve: dress ? null : outfit, clap, phase: clapPhase })
 }
 
+/* ── looks ───────────────────────────────────────────────────────────────── */
+
+/**
+ * Who someone is, as plain data (weddingScene.js gives each figure its
+ * `look`): how they stand or sit, what they wear and how, their hair, what
+ * they hold. The drawing is made from it here; the 3D view models the same
+ * person from it (scene3d/weddingPeople.js), so the two never disagree.
+ * Colours are named as in `C` (`hairColor` as in `C.hair`).
+ *
+ *   standing     { dress, hem, outfit, hair, hairColor, hat, pose, clapPhase, tie, holding }, from the front
+ *   seated       { outfit, hair, hairColor, narrow, sunhat, tilt, phase }, from behind
+ *   celebrating  the bride and groom coming back down the aisle
+ *   behind       { embrace }: the bride and groom from behind
+ */
+export function drawLook(pen, look) {
+  if (look.kind === 'standing') {
+    standing(pen, {
+      dress: look.dress,
+      hem: look.hem,
+      outfit: C[look.outfit],
+      hair: look.hair,
+      hairColor: C.hair[look.hairColor],
+      hat: look.hat,
+      pose: look.pose,
+      clapPhase: look.clapPhase,
+      tie: C[look.tie],
+    })
+    if (look.holding) HELD[look.holding](pen)
+  } else if (look.kind === 'seated') {
+    seated(pen, { outfit: C[look.outfit], hair: look.hair, hairColor: C.hair[look.hairColor], narrow: look.narrow, sunhat: look.sunhat, tilt: look.tilt, phase: look.phase })
+  } else if (look.kind === 'celebrating') celebratingCouple(pen)
+  else if (look.kind === 'behind') coupleFromBehind(pen, { embrace: look.embrace })
+}
+
+/** A standing look, its defaults filled in as `standing` has them. */
+export const standingLook = (look) => ({ kind: 'standing', dress: false, hem: 0.4, hair: 'short', hairColor: 'brown', hat: false, pose: 'rest', clapPhase: 0, tie: 'suit', ...look })
+
 /** A posy held at the waist in both hands (bridesmaids). */
 export function heldPosy(pen) {
   posy(pen, [0, 1.07], 0.075, { blooms: 6, leaves: 8, tint: 0.45 })
@@ -642,9 +679,12 @@ export function toddler(pen) {
   pen.rest()
 }
 
+/** What someone may hold, drawn after their arms. */
+const HELD = { posy: heldPosy, book: heldBook, phone: heldPhone, toddler }
+
 /* ── seen from behind ────────────────────────────────────────────────────── */
 
-const BACK_HAIR = {
+export const BACK_HAIR = {
   short: [[-0.078, 1.21], [-0.082, 1.27], [-0.06, 1.322], [0, 1.344], [0.06, 1.322], [0.082, 1.27], [0.078, 1.21], [0.06, 1.17], [0, 1.162], [-0.06, 1.17]],
   long: [[-0.09, 0.99], [-0.1, 1.12], [-0.092, 1.25], [-0.065, 1.32], [0, 1.346], [0.065, 1.32], [0.092, 1.25], [0.1, 1.12], [0.09, 0.99], [0, 0.97]],
   bun: [[-0.076, 1.2], [-0.08, 1.27], [-0.058, 1.322], [0, 1.344], [0.058, 1.322], [0.08, 1.27], [0.076, 1.2], [0.05, 1.17], [0, 1.164], [-0.05, 1.17]],

@@ -43,11 +43,11 @@ import {
   VIEW_H,
 } from '../sketch/pencil'
 import { area, buildBirds, buildForest, buildRange, buildSpruces, buildStars, buildStreak, grass, r2, rough, sample } from '../sketch/scenery'
-import { C, celebratingCouple, coupleFromBehind, figurePen, heldBook, heldPhone, heldPosy, oval, posy, seated, standing, toddler } from './weddingFigures'
+import { C, drawLook, figurePen, oval, posy, standingLook } from './weddingFigures'
 
 const FAR = 'var(--sk-distant)'
 const WOOD = 'var(--wd-wood)'
-const CHAIR = 'var(--wd-chair)'
+const PAINT = 'var(--wd-chair)'
 
 /**
  * When each part of the drawing begins, in beats (PACE turns them into
@@ -89,12 +89,21 @@ export const project = (X, Z, h = 0) => [CAMERA.x + (CAMERA.focal * X) / Z, CAME
 /** Units of the drawing to a metre, `Z` metres away. */
 export const unitsAt = (Z) => CAMERA.focal / Z
 
-/** The aisle: its middle, how wide it is, and where the arbour stands at its end. */
-const AISLE = { x: 0.1, half: 0.72 }
-const ARBOUR_Z = 15.2
-/** The rows of chairs, nearest first, and each one's chairs across from the aisle (their middles, in metres). */
-const ROWS = [6.2, 7.4, 8.6, 9.8, 11, 12.2, 13.4]
-const SEATS = { left: [-1.1, -1.64, -2.18, -2.72, -3.26], right: [1.3, 1.84, 2.38, 2.92, 3.46] }
+/**
+ * The ceremony's layout, in metres, shared by the drawing and its 3D view
+ * (scene3d/): the aisle (its middle, how wide it is, and where the arbour
+ * stands at its end), the rows of chairs, nearest first, and each one's chairs
+ * across from the aisle (their middles).
+ */
+export const AISLE = { x: 0.1, half: 0.72 }
+export const ARBOUR_Z = 15.2
+export const ROWS = [6.2, 7.4, 8.6, 9.8, 11, 12.2, 13.4]
+export const SEATS = { left: [-1.1, -1.64, -2.18, -2.72, -3.26], right: [1.3, 1.84, 2.38, 2.92, 3.46] }
+/** Where the runner up the aisle begins, nearest us. */
+export const RUNNER_FROM = 3.9
+
+/** Where the forest along the meadow's far side stands in the drawing (its foot, hidden by the meadow's edge a little below). */
+export const edgeAt = (x) => 734 + 5 * Math.sin(x / 160) + 3 * Math.sin(x / 47 + 1)
 
 /**
  * What stands in the meadow and hides what is behind it, farthest first: the
@@ -109,6 +118,58 @@ const slotOf = (Z) => {
 }
 
 /* ── the peak ────────────────────────────────────────────────────────────── */
+
+/**
+ * The great peak's skyline, stepped as layered rock weathers (a run along a
+ * bed, then a step of cliff, up to the summit block, its east face steep), the
+ * gullies of snow down its face, where its foot lies in the drawing, and the
+ * seed of its rock's noise.
+ */
+export const PEAK = {
+  points: [
+    [1010, 664], [1060, 646], [1098, 640], [1122, 612], [1170, 600], [1214, 590], [1236, 562], [1290, 548], [1336, 534], [1356, 504], [1410, 490],
+    [1452, 478], [1474, 446], [1520, 432], [1566, 416], [1588, 384], [1632, 368], [1676, 352], [1694, 318], [1736, 300], [1770, 284], [1786, 248],
+    [1818, 230], [1838, 196], [1856, 168], [1880, 150], [1904, 146], [1924, 156], [1940, 178], [1952, 214], [1970, 236], [2004, 252], [2024, 278],
+    [2066, 290], [2120, 296], [2150, 314], [2208, 322], [2262, 330], [2280, 346], [2350, 352], [2440, 362],
+  ],
+  gullies: [
+    { x: 1600, length: 230, width: 5, lean: -0.14 },
+    { x: 1752, length: 270, width: 6, lean: -0.09 },
+    { x: 1866, length: 210, width: 5, lean: 0.04 },
+    { x: 2010, length: 170, width: 6, lean: 0.16 },
+  ],
+  foot: 748,
+  seed: 61,
+}
+
+/**
+ * The peak's bedding, in the drawing's units: the beds dip gently across its
+ * face (`dip`, for each unit across) and are `bed` units deep, warped as real
+ * strata are (`warp`: two scales of the rock's noise, each `k` strong over
+ * `scale` units); the snow on each bed's ledge takes `low` of it at `bottom`
+ * and `high` at `top` (heights in the drawing). The drawing hatches the peak
+ * from them, and the 3D view's rock follows them too (scene3d/peakMaterial.js).
+ */
+export const STRATA = {
+  dip: -0.2,
+  bed: 50,
+  warp: [
+    { k: 0.55, scale: 260, shift: 0 },
+    { k: 0.2, scale: 90, shift: 7 },
+  ],
+  ledge: { low: 0.16, high: 0.42, bottom: 640, top: 200 },
+}
+
+/** The far range and the nearer hill on the left, beyond the meadow: their skylines, feet and how the pen shades them. */
+export const FAR_RANGE = { points: [[-40, 598], [180, 568], [380, 592], [580, 548], [780, 568], [960, 534], [1110, 566], [1260, 612]], foot: 760, strength: 0.24, seed: 63 }
+export const HILL = { points: [[-40, 668], [220, 646], [440, 656], [660, 624], [880, 636], [1060, 616], [1210, 652], [1320, 700]], foot: 760, strength: 0.42, snow: 0.3, seed: 65 }
+
+/** The tall spruces framing the ceremony: where each stands in the drawing (its foot), and how tall and wide it is drawn. */
+export const SPRUCES = [
+  { x: 1196, base: 772, height: 300, width: 92 },
+  { x: 2252, base: 778, height: 400, width: 118 },
+  { x: 2376, base: 790, height: 530, width: 148 },
+]
 
 /**
  * The great peak over the ceremony, as limestone in the Rockies stands: bed
@@ -126,12 +187,13 @@ function buildPeak(rand, { points, foot, at, seed, gullies = [], hiddenAt = () =
   const x1 = outline[outline.length - 1][0]
   const peak = outline.reduce((best, point) => (point[1] < best[1] ? point : best))
   // The bedding: which bed of rock a point is in (whole numbers part the beds), warped as real strata are.
-  const DIP = -0.2
-  const BED = 50
-  const warp = (x, y) => 0.55 * noise(x / 260, y / 260) + 0.2 * noise(x / 90 + 7, y / 90)
+  const DIP = STRATA.dip
+  const BED = STRATA.bed
+  const [w0, w1] = STRATA.warp
+  const warp = (x, y) => w0.k * noise(x / w0.scale + w0.shift, y / w0.scale) + w1.k * noise(x / w1.scale + w1.shift, y / w1.scale)
   const bedding = (x, y) => (y - DIP * x) / BED + warp(x, y)
   // How much of each bed is snow lying on its ledge: more the higher it lies.
-  const ledge = (y) => lerp(0.16, 0.42, smoothstep(640, 200, y))
+  const ledge = (y) => lerp(STRATA.ledge.low, STRATA.ledge.high, smoothstep(STRATA.ledge.bottom, STRATA.ledge.top, y))
   /** Where, at `x`, the bed `level` lies (whole numbers: its top, where its snow begins), `share(y)` of the way down it. */
   const depthOf = (x, level, share = () => 0) => {
     let y = level * BED + DIP * x
@@ -209,6 +271,7 @@ function buildPeak(rand, { points, foot, at, seed, gullies = [], hiddenAt = () =
     outline,
     ridge,
     peak,
+    chutes,
     fill: `${line(outline)}L${round(x1)} ${foot + 80}L${round(x0)} ${foot + 80}Z`,
     strokes: [
       ...skyline(rand, outline, { start: peak[0], at, speed: 1000, weight: (x) => (x < peak[0] ? 0.85 : 0.45), width: [0.7, 1.4], opacity: [0.45, 0.85] }),
@@ -245,6 +308,37 @@ function leaves(pen, rand, points, { count, size, droop }) {
 }
 
 /**
+ * The arbour, in metres across from the aisle's middle and up from the
+ * meadow, as the drawing has it from the front: each post's inner and outer
+ * edge and its height, the brace in each corner (the left one; the right
+ * mirrors it), the beam, the rafters' ends standing on it (their middles,
+ * half-width and height), the garland along the beam (from, to, its height and
+ * how it waves) and its leaves, the posies at its corners (where, how big,
+ * their blooms and leaves and how many are blush), and the trail of greenery
+ * hanging down the left post (from where it hangs, to where it ends).
+ */
+export const ARBOUR = {
+  posts: [0.95, 1.08],
+  height: 2.36,
+  brace: [[0.95, 2.0], [0.95, 2.1], [0.68, 2.31], [0.56, 2.31]],
+  beam: [[-1.34, 2.3], [1.34, 2.3], [1.36, 2.45], [-1.36, 2.45]],
+  rafters: { at: [-1.14, -0.57, 0, 0.57, 1.14], half: 0.05, from: 2.45, to: 2.54 },
+  garland: { from: -1.3, to: 1.05, h: 2.38, wave: 0.04, turn: 3.1, count: 52, size: 0.12 },
+  posies: [
+    { at: [-1.0, 2.36], r: 0.2, blooms: 9, leaves: 12, tint: 0.4 },
+    { at: [-0.62, 2.42], r: 0.11, blooms: 5, leaves: 6, tint: 0.3 },
+    { at: [0.86, 2.4], r: 0.13, blooms: 6, leaves: 8, tint: 0.45 },
+  ],
+  trail: { pivot: [-1.0, 2.3], top: 2.28, bottom: 1.05, count: 30, size: 0.1 },
+}
+
+/** Where the trail of greenery hangs, `t` (0 … 1) of the way down it: it curves out from the post a little as it falls. */
+export const trailAt = (t) => [ARBOUR.trail.pivot[0] - 0.06 * Math.sin(t * 2.9) - 0.02 * t, lerp(ARBOUR.trail.top, ARBOUR.trail.bottom, t)]
+
+/** Where the garland along the beam runs, at `gx` across. */
+export const garlandAt = (gx) => ARBOUR.garland.h + ARBOUR.garland.wave * Math.sin(gx * ARBOUR.garland.turn)
+
+/**
  * The arbour at the end of the aisle: two posts and a beam of rough timber,
  * braced at the corners, a garland of greenery along the beam with white and
  * blush flowers gathered at its corners, and a long trail of it hanging down
@@ -254,29 +348,47 @@ function buildArbour(seed) {
   const rand = random(seed)
   const [x, y] = project(AISLE.x, ARBOUR_Z)
   const pen = figurePen({ x, y, k: unitsAt(ARBOUR_Z), at: TIMING.arbour, rand, speed: 800 })
+  const [inner, outer] = ARBOUR.posts
   for (const side of [-1, 1]) {
-    const post = [[side * 0.95, 0], [side * 1.08, 0], [side * 1.08, 2.36], [side * 0.95, 2.36]]
+    const post = [[side * inner, 0], [side * outer, 0], [side * outer, ARBOUR.height], [side * inner, ARBOUR.height]]
     pen.shape(post, { color: WOOD, width: 0.75, smooth: false })
     pen.hatch(post, { angle: Math.PI / 2, gap: 2.4, opacity: 0.32, smooth: false, inset: 0.04 })
-    pen.shape([[side * 0.95, 2.0], [side * 0.95, 2.1], [side * 0.68, 2.31], [side * 0.56, 2.31]], { color: WOOD, width: 0.6, smooth: false })
+    pen.shape(ARBOUR.brace.map(([bx, bh]) => [side * bx, bh]), { color: WOOD, width: 0.6, smooth: false })
   }
-  const beam = [[-1.34, 2.3], [1.34, 2.3], [1.36, 2.45], [-1.36, 2.45]]
+  const beam = ARBOUR.beam
   pen.shape(beam, { color: WOOD, width: 0.8, smooth: false })
   pen.hatch(beam, { angle: 0.03, gap: 2.4, opacity: 0.28, smooth: false, inset: 0.03 })
-  for (const rx of [-1.14, -0.57, 0, 0.57, 1.14]) pen.shape([[rx - 0.05, 2.45], [rx + 0.05, 2.45], [rx + 0.05, 2.54], [rx - 0.05, 2.54]], { color: WOOD, width: 0.55, smooth: false })
+  const { half, from, to } = ARBOUR.rafters
+  for (const rx of ARBOUR.rafters.at) pen.shape([[rx - half, from], [rx + half, from], [rx + half, to], [rx - half, to]], { color: WOOD, width: 0.55, smooth: false })
 
   // The garland along the beam, heaviest at the left corner, and the flowers gathered at its corners.
-  garland(pen, sample(-1.3, 1.05, 0.05, (gx) => 2.38 + 0.04 * Math.sin(gx * 3.1)), { count: 52, size: 0.12 })
-  posy(pen, [-1.0, 2.36], 0.2, { blooms: 9, leaves: 12, tint: 0.4 })
-  posy(pen, [-0.62, 2.42], 0.11, { blooms: 5, leaves: 6, tint: 0.3 })
-  posy(pen, [0.86, 2.4], 0.13, { blooms: 6, leaves: 8, tint: 0.45 })
+  garland(pen, sample(ARBOUR.garland.from, ARBOUR.garland.to, 0.05, garlandAt), { count: ARBOUR.garland.count, size: ARBOUR.garland.size })
+  for (const { at: where, r, ...look } of ARBOUR.posies) posy(pen, where, r, look)
 
   // The trail hanging down the left post, swaying a little from where it hangs.
-  pen.part({ id: 'trail', pivot: [-1.0, 2.3], anim: 'sway', a: 1.4, p: 5.6 })
-  const trail = Array.from({ length: 26 }, (_, index) => [-1.0 - 0.06 * Math.sin((index / 25) * 2.9) - 0.02 * (index / 25), lerp(2.28, 1.05, index / 25)])
-  garland(pen, trail, { count: 30, size: 0.1 })
+  pen.part({ id: 'trail', pivot: ARBOUR.trail.pivot, anim: 'sway', a: 1.4, p: 5.6 })
+  const trail = Array.from({ length: 26 }, (_, index) => trailAt(index / 25))
+  garland(pen, trail, { count: ARBOUR.trail.count, size: ARBOUR.trail.size })
   pen.rest()
   return pen.finish({ pad: 8, id: 'arbour', within: 1.5 })
+}
+
+/**
+ * One white folding chair, in metres across from its middle, up from the
+ * meadow and back from its back (the side towards us): its seat (its height,
+ * its back and front edges, and how wide it is at each), its front legs (how
+ * far back, and their inner and outer edges), the uprights at its back (inner
+ * and outer edges, and how tall), the panel between them (from, to, and how
+ * wide at each), the rail low between its back legs, and the slats down the
+ * panel. The drawing and the 3D view make every chair from it.
+ */
+export const CHAIR = {
+  seat: { h: 0.45, back: 0.03, front: 0.4, half: [0.21, 0.2] },
+  legs: { dz: 0.38, x: [0.17, 0.19] },
+  uprights: { x: [0.183, 0.215], h: 0.92 },
+  panel: { h: [0.55, 0.92], half: [0.2, 0.218] },
+  rail: 0.16,
+  slats: { x: 0.066, h: [0.6, 0.86] },
 }
 
 /**
@@ -287,22 +399,41 @@ function buildArbour(seed) {
  */
 function chair(X, Z, rand) {
   const p = (dx, h, dz = 0) => project(X + dx, Z + dz, h)
+  const { seat, legs, uprights, panel, slats: slat } = CHAIR
   const quads = [
-    [p(-0.21, 0.45, 0.03), p(0.21, 0.45, 0.03), p(0.2, 0.45, 0.4), p(-0.2, 0.45, 0.4)],
-    [p(-0.19, 0, 0.38), p(-0.17, 0, 0.38), p(-0.17, 0.45, 0.38), p(-0.19, 0.45, 0.38)],
-    [p(0.17, 0, 0.38), p(0.19, 0, 0.38), p(0.19, 0.45, 0.38), p(0.17, 0.45, 0.38)],
-    [p(-0.215, 0), p(-0.183, 0), p(-0.183, 0.92), p(-0.215, 0.92)],
-    [p(0.183, 0), p(0.215, 0), p(0.215, 0.92), p(0.183, 0.92)],
-    [p(-0.2, 0.55), p(0.2, 0.55), p(0.218, 0.92), p(-0.218, 0.92)],
+    [p(-seat.half[0], seat.h, seat.back), p(seat.half[0], seat.h, seat.back), p(seat.half[1], seat.h, seat.front), p(-seat.half[1], seat.h, seat.front)],
+    [p(-legs.x[1], 0, legs.dz), p(-legs.x[0], 0, legs.dz), p(-legs.x[0], seat.h, legs.dz), p(-legs.x[1], seat.h, legs.dz)],
+    [p(legs.x[0], 0, legs.dz), p(legs.x[1], 0, legs.dz), p(legs.x[1], seat.h, legs.dz), p(legs.x[0], seat.h, legs.dz)],
+    [p(-uprights.x[1], 0), p(-uprights.x[0], 0), p(-uprights.x[0], uprights.h), p(-uprights.x[1], uprights.h)],
+    [p(uprights.x[0], 0), p(uprights.x[1], 0), p(uprights.x[1], uprights.h), p(uprights.x[0], uprights.h)],
+    [p(-panel.half[0], panel.h[0]), p(panel.half[0], panel.h[0]), p(panel.half[1], panel.h[1]), p(-panel.half[1], panel.h[1])],
   ]
   const fill = quads.map((quad) => `${line(quad)}Z`).join('')
   const jitter = (point) => [point[0] + between(rand, -0.25, 0.25), point[1] + between(rand, -0.25, 0.25)]
-  const slats = [-0.066, 0.066].map((dx) => line([p(dx, 0.6), p(dx, 0.86)])).join('')
-  const outline = quads.map((quad) => `${line(quad.map(jitter))}Z`).join('') + line([p(-0.183, 0.16), p(0.183, 0.16)]) + slats
+  const slats = [-slat.x, slat.x].map((dx) => line([p(dx, slat.h[0]), p(dx, slat.h[1])])).join('')
+  const outline = quads.map((quad) => `${line(quad.map(jitter))}Z`).join('') + line([p(-uprights.x[0], CHAIR.rail), p(uprights.x[0], CHAIR.rail)]) + slats
   const xs = quads.flat().map(([x]) => x)
   const ys = quads.flat().map(([, y]) => y)
   const box = { x: Math.min(...xs) - 2, y: Math.min(...ys) - 2, w: Math.max(...xs) - Math.min(...xs) + 4, h: Math.max(...ys) - Math.min(...ys) + 4 }
   return { X, Z, fill, outline, box }
+}
+
+/**
+ * The tulle tied to the chairs on the aisle, in metres from the upright it is
+ * tied to: where it is tied, across from each aisle chair's middle (towards
+ * the aisle), the knot's height, its two loops (how far out, how big and how
+ * turned), its two tails, hanging to the grass (as on the left of the aisle;
+ * on the right they mirror), and the posy at the knot, on rows nearer than
+ * `posyWithin`.
+ */
+export const TULLE = {
+  inset: 0.2,
+  knot: 0.885,
+  loop: { out: 0.06, rx: 0.065, ry: 0.035, turn: 0.3 },
+  tails: [[0.05, 0.6], [0.03, 0.3], [0.08, 0.12], [-0.02, 0.1], [-0.04, 0.32], [-0.05, 0.62], [-0.02, 0.86]],
+  top: 0.86,
+  posy: { h: 0.88, r: 0.06, blooms: 4, leaves: 5, tint: 0.2 },
+  posyWithin: 10,
 }
 
 /**
@@ -313,16 +444,18 @@ function chair(X, Z, rand) {
 function tulle(X, Z, side, seed, at) {
   const [x, y] = project(X, Z)
   const pen = figurePen({ x, y, k: unitsAt(Z), at, rand: random(seed), speed: 900 })
-  const tails = [[0.0, 0.86], [-0.05 * side, 0.6], [-0.03 * side, 0.3], [-0.08 * side, 0.12], [0.02 * side, 0.1], [0.04 * side, 0.32], [0.05 * side, 0.62], [0.02 * side, 0.86]]
+  const tails = [[0.0, TULLE.top], ...TULLE.tails.map(([tx, th]) => [-tx * side, th])]
   pen.fill(tails, C.veil, { opacity: 0.72 })
   pen.line(tails, { closed: true, width: 0.45, opacity: 0.42 })
+  const { loop: shape } = TULLE
   for (const dir of [-1, 1]) {
-    const loop = oval([dir * 0.06, 0.885], 0.065, 0.035, dir * 0.3, 9)
+    const loop = oval([dir * shape.out, TULLE.knot], shape.rx, shape.ry, dir * shape.turn, 9)
     pen.fill(loop, C.veil, { opacity: 0.8 })
     pen.line(loop, { closed: true, width: 0.45, opacity: 0.45 })
   }
   // The flowers at the knot, where they are near enough to be made out.
-  if (Z < 10) posy(pen, [0.0, 0.88], 0.06, { blooms: 4, leaves: 5, tint: 0.2 })
+  const { h, r, ...look } = TULLE.posy
+  if (Z < TULLE.posyWithin) posy(pen, [0.0, h], r, look)
   return pen.finish({ pad: 4, id: 'tulle', within: 0.5 })
 }
 
@@ -342,17 +475,17 @@ function buildChairs(seed) {
       const inner = group.filter((seat) => fade(seat) > 0.55)
       const outer = group.filter((seat) => fade(seat) <= 0.55)
       if (outer.length) {
-        items.push({ type: 'fill', d: outer.map((seat) => seat.fill).join(''), color: CHAIR, opacity: 0.6, at: at + 0.2, dur: 0.5 })
+        items.push({ type: 'fill', d: outer.map((seat) => seat.fill).join(''), color: PAINT, opacity: 0.6, at: at + 0.2, dur: 0.5 })
         items.push({ type: 'stroke', ...stroke(outer.map((seat) => seat.outline).join(''), { width: 0.5, opacity: lerp(0.22, 0.32, near), at: at + 0.2, dur: 0.55 }) })
       }
       if (inner.length) {
-        items.push({ type: 'fill', d: inner.map((seat) => seat.fill).join(''), color: CHAIR, opacity: 1, at, dur: 0.5 })
+        items.push({ type: 'fill', d: inner.map((seat) => seat.fill).join(''), color: PAINT, opacity: 1, at, dur: 0.5 })
         items.push({ type: 'stroke', ...stroke(inner.map((seat) => seat.outline).join(''), { width: 0.55, opacity: lerp(0.4, 0.7, near), at, dur: 0.55 }) })
       }
     }
     const decor = [
-      tulle(SEATS.left[0] + 0.2, Z, -1, seed + index * 2 + 1, at + 0.35),
-      tulle(SEATS.right[0] - 0.2, Z, 1, seed + index * 2 + 2, at + 0.4),
+      tulle(SEATS.left[0] + TULLE.inset, Z, -1, seed + index * 2 + 1, at + 0.35),
+      tulle(SEATS.right[0] - TULLE.inset, Z, 1, seed + index * 2 + 2, at + 0.4),
     ]
     return { Z, items, decor }
   })
@@ -363,26 +496,28 @@ function buildChairs(seed) {
 
 /**
  * Someone at `X` across and `Z` along the meadow, `height` metres tall, drawn
- * by `draw` from beat `at`. Figures are drawn for someone 1.7 m tall and
- * scaled; the couple in true metres (`scale: false`). `sway` sets the whole
- * figure swaying a little from its feet.
+ * from beat `at` as their `look` has them (weddingFigures.js drawLook).
+ * Figures are drawn for someone 1.7 m tall and scaled; the couple in true
+ * metres (`scale: false`). `sway` sets the whole figure swaying a little from
+ * its feet. `place` and `look` are kept with the figure for the 3D view, which
+ * stands the same person in the same place (scene3d/weddingPeople.js).
  */
-function person({ X, Z, height = 1.7, at, seed, draw, scale = true, sway, speed = 900, within = 0.9 }) {
+function person({ X, Z, height = 1.7, at, seed, look, scale = true, sway, speed = 900, within = 0.9 }) {
   const [x, y] = project(X, Z)
   const k = unitsAt(Z) * (scale ? height / 1.7 : 1)
   const pen = figurePen({ x, y, k, at, rand: random(seed), speed })
-  draw(pen)
+  drawLook(pen, look)
   const figure = pen.finish({ pad: 6, within })
-  return { ...figure, Z, slot: slotOf(Z), feet: [round(x), round(y)], ...(sway ? { sway } : {}) }
+  return { ...figure, Z, slot: slotOf(Z), feet: [round(x), round(y)], ...(sway ? { sway } : {}), place: { X, Z, height, scale, at }, look }
 }
 
 
 /** The wedding party at the arbour: bridesmaids in sage on the left with their posies, groomsmen in grey and fedoras on the right. */
 function party(seed, { at, clapping }) {
   const bridesmaids = [
-    { X: -1.5, hair: 'bun', hairColor: C.hair.brown },
-    { X: -2.05, hair: 'long', hairColor: C.hair.blond },
-    { X: -2.6, hair: 'bun', hairColor: C.hair.dark },
+    { X: -1.5, hair: 'bun', hairColor: 'brown' },
+    { X: -2.05, hair: 'long', hairColor: 'blond' },
+    { X: -2.6, hair: 'bun', hairColor: 'dark' },
   ].map((spec, index) =>
     person({
       X: spec.X,
@@ -391,10 +526,7 @@ function party(seed, { at, clapping }) {
       at: at + index * 0.12,
       seed: seed + index,
       sway: { a: 0.7, p: 6 + index * 0.8, pd: -index * 1.9 },
-      draw: (pen) => {
-        standing(pen, { dress: true, hem: 0.03, outfit: C.sage, hair: spec.hair, hairColor: spec.hairColor, pose: 'posy' })
-        heldPosy(pen)
-      },
+      look: standingLook({ dress: true, hem: 0.03, outfit: 'sage', hair: spec.hair, hairColor: spec.hairColor, pose: 'posy', holding: 'posy' }),
     }),
   )
   const groomsmen = [1.75, 2.3, 2.85].map((X, index) =>
@@ -405,7 +537,7 @@ function party(seed, { at, clapping }) {
       at: at + 0.15 + index * 0.12,
       seed: seed + 10 + index,
       sway: clapping ? undefined : { a: 0.6, p: 6.4 + index, pd: -index * 2.3 },
-      draw: (pen) => standing(pen, { outfit: C.grey, hair: 'short', hairColor: index === 2 ? C.hair.blond : C.hair.dark, hat: true, pose: clapping ? 'clap' : 'rest', clapPhase: -index * 0.21, tie: C.sage }),
+      look: standingLook({ outfit: 'grey', hair: 'short', hairColor: index === 2 ? 'blond' : 'dark', hat: true, pose: clapping ? 'clap' : 'rest', clapPhase: -index * 0.21, tie: 'sage' }),
     }),
   )
   return [...bridesmaids, ...groomsmen]
@@ -425,33 +557,15 @@ const drawnBy = (figures) => Math.max(...figures.map((figure) => figure.wash))
  */
 function celebration(seed) {
   const guests = [
-    { X: -1.64, Z: 11.3, height: 1.62, at: 0.3, draw: (pen) => standing(pen, { dress: true, hem: 0.35, outfit: C.dusty, hair: 'bob', hairColor: C.hair.blond, pose: 'clap', clapPhase: -0.1 }) },
-    { X: 1.3, Z: 12.5, height: 1.74, at: 0.25, draw: (pen) => standing(pen, { outfit: C.beige, hair: 'short', hairColor: C.hair.grey, pose: 'clap', clapPhase: -0.33, tie: C.burgundy }) },
-    { X: 1.84, Z: 11.3, height: 1.64, at: 0.4, draw: (pen) => standing(pen, { dress: true, hem: 0.3, outfit: C.burgundy, hair: 'long', hairColor: C.hair.dark, pose: 'clap', clapPhase: -0.45 }) },
-    { X: -1.1, Z: 9.1, height: 1.8, at: 0.55, draw: (pen) => standing(pen, { outfit: C.navy, hair: 'short', hairColor: C.hair.brown, pose: 'clap', clapPhase: -0.27, tie: C.blush }) },
-    { X: 1.3, Z: 9.1, height: 1.77, at: 0.6, draw: (pen) => standing(pen, { outfit: C.olive, hair: 'short', hairColor: C.hair.dark, pose: 'clap', clapPhase: -0.05, tie: C.cream }) },
-    {
-      X: -1.64,
-      Z: 7.75,
-      height: 1.64,
-      at: 0.75,
-      draw: (pen) => {
-        standing(pen, { dress: true, hem: 0.3, outfit: C.mustard, hair: 'long', hairColor: C.hair.dark, pose: 'hold' })
-        toddler(pen)
-      },
-    },
-    {
-      X: 1.84,
-      Z: 7.75,
-      height: 1.68,
-      at: 0.8,
-      draw: (pen) => {
-        standing(pen, { dress: true, hem: 0.32, outfit: C.olive, hair: 'curls', hairColor: C.hair.red, pose: 'phone' })
-        heldPhone(pen)
-      },
-    },
+    { X: -1.64, Z: 11.3, height: 1.62, at: 0.3, look: standingLook({ dress: true, hem: 0.35, outfit: 'dusty', hair: 'bob', hairColor: 'blond', pose: 'clap', clapPhase: -0.1 }) },
+    { X: 1.3, Z: 12.5, height: 1.74, at: 0.25, look: standingLook({ outfit: 'beige', hair: 'short', hairColor: 'grey', pose: 'clap', clapPhase: -0.33, tie: 'burgundy' }) },
+    { X: 1.84, Z: 11.3, height: 1.64, at: 0.4, look: standingLook({ dress: true, hem: 0.3, outfit: 'burgundy', hair: 'long', hairColor: 'dark', pose: 'clap', clapPhase: -0.45 }) },
+    { X: -1.1, Z: 9.1, height: 1.8, at: 0.55, look: standingLook({ outfit: 'navy', hair: 'short', hairColor: 'brown', pose: 'clap', clapPhase: -0.27, tie: 'blush' }) },
+    { X: 1.3, Z: 9.1, height: 1.77, at: 0.6, look: standingLook({ outfit: 'olive', hair: 'short', hairColor: 'dark', pose: 'clap', clapPhase: -0.05, tie: 'cream' }) },
+    { X: -1.64, Z: 7.75, height: 1.64, at: 0.75, look: standingLook({ dress: true, hem: 0.3, outfit: 'mustard', hair: 'long', hairColor: 'dark', pose: 'hold', holding: 'toddler' }) },
+    { X: 1.84, Z: 7.75, height: 1.68, at: 0.8, look: standingLook({ dress: true, hem: 0.32, outfit: 'olive', hair: 'curls', hairColor: 'red', pose: 'phone', holding: 'phone' }) },
   ].map((spec, index) => person({ ...spec, seed: seed + 100 + index }))
-  const couple = person({ X: -0.26, Z: 7.4, at: 0.9, seed: seed + 200, scale: false, speed: 1000, within: 2.1, draw: (pen) => celebratingCouple(pen) })
+  const couple = person({ X: -0.26, Z: 7.4, at: 0.9, seed: seed + 200, scale: false, speed: 1000, within: 2.1, look: { kind: 'celebrating' } })
   const figures = sorted([...party(seed, { at: 0, clapping: true }), ...guests, couple])
 
   // Petals in the air over them, each drifting down on its own path, tumbling as it falls.
@@ -471,6 +585,21 @@ function celebration(seed) {
 }
 
 /**
+ * A lantern on the grass, in metres from its foot: its glass (half its width,
+ * from, to, and the bar across it), its roof (half its width at its eaves and
+ * at its top, from, to), the ring on top, the candle inside, and where its
+ * flame burns. The two at the arbour are `big` times the size.
+ */
+export const LANTERN = {
+  glass: { half: 0.075, from: 0.02, to: 0.25, bar: 0.13 },
+  roof: { half: [0.095, 0.05], from: 0.25, to: 0.31 },
+  ring: { h: 0.345, r: 0.03 },
+  candle: { half: 0.018, from: 0.03, to: 0.09 },
+  flame: 0.12,
+  big: 1.5,
+}
+
+/**
  * Golden hour: the guests gone in to dinner and the chairs empty, the lanterns
  * along the aisle lit, the two of them alone at its end, holding each other
  * and swaying, her veil lifting in the evening air, while the peak glows.
@@ -485,22 +614,32 @@ function golden(seed) {
     speed: 900,
     sway: { a: 1.1, p: 6.5, pd: 0 },
     within: 1.5,
-    draw: (pen) => coupleFromBehind(pen, { embrace: true }),
+    look: { kind: 'behind', embrace: true },
   })
   const lanterns = []
   const places = [...ROWS.flatMap((Z) => [[AISLE.x - AISLE.half + 0.12, Z + 0.55], [AISLE.x + AISLE.half - 0.12, Z + 0.55]]), [-1.25, ARBOUR_Z - 0.3], [1.45, ARBOUR_Z - 0.3]]
   places.forEach(([X, Z], index) => {
     const big = index >= ROWS.length * 2
+    const size = big ? LANTERN.big : 1
     const [x, y] = project(X, Z)
-    const pen = figurePen({ x, y, k: unitsAt(Z) * (big ? 1.5 : 1), at: 0.1 + (1 - (Z - 6) / 10) * 0.6 + (index % 2) * 0.05, rand: random(seed + 10 + index), speed: 700 })
-    pen.shape([[-0.075, 0.02], [0.075, 0.02], [0.075, 0.25], [-0.075, 0.25]], { color: 'var(--wd-glass)', width: 0.6, smooth: false })
-    pen.line([[-0.075, 0.13], [0.075, 0.13]], { width: 0.35, opacity: 0.4 })
-    pen.line([[0, 0.02], [0, 0.25]], { width: 0.35, opacity: 0.35 })
-    pen.shape([[-0.095, 0.25], [0.095, 0.25], [0.05, 0.31], [-0.05, 0.31]], { color: C.suit, width: 0.55, smooth: false })
-    pen.line(oval([0, 0.345], 0.03, 0.03, 0, 9), { closed: true, width: 0.45, opacity: 0.7 })
-    pen.shape([[-0.018, 0.03], [0.018, 0.03], [0.018, 0.09], [-0.018, 0.09]], { color: C.cream, width: 0.35, smooth: false })
-    const [fx, fy] = project(X, Z, 0.12 * (big ? 1.5 : 1))
-    lanterns.push({ ...pen.finish({ pad: 4, within: 0.45 }), Z, slot: slotOf(Z), flame: { x: r2(fx), y: r2(fy), size: r2(unitsAt(Z) * (big ? 1.5 : 1) * 0.9), period: r2(1.6 + (index % 5) * 0.37), delay: r2(-index * 0.53) } })
+    const at = 0.1 + (1 - (Z - 6) / 10) * 0.6 + (index % 2) * 0.05
+    const pen = figurePen({ x, y, k: unitsAt(Z) * (big ? 1.5 : 1), at, rand: random(seed + 10 + index), speed: 700 })
+    const { glass, roof, ring, candle } = LANTERN
+    pen.shape([[-glass.half, glass.from], [glass.half, glass.from], [glass.half, glass.to], [-glass.half, glass.to]], { color: 'var(--wd-glass)', width: 0.6, smooth: false })
+    pen.line([[-glass.half, glass.bar], [glass.half, glass.bar]], { width: 0.35, opacity: 0.4 })
+    pen.line([[0, glass.from], [0, glass.to]], { width: 0.35, opacity: 0.35 })
+    pen.shape([[-roof.half[0], roof.from], [roof.half[0], roof.from], [roof.half[1], roof.to], [-roof.half[1], roof.to]], { color: C.suit, width: 0.55, smooth: false })
+    pen.line(oval([0, ring.h], ring.r, ring.r, 0, 9), { closed: true, width: 0.45, opacity: 0.7 })
+    pen.shape([[-candle.half, candle.from], [candle.half, candle.from], [candle.half, candle.to], [-candle.half, candle.to]], { color: C.cream, width: 0.35, smooth: false })
+    const [fx, fy] = project(X, Z, LANTERN.flame * (big ? 1.5 : 1))
+    lanterns.push({
+      ...pen.finish({ pad: 4, within: 0.45 }),
+      Z,
+      slot: slotOf(Z),
+      flame: { x: r2(fx), y: r2(fy), size: r2(unitsAt(Z) * (big ? 1.5 : 1) * 0.9), period: r2(1.6 + (index % 5) * 0.37), delay: r2(-index * 0.53) },
+      place: { X, Z, height: size, scale: true, at },
+      look: { kind: 'lantern', big },
+    })
   })
   const figures = sorted([couple, ...lanterns])
   const rand = randomFrom(seed, 1 << 16)
@@ -523,8 +662,8 @@ function golden(seed) {
  */
 function vows(seed) {
   const rand = randomFrom(seed, 1 << 16)
-  const outfits = [C.navy, C.dusty, C.beige, C.burgundy, C.olive, C.cream, C.rose, C.mustard, C.grey, C.suit]
-  const hairs = [C.hair.dark, C.hair.brown, C.hair.blond, C.hair.grey, C.hair.red]
+  const outfits = ['navy', 'dusty', 'beige', 'burgundy', 'olive', 'cream', 'rose', 'mustard', 'grey', 'suit']
+  const hairs = ['dark', 'brown', 'blond', 'grey', 'red']
   const guests = []
   ROWS.forEach((Z, row) => {
     for (const side of ['left', 'right']) {
@@ -540,16 +679,17 @@ function vows(seed) {
             at: 0.1 + (1 - row / ROWS.length) * 0.5 + between(rand, 0, 0.2),
             seed: seed + 300 + index,
             within: 0.45,
-            draw: (pen) =>
-              seated(pen, {
-                outfit: outfits[Math.floor(rand() * outfits.length)],
-                hair: woman ? ['long', 'bun', 'bob'][Math.floor(rand() * 3)] : 'short',
-                hairColor: hairs[Math.floor(rand() * hairs.length)],
-                narrow: woman,
-                sunhat: woman && rand() < 0.12,
-                tilt: rand() < 0.3 ? r2(between(rand, 4, 8) * (rand() < 0.5 ? -1 : 1)) : 0,
-                phase: r2(-between(rand, 0, 7)),
-              }),
+            // Chosen after the height and the moment they are drawn, as they always have been, so each guest is who they were.
+            look: {
+              kind: 'seated',
+              outfit: outfits[Math.floor(rand() * outfits.length)],
+              hair: woman ? ['long', 'bun', 'bob'][Math.floor(rand() * 3)] : 'short',
+              hairColor: hairs[Math.floor(rand() * hairs.length)],
+              narrow: woman,
+              sunhat: woman && rand() < 0.12,
+              tilt: rand() < 0.3 ? r2(between(rand, 4, 8) * (rand() < 0.5 ? -1 : 1)) : 0,
+              phase: r2(-between(rand, 0, 7)),
+            },
           }),
         )
       })
@@ -562,17 +702,26 @@ function vows(seed) {
     at: 0.2,
     seed: seed + 2,
     sway: { a: 0.5, p: 7, pd: -3 },
-    draw: (pen) => {
-      standing(pen, { outfit: C.navy, hair: 'short', hairColor: C.hair.grey, pose: 'book', tie: C.sage })
-      heldBook(pen)
-    },
+    look: standingLook({ outfit: 'navy', hair: 'short', hairColor: 'grey', pose: 'book', tie: 'sage', holding: 'book' }),
   })
-  const couple = person({ X: -0.22, Z: 14.4, at: 0.7, seed: seed + 3, scale: false, within: 1.4, draw: (pen) => coupleFromBehind(pen, { embrace: false }) })
+  const couple = person({ X: -0.22, Z: 14.4, at: 0.7, seed: seed + 3, scale: false, within: 1.4, look: { kind: 'behind', embrace: false } })
   const figures = sorted([...party(seed + 50, { at: 0.05, clapping: false }), officiant, couple, ...guests])
   return { id: 'vows', figures, life: drawnBy(figures) }
 }
 
 /* ── the scene ───────────────────────────────────────────────────────────── */
+
+let wedding = null
+
+/**
+ * The drawing, built once and kept for the visit: the same one for everything
+ * that shows it or sounds it (WeddingSketch, useWeddingSound). With `build`
+ * false, only if it already is.
+ */
+export function builtWedding(build = true) {
+  if (!wedding && build) wedding = buildWedding()
+  return wedding
+}
 
 /**
  * The whole drawing: the landscape and the ceremony's setting, drawn once,
@@ -580,44 +729,23 @@ function vows(seed) {
  */
 export function buildWedding(seed = 5309, pace = 0.69) {
   const rand = random(seed)
-  const edgeAt = (x) => 734 + 5 * Math.sin(x / 160) + 3 * Math.sin(x / 47 + 1)
   const forest = buildForest(rand, {
     x0: -40, x1: 2440, baseAt: edgeAt, heights: [24, 54], spacing: [5, 9.5], depth: 22,
     at: TIMING.forest, speed: 1600, width: 0.78, opacity: 0.64, shade: 0.48, fade: 46, weight: (x) => lerp(0.45, 1, smoothstep(500, 1400, x)),
   })
   const treeline = heightTable(forest.tips.map(({ x, y }) => [x, y]))
-  const peak = buildPeak(randomFrom(seed, 1 << 17), {
-    // Stepped as layered rock weathers: a run along a bed, then a step of cliff, up to the summit block; its east face steep.
-    points: [
-      [1010, 664], [1060, 646], [1098, 640], [1122, 612], [1170, 600], [1214, 590], [1236, 562], [1290, 548], [1336, 534], [1356, 504], [1410, 490],
-      [1452, 478], [1474, 446], [1520, 432], [1566, 416], [1588, 384], [1632, 368], [1676, 352], [1694, 318], [1736, 300], [1770, 284], [1786, 248],
-      [1818, 230], [1838, 196], [1856, 168], [1880, 150], [1904, 146], [1924, 156], [1940, 178], [1952, 214], [1970, 236], [2004, 252], [2024, 278],
-      [2066, 290], [2120, 296], [2150, 314], [2208, 322], [2262, 330], [2280, 346], [2350, 352], [2440, 362],
-    ],
-    gullies: [
-      { x: 1600, length: 230, width: 5, lean: -0.14 },
-      { x: 1752, length: 270, width: 6, lean: -0.09 },
-      { x: 1866, length: 210, width: 5, lean: 0.04 },
-      { x: 2010, length: 170, width: 6, lean: 0.16 },
-    ],
-    foot: 748,
-    at: TIMING.peak,
-    seed: 61,
-    hiddenAt: (x) => treeline(x) - 4,
-  })
+  const peak = buildPeak(randomFrom(seed, 1 << 17), { ...PEAK, at: TIMING.peak, hiddenAt: (x) => treeline(x) - 4 })
   const far = buildRange(randomFrom(seed, 1 << 18), {
-    points: [[-40, 598], [180, 568], [380, 592], [580, 548], [780, 568], [960, 534], [1110, 566], [1260, 612]],
-    foot: 760, at: TIMING.far, span: 0.8, strength: 0.24, color: FAR, seed: 63, hiddenAt: (x) => Math.min(x > 1010 ? peak.ridge(x) : Infinity, edgeAt(x) - 24),
+    ...FAR_RANGE, at: TIMING.far, span: 0.8, color: FAR, hiddenAt: (x) => Math.min(x > 1010 ? peak.ridge(x) : Infinity, edgeAt(x) - 24),
   })
   const hill = buildRange(randomFrom(seed, 1 << 19), {
-    points: [[-40, 668], [220, 646], [440, 656], [660, 624], [880, 636], [1060, 616], [1210, 652], [1320, 700]],
-    foot: 760, at: TIMING.far + 0.5, span: 0.9, strength: 0.42, snow: 0.3, color: FAR, seed: 65, hiddenAt: (x) => edgeAt(x) - 24,
+    ...HILL, at: TIMING.far + 0.5, span: 0.9, color: FAR, hiddenAt: (x) => edgeAt(x) - 24,
   })
 
   // The meadow, the aisle up it to the arbour, and grass in the foreground either side.
   const meadowTop = sample(-40, 2440, 40, (x) => edgeAt(x) + 14)
   const ground = randomFrom(seed, 1 << 20)
-  const aisle = [project(AISLE.x - AISLE.half, ARBOUR_Z - 0.4), project(AISLE.x + AISLE.half, ARBOUR_Z - 0.4), project(AISLE.x + AISLE.half, 3.9), project(AISLE.x - AISLE.half, 3.9)]
+  const aisle = [project(AISLE.x - AISLE.half, ARBOUR_Z - 0.4), project(AISLE.x + AISLE.half, ARBOUR_Z - 0.4), project(AISLE.x + AISLE.half, RUNNER_FROM), project(AISLE.x - AISLE.half, RUNNER_FROM)]
   const aisleAt = (y) => {
     const Z = (CAMERA.focal * CAMERA.eye) / Math.max(1, y - CAMERA.horizon)
     return [project(AISLE.x - AISLE.half, Z)[0], project(AISLE.x + AISLE.half, Z)[0]]
@@ -629,18 +757,21 @@ export function buildWedding(seed = 5309, pace = 0.69) {
   const edges = [-1, 1].flatMap((side) => {
     const X = AISLE.x + side * AISLE.half
     const points = []
-    for (let Z = ARBOUR_Z - 0.4; Z > 3.9; Z -= 0.3) points.push(project(X, Z))
+    for (let Z = ARBOUR_Z - 0.4; Z > RUNNER_FROM; Z -= 0.3) points.push(project(X, Z))
     return pieces(tremor(points, ground, { step: 12, amount: 0.6 }), ground, [30, 90], [6, 16]).map((piece) =>
       stroke(line(piece), { width: 0.5, opacity: 0.34, at: TIMING.meadow + 0.2 + (piece[0][1] - 840) / 500, dur: 0.4 }),
     )
   })
-  // Petals strewn on the runner.
+  // Petals strewn on the runner (and where each lies, for the 3D view).
   let strewn = ''
+  const petalsDown = []
   for (let k = 0; k < 70; k += 1) {
     const Z = between(ground, 4.2, ARBOUR_Z - 0.6)
-    const [x, y] = project(AISLE.x + between(ground, -AISLE.half, AISLE.half) * 0.92, Z)
+    const X = AISLE.x + between(ground, -AISLE.half, AISLE.half) * 0.92
+    const [x, y] = project(X, Z)
     const s = unitsAt(Z) * 0.03
     strewn += `M${Math.round(x)} ${Math.round(y)}q${round(s)} ${round(-s * 0.6)} ${round(s * 2)} 0q${round(-s)} ${round(s * 0.6)} ${round(-s * 2)} 0`
+    petalsDown.push([Math.round(X * 1000) / 1000, Math.round(Z * 1000) / 1000])
   }
   const tufts = grass(ground, { count: 110, x0: 900, x1: 2440, top: () => 990, at: TIMING.meadow + 0.6, clear: inAisle, scale: 1.1 })
   const sideTufts = grass(ground, { count: 50, x0: -40, x1: 900, top: (x) => edgeAt(x) + 20, at: TIMING.meadow + 0.4, scale: 0.8 })
@@ -723,11 +854,10 @@ export function buildWedding(seed = 5309, pace = 0.69) {
         buildStreak(rest, { id: 'summit', x0: 1640, x1: 2080, y: 196, rows: 2, drift: 40, period: 70, start: TIMING.clouds + 0.6 }),
       ],
     },
-    trees: buildSpruces(randomFrom(seed, 1 << 22), [
-      { x: 1196, base: 772, height: 300, width: 92, at: TIMING.trees },
-      { x: 2252, base: 778, height: 400, width: 118, at: TIMING.trees + 0.15 },
-      { x: 2376, base: 790, height: 530, width: 148, at: TIMING.trees + 0.1 },
-    ]),
+    trees: buildSpruces(
+      randomFrom(seed, 1 << 22),
+      SPRUCES.map((tree, index) => ({ ...tree, at: TIMING.trees + [0, 0.15, 0.1][index] })),
+    ),
     birds: buildBirds(rest, [
       { x: 1380, y: 360, size: 16, speed: 30, members: [[0, 0], [-26, 10], [-50, 20]] },
       { x: 2140, y: 130, size: 12, speed: 24, members: [[0, 0], [-20, 8]] },
@@ -739,6 +869,18 @@ export function buildWedding(seed = 5309, pace = 0.69) {
       celebration: celebration(seed + 1000),
       golden: golden(seed + 2000),
       vows: vows(seed + 3000),
+    },
+    // What the 3D view needs of the land, as the pen drew it: the skylines (in the drawing's units), the snow in the
+    // peak's gullies, the forest's spires along the meadow (where each tip is, and how steep its flanks), and where
+    // each petal lies on the runner (in metres).
+    land: {
+      peak: peak.outline.map(([x, y]) => [r2(x), r2(y)]),
+      summit: peak.peak.map(r2),
+      gullies: peak.chutes.map(({ x, y, length, width, lean }) => ({ x, y: r2(y), length, width, lean })),
+      far: far.outline.map(([x, y]) => [r2(x), r2(y)]),
+      hill: hill.outline.map(([x, y]) => [r2(x), r2(y)]),
+      forest: forest.tips.map(({ x, y, k }) => [r2(x), r2(y), r2(k)]),
+      strewn: petalsDown,
     },
   }
 }

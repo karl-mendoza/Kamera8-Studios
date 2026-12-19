@@ -28,6 +28,14 @@
   }
 }
 
+.wedding-viewer input[type='range'] { max-width: clamp(2rem, 100vw - 18rem, 5rem); }
+.wedding-viewer[data-fullscreen] .wedding-sketch {
+  --sk-min-h: 100dvh;
+}
+.wedding-viewer[data-fullscreen] .wd-veil { display: none; }
+.about-scene-page:has(.wedding-viewer[data-fullscreen='window']),
+.about-scene-art:has(.wedding-viewer[data-fullscreen='window']) { z-index: 70; }
+
 .wedding-sketch .sk-stage {
   container-type: inline-size;
 }
@@ -631,6 +639,66 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--wd-mote-core) 16%, var(--wd-mote) 40%, transparent);
+}
+
+/* ── Under the 3D view ─────────────────────────────────────────────────── */
+
+/*
+ * In 3D (WeddingSceneViewer) the land, the ceremony and its life are the 3D
+ * view's: the drawing keeps them mounted, unseen, so the pen never starts
+ * again, and they come back as the 3D view fades out. The sky stays the
+ * drawing's, its clouds softened (the 3D view has no pencil in it); the cloud
+ * before the peak and the birds fly over the 3D view, and the page's edge
+ * over all.
+ */
+.wd-art,
+.wd-over {
+  position: absolute;
+  inset: 0;
+}
+
+.wd-art {
+  transition: opacity 480ms, visibility 480ms;
+}
+
+.wedding-sketch[data-solid] .wd-art {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.wedding-sketch[data-solid] .wd-over {
+  z-index: 1;
+}
+
+/* Turned away from the front view, they no longer lie where the 3D view has the peak and the sky: they go. */
+.wd-over {
+  transition: opacity 600ms;
+}
+
+.wedding-sketch[data-away] .wd-over {
+  opacity: 0;
+}
+
+/*
+ * The 3D view reaches up past the drawing's top edge into the room the page
+ * leaves above it (--sk-above, measured), as the sky does: its lens has as
+ * much more above (weddingCamera), so the front view is the drawing still.
+ */
+.wd-world {
+  top: calc(-1 * var(--sk-above, 0px));
+}
+
+.wedding-sketch[data-solid] .sk-edges {
+  z-index: 2;
+}
+
+.wedding-sketch .sk-plane-cloud {
+  transition: filter 480ms, opacity 480ms;
+}
+
+.wedding-sketch[data-solid] .sk-plane-cloud {
+  filter: blur(3px);
+  opacity: 0.72;
 }
 
 /* ── Still ─────────────────────────────────────────────────────────────── */

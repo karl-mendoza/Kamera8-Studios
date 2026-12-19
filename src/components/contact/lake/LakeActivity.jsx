@@ -151,7 +151,7 @@ export function LakeActivity({ active, play, view, shown = false, session }) {
         {solid ? (
           <motion.div
             key="lake"
-            className="ct-world absolute inset-0"
+            className={`ct-world absolute inset-x-0 bottom-0 ${shown ? 'pointer-events-auto' : ''}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: shown ? 1 : 0 }}
             exit={{ opacity: 0 }}
@@ -159,7 +159,7 @@ export function LakeActivity({ active, play, view, shown = false, session }) {
           >
             <LakeFallback onError={view.onError}>
               <Suspense fallback={null}>
-                <Contact3D clock={clock} active={active} still={still} theme={theme} onReady={view.onReady} onError={view.onError} />
+                <Contact3D clock={clock} active={active} still={still} theme={theme} navigation={view.navigation} onReady={view.onReady} onError={view.onError} />
               </Suspense>
             </LakeFallback>
           </motion.div>

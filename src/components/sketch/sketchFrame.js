@@ -5,7 +5,7 @@
  * steady weight on screen (SketchKit.jsx draws with them).
  */
 import { useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { lineWeight, PACE, VIEW_H, VIEW_W } from './pencil'
 
 export const VIEW_BOX = `0 0 ${VIEW_W} ${VIEW_H}`
@@ -71,6 +71,26 @@ export function useDepth(progress, pointer, scroll, drift, settled) {
   const x = useTransform([pointer.x, settled], ([value, k]) => value * -drift * k)
   const y = useTransform([progress, pointer.y, settled], ([p, v, k]) => ((p - 0.5) * 2 * scroll - v * drift * 0.45) * k)
   return { x, y }
+}
+
+/**
+ * How much room the page leaves over the drawing's stage (`--sk-above` on the drawing's root, in pixels), where its
+ * sky goes on up (data-sky='above'): a 3D view laid over the drawing reaches up into it too, so a view looking down
+ * has the peaks rising past the drawing's top edge rather than cut off by it. None where `enabled` is false.
+ */
+export function useRoomAbove(ref, stageRef, enabled = true) {
+  useLayoutEffect(() => {
+    const root = ref.current
+    const stage = stageRef.current
+    if (!root || !stage) return undefined
+    const measure = () => root.style.setProperty('--sk-above', `${enabled ? Math.max(0, Math.round(root.clientHeight - stage.offsetHeight)) : 0}px`)
+    measure()
+    if (!enabled || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [ref, stageRef, enabled])
 }
 
 /**

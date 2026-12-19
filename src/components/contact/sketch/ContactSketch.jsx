@@ -2,7 +2,7 @@ import { animate, useMotionValue, useMotionValueEvent, useScroll } from 'motion/
 import { useEffect, useRef, useState } from 'react'
 import { PAPER } from '@/components/sketch/pencil'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
-import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useSketchPlayback } from '@/components/sketch/sketchFrame'
+import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useRoomAbove, useSketchPlayback } from '@/components/sketch/sketchFrame'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { LakeActivity } from '../lake/LakeActivity'
@@ -226,6 +226,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
   const particles = useDepth(scrollYProgress, pointer, -26 * moving, 22 * moving, settled)
 
   useLineWeight(stageRef)
+  useRoomAbove(ref, stageRef, skyAbove)
 
   return (
     <div

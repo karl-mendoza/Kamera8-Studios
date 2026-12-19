@@ -1,12 +1,27 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AgXToneMapping, WebGLRenderTarget } from 'three'
+import { CameraRig } from '../../about/banff3d/CameraRig'
 import { createAtmosphere } from '../../about/banff3d/palette'
+import { contactLimits, contactViews, lakeHeight } from '../contactViews'
 import { adjustResolution, qualityFor } from '../../sketch/sceneQuality'
 import { createFleet } from '../lake/lakeModels'
 import { LakeWater } from '../lake/LakeWater'
-import { contactWorld, sceneCamera, SUN } from './contactWorld'
+import { contactWorld, fitFrame, sceneCamera, SUN } from './contactWorld'
 import { createCrew } from './crewModels'
+
+/** The frame kept to the canvas: the drawing's, with as much more above it as the canvas is taller (fitFrame). */
+function Lens() {
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  const invalidate = useThree((state) => state.invalidate)
+  useLayoutEffect(() => {
+    if (size.width <= 0 || size.height <= 0) return
+    fitFrame(camera, size.width / size.height)
+    invalidate()
+  }, [camera, size, invalidate])
+  return null
+}
 
 /**
  * Compiles every shader the scene needs, for the screen and for what is drawn
@@ -109,7 +124,7 @@ function Scene({ clock, active, still, theme, onReady, quality, compiled, onComp
   )
 }
 
-export default function Contact3D({ active, onError, ...props }) {
+export default function Contact3D({ active, onError, navigation, ...props }) {
   const camera = useMemo(() => sceneCamera(), [])
   const [quality] = useState(qualityFor)
   const [compiled, setCompiled] = useState(false)
@@ -136,6 +151,8 @@ export default function Contact3D({ active, onError, ...props }) {
         })
       }}
     >
+      <Lens />
+      <CameraRig {...navigation} views={contactViews} limits={contactLimits} groundHeight={lakeHeight} fixedLens still={props.still} />
       <Scene {...props} active={active} quality={quality} compiled={compiled} onCompiled={onCompiled} />
     </Canvas>
   )

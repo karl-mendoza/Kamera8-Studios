@@ -1,24 +1,32 @@
-import { AnimatePresence, motion, useIsPresent, useMotionValue, useScroll } from 'motion/react'
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useMotionValueEvent, useScroll } from 'motion/react'
+import { Component, Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { handleCameraKey } from '@/components/sketch/cameraKeys'
 import { PACE } from '@/components/sketch/pencil'
 import { Mist, ScenePlane } from '@/components/sketch/ScenePlane'
 import { Layer, Plane, SketchBird, SketchCloud, SketchTree } from '@/components/sketch/SketchKit'
-import { boxStyle, pct, pctX, pctY, seconds, timing, useDepth, useLineWeight, usePointer, useSketchPlayback } from '@/components/sketch/sketchFrame'
+import { boxStyle, pct, pctX, pctY, seconds, timing, useDepth, useLineWeight, usePointer, useRoomAbove, useSketchPlayback } from '@/components/sketch/sketchFrame'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
-import { buildWedding, DEPTHS, HOLD, MOMENTS, TIMING } from './weddingScene'
+import { leadOf } from './weddingMotion'
+import { loadWedding3D } from './scene3d/loadWedding3D'
+import { builtWedding, DEPTHS, HOLD, MOMENTS, TIMING } from './weddingScene'
 import '@/components/about/banffSketch.css'
 import './weddingSketch.css'
 
+/** The 3D view (scene3d/), fetched only when it is first wanted. */
+const Wedding3D = lazy(loadWedding3D)
+
+/** How long the 3D view takes to fade in or out over the drawing (and .wd-art in weddingSketch.css), in seconds. */
+const SOLID_FADE = 0.48
+
 /* ── building the drawing ───────────────────────────────────────────────── */
 
-let built = null
-const wedding = () => (built ??= buildWedding())
+const wedding = () => builtWedding()
 const canIdle = () => typeof window !== 'undefined' && 'requestIdleCallback' in window
 
 /** The drawing, built when the browser is next idle (once, and kept), so it never holds up the page. */
 function useWedding() {
-  const [scene, setScene] = useState(() => (built || !canIdle() ? wedding() : null))
+  const [scene, setScene] = useState(() => (builtWedding(false) || !canIdle() ? wedding() : null))
   useEffect(() => {
     if (scene) return undefined
     const id = window.requestIdleCallback(() => setScene(wedding()), { timeout: 300 })
@@ -66,9 +74,59 @@ function useTurn(running) {
   return turn
 }
 
-/** How long after a moment comes in its pen begins (beats), so the last has mostly faded first. The first waits for the landscape. */
-const ENTER = 1.1
-const leadOf = (turn) => (turn === 0 ? TIMING.people : ENTER)
+/**
+ * The drawing's clock, which its 3D view and its sound keep time by: seconds
+ * since the pen began, counted only while the drawing plays where it can be
+ * seen (as its people's movements are, weddingSketch.css), when the current
+ * turn began by it, and the turn before (whose people are fading as the next
+ * come in).
+ */
+function useWeddingClock(running, turn) {
+  const [ref] = useState(() => ({
+    current: {
+      elapsed: 0,
+      start: null,
+      turn: 0,
+      turnAt: 0,
+      last: null,
+      read() {
+        return this.elapsed + (this.start === null ? 0 : (performance.now() - this.start) / 1000)
+      },
+    },
+  }))
+  useLayoutEffect(() => {
+    const clock = ref.current
+    if (!running) return undefined
+    clock.start = performance.now()
+    return () => {
+      clock.elapsed = clock.read()
+      clock.start = null
+    }
+  }, [ref, running])
+  // A turn's people come in as it is shown: so it begins by the clock when it is laid out.
+  useLayoutEffect(() => {
+    const clock = ref.current
+    if (clock.turn === turn) return
+    clock.last = { turn: clock.turn, at: clock.turnAt }
+    clock.turn = turn
+    clock.turnAt = clock.read()
+  }, [ref, turn])
+  return ref
+}
+
+/** Catches the 3D view failing (its code not loading, no WebGL), so the drawing carries on. */
+class Fallback extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error) {
+    this.props.onError(error)
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 /* ── drawing ─────────────────────────────────────────────────────────────── */
 
@@ -318,22 +376,50 @@ function Stars({ list }) {
  *
  * It fills the box its page gives it (ContentPage), its sky going on up behind
  * the page's title and dissolving into the page under the header.
+ *
+ * `view`: the scene's 3D view (WeddingSceneViewer). Once it is chosen the
+ * planes come to rest where the drawing has them, which is where the 3D view
+ * has everything too, and it fades in over them when it is ready, in place of
+ * the land, the ceremony and its life; the sky, the clouds and the birds stay
+ * the drawing's. Both keep time by the drawing's clock (`clockRef` shares it,
+ * with the scene's sound), so the same people move the same way whichever is
+ * shown.
  */
-export function WeddingSketch({ className }) {
+export function WeddingSketch({ className, view, clockRef }) {
   const ref = useRef(null)
   const stageRef = useRef(null)
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const scene = useWedding()
   const { play, drawn, visible } = useSketchPlayback(ref, scene, reduceMotion)
   const shown = usePageShown()
-  const turn = useTurn(play === 'on' && visible && shown)
+  const running = play === 'on' && visible && shown
+  const turn = useTurn(running)
+  const clock = useWeddingClock(running, turn)
+  useEffect(() => {
+    if (!clockRef) return undefined
+    clockRef.current = clock.current
+    return () => {
+      clockRef.current = null
+    }
+  }, [clockRef, clock])
   const name = reduceMotion ? MOMENTS[0] : MOMENTS[turn % MOMENTS.length]
   const moment = scene?.moments[name]
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-  const pointer = usePointer(!reduceMotion)
+  const chosen = view?.mode === '3d'
+  const pointer = usePointer(!reduceMotion && !chosen)
   const moving = reduceMotion ? 0 : 1
   const settled = useMotionValue(1)
+  // Whether every plane has come to rest where the drawing has it, which is where the 3D view has it too.
+  const [resting, setResting] = useState(false)
+  useMotionValueEvent(settled, 'change', (value) => setResting(value === 0))
+  useEffect(() => {
+    // The planes come to rest before the 3D view fades in over the drawing, so nothing shifts as one gives way to
+    // the other; back on the drawing, they part again once the 3D view has faded out.
+    const easing = animate(settled, chosen ? 0 : 1, { duration: reduceMotion ? 0 : 0.6, delay: chosen || reduceMotion ? 0 : SOLID_FADE, ease: [0.4, 0, 0.2, 1] })
+    return () => easing.stop()
+  }, [chosen, reduceMotion, settled])
+  const solid = chosen && view.ready && (resting || reduceMotion)
   const glow = useDepth(scrollYProgress, pointer, 34 * moving, 2 * moving, settled)
   const clouds = useDepth(scrollYProgress, pointer, 42 * moving, 3 * moving, settled)
   const far = useDepth(scrollYProgress, pointer, 28 * moving, 4 * moving, settled)
@@ -346,15 +432,20 @@ export function WeddingSketch({ className }) {
   const air = useDepth(scrollYProgress, pointer, -16 * moving, 19 * moving, settled)
 
   useLineWeight(stageRef)
+  useRoomAbove(ref, stageRef)
+  // Turned away from the front view, the drawing's cloud and birds before the peak no longer lie where it has them.
+  const away = solid && view.navigation?.view !== 'front'
 
   return (
     <div
       ref={ref}
-      role="img"
+      role={chosen ? 'group' : 'img'}
       aria-label="Hand-drawn pencil sketch of a wedding in the Canadian Rockies: white chairs in rows either side of an aisle leading to a wooden arbour hung with greenery, under a great layered limestone peak. The just-married couple come back down the aisle, the bride raising her bouquet and the groom his fist, as their guests clap and petals fall; then the two of them alone at golden hour among lanterns; then their vows at the arbour."
       data-play={play}
       data-drawn={drawn || undefined}
-      data-active={visible ? 'true' : 'false'}
+      data-active={visible && shown ? 'true' : 'false'}
+      data-solid={solid ? 'true' : undefined}
+      data-away={away ? 'true' : undefined}
       data-sky="above"
       data-moment={name}
       className={cn('sk-root wedding-sketch pointer-events-none select-none', className)}
@@ -384,76 +475,126 @@ export function WeddingSketch({ className }) {
               ))}
             </Layer>
 
-            <Layer depth={far}>
-              <ScenePlane plane={scene.planes[0]} id="wd-far" />
-            </Layer>
+            {/* In 3D, the land, the ceremony and its life are the 3D view's; the drawing keeps them, unseen, so its pen never starts again. */}
+            <div className="wd-art">
+              <Layer depth={far}>
+                <ScenePlane plane={scene.planes[0]} id="wd-far" />
+              </Layer>
 
-            {/* The peak, and the evening light on it at golden hour. */}
-            <Layer depth={range}>
-              <ScenePlane plane={scene.planes[1]} id="wd-peak" />
-              <Plane className="wd-light wd-for-golden wd-alpenglow">
-                <defs>
-                  <linearGradient id="wd-alpenglow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0.15" stopColor="var(--wd-alpenglow)" stopOpacity="0.95" />
-                    <stop offset="0.7" stopColor="var(--wd-alpenglow)" stopOpacity="0.25" />
-                    <stop offset="1" stopColor="var(--wd-alpenglow)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path d={scene.peakFill} fill="url(#wd-alpenglow)" />
-              </Plane>
-            </Layer>
+              {/* The peak, and the evening light on it at golden hour. */}
+              <Layer depth={range}>
+                <ScenePlane plane={scene.planes[1]} id="wd-peak" />
+                <Plane className="wd-light wd-for-golden wd-alpenglow">
+                  <defs>
+                    <linearGradient id="wd-alpenglow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0.15" stopColor="var(--wd-alpenglow)" stopOpacity="0.95" />
+                      <stop offset="0.7" stopColor="var(--wd-alpenglow)" stopOpacity="0.25" />
+                      <stop offset="1" stopColor="var(--wd-alpenglow)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={scene.peakFill} fill="url(#wd-alpenglow)" />
+                </Plane>
+              </Layer>
+            </div>
 
-            <Layer depth={veils}>
-              {scene.clouds.front.map((cloud) => (
-                <div key={cloud.id} className="sk-drift absolute" style={{ ...boxStyle(cloud.box), '--dx': `${(cloud.drift / cloud.box.w) * 100}%`, '--p': `${cloud.period}s` }}>
-                  <SketchCloud cloud={cloud} />
-                </div>
-              ))}
-            </Layer>
-
-            <Layer depth={hill}>
-              <ScenePlane plane={scene.planes[2]} id="wd-hill" />
-            </Layer>
-
-            <Layer depth={mist}>
-              <Mist bands={scene.mist} at={TIMING.life - 0.6} />
-              <div className="wd-light wd-for-vows wd-haze absolute inset-0" />
-            </Layer>
-
-            <Layer depth={near}>
-              <ScenePlane plane={scene.forest} id="wd-forest" />
-              <ScenePlane plane={scene.meadow} id="wd-meadow" />
-              {scene.trees.map((tree, index) => (
-                <div key={index} className="sk-sway absolute" style={{ ...boxStyle(tree.box), '--p': `${tree.sway}s`, '--pd': `${-index * 1.7}s`, '--a': '0.45deg' }}>
-                  <SketchTree tree={tree} washes={TIMING.washes} />
-                </div>
-              ))}
-              <Stand scene={scene} moment={moment} turn={turn} reduceMotion={reduceMotion} />
-            </Layer>
-
-            <Layer depth={birds}>
-              <div className="sk-fade absolute inset-0" style={timing(TIMING.life, 1.6)}>
-                {scene.birds.flocks.map((flock, index) => (
-                  <div key={index} className="sk-fly absolute inset-0" style={{ '--fx0': pct(flock.from), '--fx1': pct(flock.to), '--p': `${flock.period}s`, '--pd': `${flock.delay}s` }}>
-                    {flock.birds.map((bird, b) => (
-                      <div key={b} className="sk-bob absolute" style={{ ...boxStyle(bird.box), '--p': `${bird.bob}s`, '--pd': `${-bird.bobPhase}s` }}>
-                        <SketchBird birds={scene.birds} bird={bird} />
-                      </div>
-                    ))}
+            {/* The cloud before the peak's flank and the streak over its summit: in front of the 3D peak too. */}
+            <div className="wd-over">
+              <Layer depth={veils}>
+                {scene.clouds.front.map((cloud) => (
+                  <div key={cloud.id} className="sk-drift absolute" style={{ ...boxStyle(cloud.box), '--dx': `${(cloud.drift / cloud.box.w) * 100}%`, '--p': `${cloud.period}s` }}>
+                    <SketchCloud cloud={cloud} />
                   </div>
                 ))}
-              </div>
-            </Layer>
+              </Layer>
+            </div>
+
+            <div className="wd-art">
+              <Layer depth={hill}>
+                <ScenePlane plane={scene.planes[2]} id="wd-hill" />
+              </Layer>
+
+              <Layer depth={mist}>
+                <Mist bands={scene.mist} at={TIMING.life - 0.6} />
+                <div className="wd-light wd-for-vows wd-haze absolute inset-0" />
+              </Layer>
+
+              <Layer depth={near}>
+                <ScenePlane plane={scene.forest} id="wd-forest" />
+                <ScenePlane plane={scene.meadow} id="wd-meadow" />
+                {scene.trees.map((tree, index) => (
+                  <div key={index} className="sk-sway absolute" style={{ ...boxStyle(tree.box), '--p': `${tree.sway}s`, '--pd': `${-index * 1.7}s`, '--a': '0.45deg' }}>
+                    <SketchTree tree={tree} washes={TIMING.washes} />
+                  </div>
+                ))}
+                <Stand scene={scene} moment={moment} turn={turn} reduceMotion={reduceMotion} />
+              </Layer>
+            </div>
+
+            <div className="wd-over">
+              <Layer depth={birds}>
+                <div className="sk-fade absolute inset-0" style={timing(TIMING.life, 1.6)}>
+                  {scene.birds.flocks.map((flock, index) => (
+                    <div key={index} className="sk-fly absolute inset-0" style={{ '--fx0': pct(flock.from), '--fx1': pct(flock.to), '--p': `${flock.period}s`, '--pd': `${flock.delay}s` }}>
+                      {flock.birds.map((bird, b) => (
+                        <div key={b} className="sk-bob absolute" style={{ ...boxStyle(bird.box), '--p': `${bird.bob}s`, '--pd': `${-bird.bobPhase}s` }}>
+                          <SketchBird birds={scene.birds} bird={bird} />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </Layer>
+            </div>
 
             {/* The low sun's warmth over everything at golden hour, and the morning's cool light at the vows. */}
             <div className="wd-light wd-for-golden wd-dusk absolute inset-0" />
             <div className="wd-light wd-for-vows wd-morning absolute inset-0" />
 
-            <Layer depth={air}>
-              <AnimatePresence initial={false}>
-                <Life key={turn} moment={moment} lead={leadOf(turn)} reduceMotion={reduceMotion} />
-              </AnimatePresence>
-            </Layer>
+            <div className="wd-art">
+              <Layer depth={air}>
+                <AnimatePresence initial={false}>
+                  <Life key={turn} moment={moment} lead={leadOf(turn)} reduceMotion={reduceMotion} />
+                </AnimatePresence>
+              </Layer>
+            </div>
+
+            {/* The 3D view, once chosen: made unseen, then shown once the planes are at rest where it has them. */}
+            {/* A failed canvas is let go of at once, so even a quick retry makes a new one. */}
+            <AnimatePresence key={view?.failed ? 'failed' : 'world'} onExitComplete={view?.onExit}>
+              {chosen ? (
+                <motion.div
+                  key="world"
+                  data-camera-layer=""
+                  role="application"
+                  aria-roledescription="3D view"
+                  aria-label="Wedding ceremony. Use the arrow keys to look around, plus and minus to zoom, and Home to return to the front view."
+                  tabIndex={solid ? 0 : -1}
+                  aria-hidden={!view.ready}
+                  onKeyDown={event => handleCameraKey(event, view.navigation?.api.current)}
+                  className={cn('wd-world absolute inset-x-0 bottom-0', solid && 'pointer-events-auto')}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: solid ? 1 : 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : SOLID_FADE }}
+                >
+                  <Fallback onError={view.onError}>
+                    <Suspense fallback={null}>
+                      <Wedding3D
+                        scene={scene}
+                        clock={clock}
+                        navigation={view.navigation}
+                        active={visible && shown}
+                        still={reduceMotion}
+                        theme={view.theme}
+                        moment={name}
+                        onReady={view.onReady}
+                        onError={view.onError}
+                      />
+                    </Suspense>
+                  </Fallback>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
 
             {/* The meadow dissolves into the page below. */}
             <div className="sk-edges absolute inset-0" />

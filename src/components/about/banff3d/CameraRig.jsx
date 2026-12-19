@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MOUSE, TOUCH, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FOV, FRAME, framingOf, viewOffset } from './frame'
@@ -40,30 +40,41 @@ function principalPoint(view, stage, size, wide) {
  * ⌘) held, or in full screen; a finger moved up or down scrolls the page, and
  * across turns the view.
  */
-export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, onMove }) {
+export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, onMove, views = VIEWS, limits = LIMITS, groundHeight = heightAt, fixedLens = false }) {
   const { camera, gl, size, invalidate } = useThree()
   // Restore the saved orbit before the first frame. Later choices move the existing controls.
-  const [start] = useState(() => VIEWS[view] ?? VIEWS.front)
+  const [start] = useState(() => views[view] ?? views.front)
   const controls = useMemo(() => {
-    const orbit = new OrbitControls(camera, gl.domElement)
+    const orbit = new OrbitControls(camera)
     orbit.dampingFactor = 0.08
     orbit.rotateSpeed = 0.55
     orbit.zoomSpeed = 0.8
     orbit.panSpeed = 0.7
     orbit.screenSpacePanning = false
-    orbit.minPolarAngle = LIMITS.polar[0]
-    orbit.maxPolarAngle = LIMITS.polar[1]
-    orbit.minAzimuthAngle = LIMITS.azimuth[0]
-    orbit.maxAzimuthAngle = LIMITS.azimuth[1]
-    orbit.minDistance = LIMITS.distance[0]
-    orbit.maxDistance = LIMITS.distance[1]
+    orbit.minPolarAngle = limits.polar[0]
+    orbit.maxPolarAngle = limits.polar[1]
+    orbit.minAzimuthAngle = limits.azimuth[0]
+    orbit.maxAzimuthAngle = limits.azimuth[1]
+    orbit.minDistance = limits.distance[0]
+    orbit.maxDistance = limits.distance[1]
+    if (camera.isOrthographicCamera) {
+      orbit.minZoom = limits.zoom[0]
+      orbit.maxZoom = limits.zoom[1]
+      camera.zoom = start.zoom
+      camera.updateProjectionMatrix()
+    }
     orbit.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
     orbit.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }
     orbit.target.set(...start.target)
     camera.position.set(...cameraAt(orbitOf(start)))
     orbit.update()
     return orbit
-  }, [camera, gl, start])
+  }, [camera, start, limits])
+
+  useLayoutEffect(() => {
+    controls.connect(gl.domElement)
+    return () => controls.dispose()
+  }, [controls, gl])
 
   useEffect(() => {
     controls.enableDamping = !still
@@ -118,17 +129,18 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
     }
   }, [controls, invalidate, leaveView, onMove])
 
-  useEffect(() => () => controls.dispose(), [controls])
+
 
   /** Move to a view: eased over a second or so (at once with reduced motion), the framing with it. */
   const goTo = useCallback(
     (name, { instant = false } = {}) => {
       const current = state.current
-      const goal = orbitOf(VIEWS[name])
+      const goal = orbitOf(views[name])
       current.move = {
         from: currentOrbit(camera, controls.target),
         to: goal,
         fromPoint: current.point,
+        fromZoom: camera.zoom,
         name,
         time: 0,
         length: instant || still ? 0 : name === 'front' || current.view === 'front' ? 1.25 : 1.05,
@@ -138,7 +150,7 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       onView?.(name)
       invalidate()
     },
-    [camera, controls, still, onView, invalidate],
+    [camera, controls, still, onView, invalidate, views],
   )
 
   useImperativeHandle(
@@ -149,8 +161,8 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       zoom: (factor) => {
         if (state.current.move) return
         leaveView()
-        if (factor > 1) controls.dollyIn(factor)
-        else controls.dollyOut(1 / factor)
+        // OrbitControls scales the camera distance; magnification is its reciprocal.
+        controls.dollyIn(1 / factor)
         controls.update()
         invalidate()
       },
@@ -184,8 +196,8 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
   const lens = useRef({ fov: 0, x: NaN, y: NaN, width: 0, height: 0, scale: 0 })
   useFrame((_, dt) => {
     const current = state.current
-    if (!stage || stage.width <= 0) return
-    const goalPoint = principalPoint(current.view ?? current.lastView ?? 'front', stage, size, wide)
+    if (!fixedLens && (!stage || stage.width <= 0)) return
+    const goalPoint = fixedLens ? { x: 0, y: 0 } : principalPoint(current.view ?? current.lastView ?? 'front', stage, size, wide)
     if (current.view) current.lastView = current.view
     if (!current.point) current.point = { ...goalPoint }
 
@@ -194,6 +206,10 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       move.time += dt
       const t = !still && move.length > 0 ? easeInOut(Math.min(1, move.time / move.length)) : 1
       const orbit = blendOrbits(move.from, move.to, t)
+      if (camera.isOrthographicCamera) {
+        camera.zoom = move.fromZoom * (views[move.name].zoom / move.fromZoom) ** t
+        camera.updateProjectionMatrix()
+      }
       controls.target.set(...orbit.target)
       camera.position.set(...cameraAt(orbit))
       camera.lookAt(controls.target)
@@ -209,14 +225,17 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       if (current.view) current.point = goalPoint
       controls.update(dt)
       // Never into the land or the water, nor out of the valley.
-      const { x, y, z } = LIMITS.target
+      const { x, y, z } = limits.target
       controls.target.set(clamp(controls.target.x, ...x), clamp(controls.target.y, ...y), clamp(controls.target.z, ...z))
-      const ground = Math.max(0, heightAt(camera.position.x, camera.position.z)) + LIMITS.clearance
+      const ground = Math.max(0, groundHeight(camera.position.x, camera.position.z)) + limits.clearance
       if (camera.position.y < ground) {
         camera.position.y = ground
         camera.lookAt(controls.target)
       }
     }
+
+    if (current.move) invalidate()
+    if (fixedLens) return
 
     // The lens: the drawing's, framed so straight ahead falls at the principal point.
     const framing = { ...framingOf(stage), x: current.point.x, y: current.point.y }
@@ -236,7 +255,6 @@ export function CameraRig({ api, stage, view, wide, fullscreen, still, onView, o
       camera.updateProjectionMatrix()
       Object.assign(last, { fov: FOV, x: offset.x, y: offset.y, width: size.width, height: size.height, scale: framing.scale })
     }
-    if (current.move) invalidate()
   })
 
   return null

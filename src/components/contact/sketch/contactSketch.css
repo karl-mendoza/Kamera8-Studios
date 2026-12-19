@@ -121,6 +121,16 @@
   opacity: 0.72;
 }
 
+/*
+ * The 3D view reaches up past the drawing's top edge into the room the page
+ * leaves above it (--sk-above, measured; none unless the sky goes on up), as
+ * the sky does: its frame has as much more above (contactWorld fitFrame), so
+ * the front view is the drawing still, and a view looking down is not cut off.
+ */
+.contact-sketch .ct-world {
+  top: calc(-1 * var(--sk-above, 0px));
+}
+
 /* Let the same moving mist and birds cross the rendered peaks. */
 .contact-sketch[data-solid] .sk-stage > :is(:has(.sk-mist), :has(.sk-fly)) {
   z-index: 1;
@@ -133,6 +143,12 @@
     mask-image: linear-gradient(to right, rgb(0 0 0 / 10%) 39%, rgb(0 0 0 / 18%) 46%, #000 60%);
   }
 }
+
+.contact-viewer input[type='range'] { max-width: clamp(2rem, 100vw - 18rem, 5rem); }
+.contact-viewer[data-fullscreen] .contact-sketch { --sk-min-h: 100dvh; }
+.contact-viewer[data-fullscreen] :is(.ct-world, .contact-scene-fade) { mask-image: none; }
+.contact-scene-page:has(.contact-viewer[data-fullscreen='window']),
+.contact-scene-page .relative:has(> .contact-viewer[data-fullscreen='window']) { z-index: 70; }
 
 .contact-scene-fade {
   --ct-fade: clamp(5rem, 12svh, 10rem);

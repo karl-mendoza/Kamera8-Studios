@@ -1,6 +1,8 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PACE } from '@/components/sketch/pencil'
+import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import { WeddingSceneViewer } from '@/components/weddings/WeddingSceneViewer'
 import { WeddingSketch } from '@/components/weddings/WeddingSketch'
 import { HOLD, TIMING } from '@/components/weddings/weddingScene'
 import { mockReducedMotion } from './reducedMotion'
@@ -88,5 +90,84 @@ describe('Weddings page sketch', () => {
     expect(root.querySelectorAll('.wd-petal, .wd-mote')).toHaveLength(0)
     await holdFor('celebration', true)
     expect(root).toHaveAttribute('data-moment', 'celebration')
+  })
+})
+
+/** A stand-in for the browser's audio context, enough for the scene's mixer: it records what it is asked to do. */
+function standInAudio(onTestFinished) {
+  const made = []
+  const param = (value = 0) => ({ value, setTargetAtTime: vi.fn(), cancelScheduledValues: vi.fn() })
+  const node = (extra = {}) => ({ connect: (to) => to, disconnect() {}, ...extra })
+  class AudioContext {
+    constructor() {
+      this.currentTime = 0
+      this.state = 'suspended'
+      this.sampleRate = 48000
+      this.destination = node()
+      this.listener = { setPosition: vi.fn(), setOrientation: vi.fn() }
+      this.resume = vi.fn(async () => {
+        this.state = 'running'
+      })
+      this.suspend = vi.fn(async () => {
+        this.state = 'suspended'
+      })
+      this.close = vi.fn(async () => {
+        this.state = 'closed'
+      })
+      made.push(this)
+    }
+    createDynamicsCompressor = () => node({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() })
+    createGain = () => node({ gain: param(1) })
+    createConvolver = () => node({ buffer: null })
+    createBuffer = (channels, length, rate) => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length))
+      return { duration: length / rate, getChannelData: (index) => data[index] }
+    }
+    createBufferSource = () => node({ playbackRate: param(1), start: vi.fn(), stop: vi.fn() })
+    createPanner = () => node({ setPosition: vi.fn() })
+    createBiquadFilter = () => node({ frequency: param(), Q: param() })
+  }
+  vi.stubGlobal('AudioContext', AudioContext)
+  onTestFinished(() => vi.unstubAllGlobals())
+  return made
+}
+
+describe('the Weddings scene’s sound', () => {
+  it('is not offered where the browser cannot play it', ({ onTestFinished }) => {
+    mockReducedMotion(onTestFinished, false)
+    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    expect(screen.queryByRole('button', { name: 'Sound' })).toBeNull()
+  })
+
+  it('is off until it is turned on, starts from that click, and can be turned down and off again', async ({ onTestFinished }) => {
+    mockReducedMotion(onTestFinished, false)
+    const contexts = standInAudio(onTestFinished)
+    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    const button = screen.getByRole('button', { name: 'Sound' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).toHaveAttribute('title', expect.stringMatching(/guests.*couple/i))
+    // Nothing is made, and nothing heard, until it is asked for.
+    expect(contexts).toHaveLength(0)
+    expect(screen.queryByRole('slider', { name: 'Scene volume' })).toBeNull()
+    fireEvent.click(button)
+    expect(contexts).toHaveLength(1)
+    expect(contexts[0].resume).toHaveBeenCalled()
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    const slider = screen.getByRole('slider', { name: 'Scene volume' })
+    fireEvent.change(slider, { target: { value: '0.4' } })
+    expect(slider).toHaveValue('0.4')
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('slider', { name: 'Scene volume' })).toBeNull()
+    // Turned on again, the same mixer: one context for the visit.
+    fireEvent.click(button)
+    expect(contexts).toHaveLength(1)
+  })
+
+  it('is not offered with reduced motion, where nothing in the scene moves to be heard', ({ onTestFinished }) => {
+    mockReducedMotion(onTestFinished, true)
+    standInAudio(onTestFinished)
+    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    expect(screen.queryByRole('button', { name: 'Sound' })).toBeNull()
   })
 })
