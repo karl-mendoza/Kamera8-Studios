@@ -347,15 +347,6 @@ export function BanffSceneViewer({ className }) {
         </div>
       ) : null}
 
-      {hint && visible3d ? (
-        <p
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-16 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-foreground/75 px-3 py-1.5 text-[0.7rem] leading-snug font-medium tracking-[0.12em] text-background uppercase backdrop-blur-sm sm:bottom-6 sm:right-[18rem] sm:left-auto sm:rounded-full sm:px-4"
-        >
-          {hint}
-        </p>
-      ) : null}
-
       {supported || audible ? (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-end justify-end p-3 sm:p-4 lg:p-6">
           <SceneViewControls
@@ -386,6 +377,8 @@ export function BanffSceneViewer({ className }) {
             onZoom={(factor) => api.current?.zoom(factor)}
             onFullscreen={toggleFullscreen}
             weather
+            hint={visible3d ? hint : null}
+            hintClassName="rounded-2xl bg-foreground/75 px-3 py-1.5 text-[0.7rem] leading-snug font-medium tracking-[0.12em] text-background uppercase backdrop-blur-sm sm:rounded-full sm:px-4"
             onPrefetch={() => load3D().catch(() => {})}
           />
           {notice ? (

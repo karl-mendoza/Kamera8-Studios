@@ -14,9 +14,11 @@ const ICON = { 'aria-hidden': true, className: 'size-4 shrink-0', strokeWidth: 1
 
 const CONDITION_ICONS = { clear: Sun, 'partly-cloudy': CloudSun, overcast: Cloud, fog: CloudFog, windy: Wind, rain: CloudRain, thunderstorm: CloudLightning, snow: Snowflake }
 const TIME_ICONS = { auto: SunMoon, sunrise: Sunrise, morning: SunDim, afternoon: Sun, sunset: Sunset, night: Moon }
+// On the button, clear weather shows the sun with a cloud: the sun alone would read as the theme's light/dark switch.
+const BUTTON_ICONS = { ...CONDITION_ICONS, clear: CloudSun }
 /** The icon of a condition, as the weather button shows it. */
 export function ConditionIcon({ condition, className }) {
-  const Icon = CONDITION_ICONS[condition] ?? Sun
+  const Icon = BUTTON_ICONS[condition] ?? CloudSun
   return <Icon {...ICON} className={cn(ICON.className, className)} />
 }
 
@@ -100,18 +102,27 @@ export function WeatherMenu() {
   const falling = precipitation(weather.condition)
   return (
     <Popover.Root>
+      {/* Named on the button where there is room for it (the 2D/3D switch beside it is in words too); a round icon on a narrower screen. */}
       <Popover.Trigger
-        className={cn(PANEL, ICON_BUTTON, 'size-[38px] rounded-full hover:bg-background data-[state=open]:bg-background')}
+        className={cn(PANEL, ICON_BUTTON, 'h-[38px] w-[38px] gap-2 rounded-full hover:bg-background data-[state=open]:bg-background md:w-auto md:pr-4 md:pl-3')}
         aria-label={`Weather: ${condition.label}, ${time.id === 'auto' ? 'time of day automatic' : time.label}`}
         title="Weather and time of day"
       >
         <ConditionIcon condition={weather.condition} />
+        <span className="hidden text-[0.68rem] font-semibold tracking-[0.18em] uppercase md:inline">Weather</span>
       </Popover.Trigger>
       <Popover.Content
         side="top"
         align="end"
         sideOffset={8}
         collisionPadding={8}
+        // Open on the weather chosen, as a radio group does, so the arrow keys go on from it.
+        onOpenAutoFocus={(event) => {
+          const chosen = event.currentTarget.querySelector('input[name="weather-condition"]:checked')
+          if (!chosen) return
+          event.preventDefault()
+          chosen.focus()
+        }}
         aria-label="Weather"
         className={cn(PANEL, 'z-10 max-h-[min(72vh,40rem)] w-64 overflow-y-auto overscroll-contain py-1.5')}
       >

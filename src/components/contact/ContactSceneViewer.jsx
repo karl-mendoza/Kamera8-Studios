@@ -78,10 +78,11 @@ export function ContactSceneViewer({ className }) {
           onVolume={audio.adjustVolume}
           views={contactViewOptions}
           weather
+          hint={interactive ? hint : null}
+          hintClassName="rounded-full bg-background/85 px-3 py-1.5 text-xs"
           {...navigation.toolbar}
           onPrefetch={() => import('./scene3d/Contact3D').catch(() => {})}
         />
-        {interactive && hint && <p aria-hidden="true" className="absolute right-3 bottom-16 rounded-full bg-background/85 px-3 py-1.5 text-xs sm:right-64 sm:bottom-6">{hint}</p>}
         {audio.error && <span role="alert" className="rounded bg-background px-2 text-xs">{audio.error}</span>}
       </div>
       <span className="sr-only" role="status">

@@ -89,8 +89,6 @@ export function WeddingSceneViewer({ className }) {
     },
     [select, resetFocus],
   )
-  // While the sound is on, the voices' language sits over the controls: on a phone the hint goes over it.
-  const voiced = audible && sound.on && sound.languages.length > 0
   const notice = failure === 'lost' ? 'The 3D view was interrupted. You can try 3D again.' : 'The 3D view isn’t available on this device.'
 
   return (
@@ -120,11 +118,10 @@ export function WeddingSceneViewer({ className }) {
             {...navigation.toolbar}
             views={weddingViewOptions}
             weather
+            hint={interactive ? hint : null}
+            hintClassName="rounded-full bg-background/85 px-3 py-1.5 text-xs"
             onPrefetch={() => loadWedding3D().catch(() => {})}
           />
-          {interactive && hint ? (
-            <p aria-hidden="true" className={cn('pointer-events-none absolute right-3 rounded-full bg-background/85 px-3 py-1.5 text-xs sm:right-64 sm:bottom-6', voiced ? 'bottom-[6.75rem]' : 'bottom-16')}>{hint}</p>
-          ) : null}
           {failure ? (
             <p role="status" className="pointer-events-auto mt-2 rounded-full bg-background/85 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
               {notice}

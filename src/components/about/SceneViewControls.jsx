@@ -119,7 +119,8 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
  * language its voices speak, where the scene offers one (`voice`:
  * VoiceLanguage); the weather and time of day, the same in the drawing and in
  * 3D (`weather`: WeatherMenu); in 3D, the camera's views (front, iso, side,
- * top), returning to the view, zoom and full screen.
+ * top), returning to the view, zoom and full screen. A passing `hint` (styled
+ * by `hintClassName`) goes beside the buttons, or over them on a narrow screen.
  */
 export function SceneViewControls({
   mode,
@@ -143,6 +144,8 @@ export function SceneViewControls({
   onVolume,
   voice = null,
   weather = false,
+  hint = null,
+  hintClassName,
   onPrefetch,
   className,
 }) {
@@ -168,115 +171,123 @@ export function SceneViewControls({
         </>
       ) : null}
       {sound && voice ? <VoiceLanguage {...voice} /> : null}
-      <div className="flex items-center gap-2">
-        {in3d ? (
-          <div className={cn(PANEL, 'overflow-hidden')}>
-            <button
-              type="button"
-              className={ICON_BUTTON}
-              onClick={onFullscreen}
-              aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
-              title={fullscreen ? 'Exit full screen' : 'Full screen'}
-            >
-              {fullscreen ? <Minimize2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <Maximize2 aria-hidden="true" className="size-4" strokeWidth={1.6} />}
-            </button>
-          </div>
+      {/* A passing hint (how to look around in 3D) sits beside the buttons where there is room, else over them: never on them. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {hint ? (
+          <p aria-hidden="true" className={cn('pointer-events-none', hintClassName)}>
+            {hint}
+          </p>
         ) : null}
-        {in3d ? (
-          <Popover.Root onOpenChange={(open) => open && onOpenViews?.()}>
-            <Popover.Trigger
-              className={cn(PANEL, ICON_BUTTON, 'size-[38px] rounded-full hover:bg-background data-[state=open]:bg-background')}
-              aria-label="Camera view options"
-              title="Camera views"
-            >
-              <Layers aria-hidden="true" className="size-4" strokeWidth={1.6} />
-            </Popover.Trigger>
-            <Popover.Content side="top" sideOffset={8} collisionPadding={8} aria-label="Camera views" className={cn(PANEL, 'z-10 overflow-hidden py-1')}>
-              <div role="group" aria-label="Camera view">
-                {views.map(({ name, label }) => {
-                  const active = view === name
-                  return (
-                    <Popover.Close key={name} asChild>
-                      <button
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onView(name)}
-                        className={cn(
-                          'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
-                          active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-                        )}
-                      >
-                        {/* The active view's mark, as an instrument panel has it. */}
-                        <span
-                          aria-hidden="true"
-                          className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
-                        />
-                        <ViewIcon name={name} />
-                        {label}
-                      </button>
-                    </Popover.Close>
-                  )
-                })}
-              </div>
-            </Popover.Content>
-          </Popover.Root>
-        ) : null}
-        {sound && onVolume ? (
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            aria-label="Scene volume"
-            title="Volume"
-            value={volume}
-            onChange={(event) => onVolume(Number(event.target.value))}
-            className="pointer-events-auto w-20 accent-current"
-          />
-        ) : null}
-        {sound !== null ? (
-          <div className={cn(PANEL, 'overflow-hidden rounded-full')}>
-            <button
-              type="button"
-              className={cn(ICON_BUTTON, 'rounded-full')}
-              aria-pressed={sound}
-              aria-label="Sound"
-              title={sound ? 'Turn the sound off' : soundTitle}
-              onClick={() => onSound(!sound)}
-            >
-              {sound ? <Volume2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <VolumeX aria-hidden="true" className="size-4" strokeWidth={1.6} />}
-            </button>
-          </div>
-        ) : null}
-        {weather ? <WeatherMenu /> : null}
-        {switchable ? (
-          <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
-            {['2d', '3d'].map((each) => {
-              const active = mode === each
-              return (
-                <button
-                  key={each}
-                  ref={each === '2d' ? drawingRef : undefined}
-                  type="button"
-                  aria-pressed={active}
-                  aria-busy={each === '3d' && loading ? true : undefined}
-                  onClick={(event) => onMode(each, event)}
-                  onPointerEnter={each === '3d' ? onPrefetch : undefined}
-                  onFocus={each === '3d' ? onPrefetch : undefined}
-                  title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}
-                  className={cn(
-                    'flex h-8 min-w-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground',
-                    active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {each === '3d' && loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : null}
-                  {each.toUpperCase()}
-                  <span className="sr-only">{each === '2d' ? ' drawing' : ' scene'}</span>
-                </button>
-              )
-            })}
-          </div>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {in3d ? (
+            <div className={cn(PANEL, 'overflow-hidden')}>
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                onClick={onFullscreen}
+                aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
+                title={fullscreen ? 'Exit full screen' : 'Full screen'}
+              >
+                {fullscreen ? <Minimize2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <Maximize2 aria-hidden="true" className="size-4" strokeWidth={1.6} />}
+              </button>
+            </div>
+          ) : null}
+          {in3d ? (
+            <Popover.Root onOpenChange={(open) => open && onOpenViews?.()}>
+              <Popover.Trigger
+                className={cn(PANEL, ICON_BUTTON, 'size-[38px] rounded-full hover:bg-background data-[state=open]:bg-background')}
+                aria-label="Camera view options"
+                title="Camera views"
+              >
+                <Layers aria-hidden="true" className="size-4" strokeWidth={1.6} />
+              </Popover.Trigger>
+              <Popover.Content side="top" sideOffset={8} collisionPadding={8} aria-label="Camera views" className={cn(PANEL, 'z-10 overflow-hidden py-1')}>
+                <div role="group" aria-label="Camera view">
+                  {views.map(({ name, label }) => {
+                    const active = view === name
+                    return (
+                      <Popover.Close key={name} asChild>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onView(name)}
+                          className={cn(
+                            'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
+                            active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {/* The active view's mark, as an instrument panel has it. */}
+                          <span
+                            aria-hidden="true"
+                            className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
+                          />
+                          <ViewIcon name={name} />
+                          {label}
+                        </button>
+                      </Popover.Close>
+                    )
+                  })}
+                </div>
+              </Popover.Content>
+            </Popover.Root>
+          ) : null}
+          {sound && onVolume ? (
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              aria-label="Scene volume"
+              title="Volume"
+              value={volume}
+              onChange={(event) => onVolume(Number(event.target.value))}
+              className="pointer-events-auto w-20 accent-current"
+            />
+          ) : null}
+          {sound !== null ? (
+            <div className={cn(PANEL, 'overflow-hidden rounded-full')}>
+              <button
+                type="button"
+                className={cn(ICON_BUTTON, 'rounded-full')}
+                aria-pressed={sound}
+                aria-label="Sound"
+                title={sound ? 'Turn the sound off' : soundTitle}
+                onClick={() => onSound(!sound)}
+              >
+                {sound ? <Volume2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <VolumeX aria-hidden="true" className="size-4" strokeWidth={1.6} />}
+              </button>
+            </div>
+          ) : null}
+          {weather ? <WeatherMenu /> : null}
+          {switchable ? (
+            <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
+              {['2d', '3d'].map((each) => {
+                const active = mode === each
+                return (
+                  <button
+                    key={each}
+                    ref={each === '2d' ? drawingRef : undefined}
+                    type="button"
+                    aria-pressed={active}
+                    aria-busy={each === '3d' && loading ? true : undefined}
+                    onClick={(event) => onMode(each, event)}
+                    onPointerEnter={each === '3d' ? onPrefetch : undefined}
+                    onFocus={each === '3d' ? onPrefetch : undefined}
+                    title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}
+                    className={cn(
+                      'flex h-8 min-w-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground',
+                      active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {each === '3d' && loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : null}
+                    {each.toUpperCase()}
+                    <span className="sr-only">{each === '2d' ? ' drawing' : ' scene'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   )
