@@ -21,6 +21,11 @@ export function VehicleTooltip({ map }) {
       }
       // Let the pointer track the roof even when the card slides away from a map edge.
       const width = Math.min(194, viewportWidth - 12)
+      const distance = kilometres.format(next.metres / 1000)
+      const time = driveTimeLabel(next.seconds)
+      setRoute((last) => last?.from === next.from && last?.to === next.to && last.distance === distance && last.time === time
+        ? last
+        : { ...next, distance, time })
       const left = Math.max(6, Math.min(x - width / 2, viewportWidth - width - 6))
       const below = y - radius < 80
       card.dataset.below = String(below)
@@ -40,8 +45,8 @@ export function VehicleTooltip({ map }) {
           <span>{names.get(route.to)}</span>
         </div>
         <div className="mt-1.5 flex items-center gap-2 border-t border-white/15 pt-1.5 text-[0.7rem] leading-none whitespace-nowrap tabular-nums">
-          <span className="inline-flex items-center gap-1"><Route aria-hidden className="size-3 text-amber-200" />{kilometres.format(route.metres / 1000)} km</span>
-          <span className="inline-flex items-center gap-1 border-l border-white/20 pl-2"><Clock3 aria-hidden className="size-3 text-amber-200" /><span>Est. {driveTimeLabel(route.seconds)}</span></span>
+          <span className="inline-flex items-center gap-1"><Route aria-hidden className="size-3 text-amber-200" />{route.distance} km</span>
+          <span className="inline-flex items-center gap-1 border-l border-white/20 pl-2"><Clock3 aria-hidden className="size-3 text-amber-200" /><span>Est. {route.time}</span></span>
         </div>
         <span aria-hidden className="absolute bottom-[-4px] left-(--pointer) size-2 -translate-x-1/2 rotate-45 border-r border-b border-white/20 bg-zinc-950 group-data-[below=true]:top-[-4px] group-data-[below=true]:rotate-[225deg]" />
       </>}

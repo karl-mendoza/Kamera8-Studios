@@ -57,6 +57,24 @@ export function createDriveSession(path) {
   let nextVertex = 1
   const session = {
     position, elapsed: 0, metres: 0, progress: 0,
+    /** Place the van at a distance along the route and sync its clock to the same simulated speed. */
+    moveTo(distance) {
+      const target = Math.max(0, Math.min(path.length, Number.isFinite(distance) ? distance : session.progress))
+      let low = 0
+      let high = path.duration
+      for (let i = 0; i < 32; i++) {
+        const middle = (low + high) / 2
+        if (driveDistance(path, middle) < target) low = middle
+        else high = middle
+      }
+      session.elapsed = target >= path.length ? path.duration : target <= 0 ? 0 : (low + high) / 2
+      session.progress = target
+      session.metres = target
+      nextVertex = 1
+      while (nextVertex < path.points.length && path.cum[nextVertex] <= target) nextVertex++
+      pointAt(path, target, position)
+      return { elapsed: session.elapsed, metres: session.metres, progress: session.progress }
+    },
     advance(seconds) {
       session.elapsed = Math.min(path.duration, session.elapsed + Math.max(0, seconds))
       session.progress = driveDistance(path, session.elapsed)

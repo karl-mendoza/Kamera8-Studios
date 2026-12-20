@@ -109,6 +109,7 @@ const SWAY_DEGREES = 7
 // The van: how big it is drawn (pixels, whatever the zoom), how long the camera takes to frame a trip before it
 // sets off, and the camera's descent to the destination, which starts LANDING_LEAD seconds before it arrives.
 const VAN_PIXELS = 80
+const VAN_SCALE = 0.7
 const FRAME = 1.3
 const TRIP_PITCH = -43
 const LANDING = 2.2
@@ -118,7 +119,8 @@ const BURST = 1.2
 // The van pulls up this far short of a place along the road (metres), so it stands clear of the marker and name.
 const PARK_GAP = 1400
 /** Seconds to drive `metres` of road: long trips take longer, within limits. */
-const driveSeconds = (metres) => Math.min(13, Math.max(4.8, 3.2 + metres / 50000))
+const DRIVE_SPEED = 0.52
+const driveSeconds = (metres) => Math.min(13, Math.max(4.8, 3.2 + metres / 50000)) / DRIVE_SPEED
 // How quickly the van's body swings round to a new heading (seconds): quick, but never a snap.
 const STEER_EASE = 0.12
 // The least room the map's buttons leave between the camera and the ground beneath it (metres).
@@ -197,6 +199,43 @@ function slice(path, from, to) {
   for (let i = 0; i < path.points.length; i++) if (path.cum[i] > from && path.cum[i] < to) part.push(path.points[i])
   part.push(pointAt(path, to))
   return part
+}
+
+/** Nearest distance along a route to a picked ground point, with a coarse scan before refining the segment. */
+function nearestRouteDistance(path, target) {
+  const count = path.points.length
+  if (count < 2) return 0
+  const stride = Math.max(1, Math.ceil(count / 1200))
+  let nearest = 0
+  let best = Infinity
+  for (let i = 0; i < count; i += stride) {
+    const distance = Cartesian3.distanceSquared(path.points[i], target)
+    if (distance < best) {
+      best = distance
+      nearest = i
+    }
+  }
+  let nearestAlong = path.cum[nearest]
+  const first = Math.max(0, nearest - stride)
+  const last = Math.min(count - 2, nearest + stride)
+  const direction = new Cartesian3()
+  const offset = new Cartesian3()
+  const closest = new Cartesian3()
+  for (let i = first; i <= last; i++) {
+    Cartesian3.subtract(path.points[i + 1], path.points[i], direction)
+    const lengthSquared = Cartesian3.magnitudeSquared(direction)
+    if (!lengthSquared) continue
+    Cartesian3.subtract(target, path.points[i], offset)
+    const along = clamp01(Cartesian3.dot(offset, direction) / lengthSquared)
+    Cartesian3.multiplyByScalar(direction, along, closest)
+    Cartesian3.add(path.points[i], closest, closest)
+    const distance = Cartesian3.distanceSquared(closest, target)
+    if (distance < best) {
+      best = distance
+      nearestAlong = path.cum[i] + along * (path.cum[i + 1] - path.cum[i])
+    }
+  }
+  return nearestAlong
 }
 
 /** `point` moved straight up or down to `metres` above the ellipsoid. */
@@ -299,6 +338,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   // `time` runs only while the map is on screen, so nothing is missed while the visitor reads elsewhere.
   let time = 0
   let introAt = reduceMotion ? -Infinity : Infinity
+  let introFlightEnds = -Infinity
   let visible = false
   let steering = false
   let swaying = false
@@ -574,7 +614,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     const pop = reduceMotion ? 1 : easeOutBack(clamp01((time - vanSince) / 0.55))
     // Never quite nothing: a model scaled to zero has no shape for Cesium to work with.
     const pixels = Math.min(VAN_PIXELS, scene.canvas.clientWidth * 0.16)
-    return Math.max(0.001, Math.max(1, (pixels * metresPerPixel) / VAN_DIAMETER) * pop)
+    return Math.max(0.001, Math.max(1, (pixels * metresPerPixel) / VAN_DIAMETER) * pop * VAN_SCALE)
   }
   /**
    * Turn the van like a vehicle: its body lies along the line between its rear and front wheels on the road,
@@ -594,7 +634,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
       return
     }
     const distance = trip.drive.progress
-    const scale = Math.max(1, vanScale())
+    const scale = Math.max(VAN_SCALE, vanScale())
     const wheelbase = VAN_WHEELBASE * scale
     const rear = pointAt(trip, distance - wheelbase / 2, scratch.behind)
     const front = pointAt(trip, distance + wheelbase / 2, scratch.ahead)
@@ -687,7 +727,12 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   const lineAlpha = () => (trip ? 1 : fading ? 1 - clamp01((time - fading.since) / FADE) : 0)
 
   // ── Camera ─────────────────────────────────────────────────────────────────────────────────────────────
-  const everywhere = BoundingSphere.fromPoints(PLACES.map(spot))
+  const overviewPoints = PLACES.map(spot)
+  const everywhere = BoundingSphere.fromPoints(overviewPoints)
+  // Fit and aim at the surface centre of the places. The raw sphere centre sits below the ellipsoid,
+  // which makes the region drift down as the camera leaves its Earth-centred space view.
+  everywhere.center = atHeight(everywhere.center, 0)
+  everywhere.radius = Math.max(...overviewPoints.map((point) => Cartesian3.distance(point, everywhere.center)))
   const duration = (seconds) => (reduceMotion ? 0 : seconds)
   // Stand far enough back that a sphere fits the narrower side of the frame, whatever the map's shape.
   const fitRange = (radius, margin) => {
@@ -731,7 +776,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     // Aim at the ground the trip crosses, not at a point deep beneath it.
     sphere.center = atHeight(sphere.center, 0)
     const go = () => {
-      if (trip === planned && planned.startedAt === undefined) planned.startedAt = performance.now()
+      if (trip === planned && planned.startedAt === undefined && !draggingVehicle) planned.startedAt = performance.now()
     }
     camera.flyToBoundingSphere(sphere, {
       offset: new HeadingPitchRange(rad(OVERVIEW.heading), rad(TRIP_PITCH), Math.max(fitRange(sphere.radius, 1.35), 16000)),
@@ -746,9 +791,9 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
 
   if (reduceMotion) overview(0)
   else {
-    // Before the opening: the whole Earth among the stars, with the Rockies a little up and left of its middle.
+    // Start above the overview centre so the globe and the region share the same centred sightline.
     camera.setView({
-      destination: Cartesian3.fromDegrees(home.lon + 12, home.lat - 14, globeAltitude()),
+      destination: atHeight(everywhere.center, globeAltitude()),
       orientation: { heading: 0, pitch: rad(-90), roll: 0 },
     })
   }
@@ -773,14 +818,15 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     // seconds, if its tiles are slow), so it never dives out of an empty sky.
     if (introAt === Infinity && (scene.globe.tilesLoaded || time > GLOBE_WAIT)) {
       introAt = time + INTRO - LANDING_REVEAL
-      overview(INTRO, { easingFunction: EasingFunction.CUBIC_IN_OUT })
+      introFlightEnds = time + INTRO
+      overview(INTRO, { easingFunction: EasingFunction.QUINTIC_IN_OUT })
     }
     const ease = reduceMotion ? 1 : 1 - Math.exp(-dt * 6)
     for (const place of PLACES) focus.set(place.id, focus.get(place.id) + (focusTarget(place.id) - focus.get(place.id)) * ease)
     const vanScene = trip || fading || (selected !== null && vanSince !== null && parkedAt === selected)
     tripFade += ((vanScene ? 1 : 0) - tripFade) * ease
 
-    if (trip && trip.startedAt !== undefined) {
+    if (trip && trip.startedAt !== undefined && !draggingVehicle) {
       const drivingSeconds = Math.max(0, (now - Math.max(previous, trip.startedAt)) / 1000)
       const metres = trip.drive.advance(drivingSeconds)
       steer(drivingSeconds, metres)
@@ -792,6 +838,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
       }
       if (elapsed >= trip.duration) {
         lastDrive = { elapsed, metres: trip.drive.metres }
+        estimate = { ...trip.routeEstimate, metres: 0, seconds: 0 }
         const end = trip.legs[trip.legs.length - 1]
         parkedAt = trip.target
         parkedOn = { road: end.road, x: end.to }
@@ -814,7 +861,11 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   }
   scene.preUpdate.addEventListener(tick)
   // Apply after Cesium updates flights, wheel zoom and pinch gestures for this frame.
-  const centerCamera = () => centerGlobe(camera)
+  const centerCamera = () => {
+    // `flyToBoundingSphere` already steers toward the map region. Correcting its view toward the Earth's
+    // centre at the same time pulls against that flight and makes the descent wobble.
+    if (time >= introFlightEnds) centerGlobe(camera)
+  }
   scene.preRender.addEventListener(centerCamera)
 
   // ── Map controls ───────────────────────────────────────────────────────────────────────────────────────
@@ -878,7 +929,62 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   scene.postRender.addEventListener(drawStars)
 
   const clicks = new ScreenSpaceEventHandler(scene.canvas)
+  let draggingVehicle = false
+  let movedVehicle = false
+  let cameraInputsBeforeDrag = false
+  let suppressPlaceClickUntil = 0
+  const moveVehicleTo = (distance) => {
+    if (!trip) return null
+    const position = trip.drive.moveTo(distance)
+    if (!draggingVehicle) trip.startedAt = performance.now() - position.elapsed * 1000
+    if (trip.duration - position.elapsed > LANDING_LEAD) trip.landing = false
+    tripMaterial.uniforms.progress = position.progress / Math.max(trip.length, 1)
+    scene.requestRender()
+    return { ...position, length: trip.length }
+  }
   clicks.setInputAction(({ position }) => {
+    if (!trip) return
+    const picked = scene.pick(position)
+    const id = typeof picked?.id === 'string' ? picked.id : picked?.id?.id
+    if (id !== 'van' && id !== 'van:shadow') return
+    draggingVehicle = true
+    movedVehicle = false
+    trip.startedAt = undefined
+    cameraInputsBeforeDrag = controls.enableInputs
+    controls.enableInputs = false
+    scene.canvas.style.cursor = 'grabbing'
+    swaying = false
+  }, ScreenSpaceEventType.LEFT_DOWN)
+  clicks.setInputAction(({ endPosition }) => {
+    if (!draggingVehicle) {
+      if (!trip) {
+        scene.canvas.style.cursor = ''
+        return
+      }
+      const picked = scene.pick(endPosition)
+      const id = typeof picked?.id === 'string' ? picked.id : picked?.id?.id
+      scene.canvas.style.cursor = id === 'van' || id === 'van:shadow' ? 'grab' : ''
+      return
+    }
+    if (!trip) return
+    const ray = camera.getPickRay(endPosition)
+    const ground = (ray && scene.globe.pick(ray, scene)) ?? camera.pickEllipsoid(endPosition, Ellipsoid.WGS84)
+    if (!ground) return
+    const previous = trip.drive.progress
+    const position = moveVehicleTo(nearestRouteDistance(trip, ground))
+    movedVehicle ||= Math.abs(position.progress - previous) > 0.5
+  }, ScreenSpaceEventType.MOUSE_MOVE)
+  clicks.setInputAction(() => {
+    if (!draggingVehicle) return
+    draggingVehicle = false
+    controls.enableInputs = cameraInputsBeforeDrag
+    scene.canvas.style.cursor = ''
+    if (movedVehicle) suppressPlaceClickUntil = performance.now() + 250
+    if (trip) trip.startedAt = performance.now() - trip.drive.elapsed * 1000
+    scene.requestRender()
+  }, ScreenSpaceEventType.LEFT_UP)
+  clicks.setInputAction(({ position }) => {
+    if (performance.now() < suppressPlaceClickUntil) return
     const picked = scene.pick(position)
     const id = defined(picked) && typeof picked.id?.id === 'string' ? picked.id.id.split(':')[0] : null
     if (id && byId(id)) onPick?.(id)
@@ -898,7 +1004,11 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
         if (Cartesian3.dot(eye, normal) <= 0 || Cartesian3.dot(eye, camera.directionWC) >= 0) return listener(null)
         const { clientWidth: width, clientHeight: height } = scene.canvas
         if (!scene.cartesianToCanvasCoordinates(world, pixel) || pixel.x < 0 || pixel.x > width || pixel.y < 0 || pixel.y > height) return listener(null)
-        listener(estimate, pixel.x, pixel.y, width, Math.min(VAN_PIXELS, width * 0.16) / 2)
+        const driving = trip?.target === selected ? trip : null
+        const remaining = driving ? clamp01(1 - driving.drive.progress / Math.max(driving.length, 1)) : 1
+        const metres = estimate.metres * remaining
+        const seconds = estimate.metres > 0 ? metres * estimate.seconds / estimate.metres : 0
+        listener({ ...estimate, metres, seconds }, pixel.x, pixel.y, width, Math.min(VAN_PIXELS, width * 0.16) / 2)
       }
       const remove = scene.postRender.addEventListener(update)
       scene.requestRender()
@@ -907,6 +1017,10 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     getDriveStats() {
       const { elapsed, metres } = trip?.drive ?? lastDrive
       return { elapsed, metres }
+    },
+    /** Move the van to an absolute distance (metres) along its current route. */
+    moveVehicleTo(distance) {
+      return moveVehicleTo(distance)
     },
     /** Send the van to a place by id and follow it there, or show every place with no id. */
     show(id) {

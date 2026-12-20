@@ -226,11 +226,11 @@ export function RockiesMap() {
             )}
 
             {state === 'ready' && !exploring && !streetOpen && (
-              // Covers the map so the wheel and touch scroll the page, until the visitor asks to explore.
+              // Keep camera gestures off until the visitor asks to explore; the car can still be dragged.
               <button
                 type="button"
                 onClick={() => setSteering(true)}
-                className="group absolute inset-0 flex cursor-pointer items-start justify-start bg-transparent px-3 pt-16 focus-visible:outline-none"
+                className="group absolute top-3 left-3 z-10 cursor-pointer rounded-full focus-visible:outline-none"
               >
                 <span className={cn('inline-flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] text-white backdrop-blur-sm transition', 'group-hover:bg-black/75 group-focus-visible:ring-2 group-focus-visible:ring-white')}>
                   <Hand className="size-4" aria-hidden />
