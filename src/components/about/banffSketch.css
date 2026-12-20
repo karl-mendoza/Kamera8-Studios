@@ -365,19 +365,34 @@
   }
 }
 
+/* How hard the weather's wind sways the trees: 1 for the drawing's own breeze (set on the drawing by its weather). */
+@property --wx-sway {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 .sk-sway {
   transform-origin: 50% 100%;
   animation: sk-sway var(--p, 6s) ease-in-out var(--pd, 0s) infinite alternate;
   will-change: transform;
+  /* A change of wind comes on gradually, as a gust does. */
+  transition: --wx-sway 2.4s ease-in-out;
 }
 
 @keyframes sk-sway {
   from {
-    transform: rotate(calc(var(--a, 0.6deg) * -1));
+    transform: rotate(calc(var(--a, 0.6deg) * var(--wx-sway, 1) * -1));
   }
   to {
-    transform: rotate(var(--a, 0.6deg));
+    transform: rotate(calc(var(--a, 0.6deg) * var(--wx-sway, 1)));
   }
+}
+
+/* The sun and the rainbow, going in as cloud or fog covers the sky (set on the drawing by its weather). */
+.wx-sun {
+  opacity: var(--wx-sun, 1);
+  transition: opacity 2.4s ease-in-out;
 }
 
 .sk-breathe {

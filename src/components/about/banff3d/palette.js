@@ -3,7 +3,9 @@
  * morning after rain in the light theme (pale sky, soft sun low behind us,
  * a rainbow), a clear moonlit night in the dark theme (deep blue sky, stars,
  * a faint moonbow), as the drawing has them in each (banffSketch.css). The
- * scene eases between them when the theme changes.
+ * scene eases between them when the theme changes. The weather grades them
+ * (weather/atmosphere.js) into goals of the same shape, which the scene eases
+ * toward in the same way.
  */
 import { Color } from 'three'
 
@@ -36,6 +38,8 @@ export const PALETTES = {
     spray: '#ffffff',
     sprayEdge: '#7c93a5',
     night: 0,
+    // How much cloud hides the sun's disc (the weather's; none of the scene's own).
+    veil: 0,
   },
   dark: {
     skyTop: '#060a12',
@@ -62,13 +66,17 @@ export const PALETTES = {
     spray: '#dfe9f2',
     sprayEdge: '#4d6073',
     night: 1,
+    veil: 0,
   },
 }
+
+/** A theme's palette, or a goal of the same shape (its colours as hex or Colors) as it is. */
+const goalOf = (goal) => (goal && typeof goal === 'object' ? goal : PALETTES[goal] ?? PALETTES.light)
 
 /**
  * The palette the scene is drawn in right now: live Colors and numbers,
  * shared by every material that needs them, eased toward a theme's values
- * by `ease(theme, seconds)`.
+ * (or a goal's, as the weather grades them) by `ease(theme, seconds)`.
  */
 export function createAtmosphere(theme) {
   const start = PALETTES[theme] ?? PALETTES.light
@@ -79,27 +87,25 @@ export function createAtmosphere(theme) {
     live,
     /** Ease toward `theme` by `amount` (0 … 1 of the way); returns whether anything is still changing. */
     ease(theme, amount) {
-      const goal = PALETTES[theme] ?? PALETTES.light
       let changing = false
-      for (const [key, value] of Object.entries(goal)) {
-        if (typeof value === 'string') {
+      for (const [key, value] of Object.entries(goalOf(theme))) {
+        if (typeof value === 'number') {
+          if (Math.abs(live[key] - value) > Math.abs(value) * 0.002 + 1e-6) changing = true
+          live[key] += (value - live[key]) * amount
+        } else {
           target.set(value)
           const color = live[key]
           if (Math.abs(color.r - target.r) + Math.abs(color.g - target.g) + Math.abs(color.b - target.b) > 0.002) changing = true
           color.lerp(target, amount)
-        } else {
-          if (Math.abs(live[key] - value) > Math.abs(value) * 0.002 + 1e-6) changing = true
-          live[key] += (value - live[key]) * amount
         }
       }
       return changing
     },
-    /** Jump straight to a theme's values. */
+    /** Jump straight to a theme's values (or a goal's). */
     set(theme) {
-      const goal = PALETTES[theme] ?? PALETTES.light
-      for (const [key, value] of Object.entries(goal)) {
-        if (typeof value === 'string') live[key].set(value)
-        else live[key] = value
+      for (const [key, value] of Object.entries(goalOf(theme))) {
+        if (typeof value === 'number') live[key] = value
+        else live[key].set(value)
       }
     },
   }

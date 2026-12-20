@@ -6,6 +6,11 @@ import { adjustResolution, qualityFor } from '../../sketch/sceneQuality'
 import { meadowHeight, weddingLimits, weddingViews } from '../weddingViews'
 import { cubicBezier } from '../weddingMotion'
 import { ARBOUR_Z } from '../weddingScene'
+import { createMoodGrade, weddingLightFor } from '../../weather/mood'
+import { WEDDING_WEATHER } from '../../weather/scenes'
+import { useSceneWeather } from '../../weather/useSceneWeather'
+import { WeatherEffects } from '../../weather/Weather3D'
+import { getWeather } from '../../weather/weatherStore'
 import { createMood } from './weddingLight'
 import { createAir, fitLens, weddingCamera } from './weddingSpace'
 import { createWeddingWorld } from './weddingWorld'
@@ -45,13 +50,17 @@ function Scene({ wedding, clock, active, still, theme, moment, quality, compiled
   const camera = useThree((state) => state.camera)
   const invalidate = useThree((state) => state.invalidate)
   const [air] = useState(createAir)
-  const [mood] = useState(() => createMood(theme, moment))
+  const weather = useSceneWeather(still)
+  // The light starts as the chosen time of day has it (auto: the theme's and the moment's own).
+  const [first] = useState(() => weddingLightFor(theme, moment, getWeather().time))
+  const [mood] = useState(() => createMood(first.theme, first.moment))
+  const [grade] = useState(createMoodGrade)
   const [world, setWorld] = useState(null)
   const sun = useRef(null)
   const sky = useRef(null)
   const ready = useRef(false)
   const slow = useRef({ time: 0, frames: 0 })
-  const change = useRef({ theme, moment, from: 0, length: 0, eased: 1 })
+  const change = useRef({ theme: first.theme, moment: first.moment, time: getWeather().time, from: 0, length: 0, eased: 1 })
   const target = useMemo(() => {
     const object = new Object3D()
     object.position.set(...CEREMONY)
@@ -99,23 +108,27 @@ function Scene({ wedding, clock, active, still, theme, moment, quality, compiled
 
   useFrame(({ gl, viewport, setDpr }, dt) => {
     if (!world) return
-    // The light of the moment, eased as the drawing's is when it changes.
+    // The light of the moment (or of the chosen time of day), eased as the drawing's is when it changes.
+    const { time } = weather.settings
+    const lit = weddingLightFor(theme, moment, time)
     const light = change.current
-    if (light.theme !== theme || light.moment !== moment) {
-      light.length = light.moment !== moment ? MOOD_TIME : THEME_TIME
-      light.theme = theme
-      light.moment = moment
+    if (light.theme !== lit.theme || light.moment !== lit.moment) {
+      light.length = light.moment !== lit.moment || light.time !== time ? MOOD_TIME : THEME_TIME
+      light.theme = lit.theme
+      light.moment = lit.moment
       light.from = performance.now() / 1000
       light.eased = 0
     }
-    if (still) mood.jump(theme, moment)
+    light.time = time
+    if (still) mood.jump(lit.theme, lit.moment)
     else if (light.eased < 1) {
       const eased = easeLight(Math.min(1, (performance.now() / 1000 - light.from) / light.length))
-      mood.ease(theme, moment, (eased - light.eased) / (1 - light.eased))
+      mood.ease(lit.theme, lit.moment, (eased - light.eased) / (1 - light.eased))
       light.eased = eased
     }
     if (!still) adjustResolution(slow.current, dt, viewport, setDpr)
-    const live = mood.live
+    // The mood under the weather (and the weather's cloud in the same light).
+    const live = grade.update(mood.live, weather.live, time, dt, still)
     sun.current.color.copy(live.sun)
     sun.current.intensity = live.sunStrength
     sun.current.position.copy(target.position).addScaledVector(live.sunDirection, 60)
@@ -152,6 +165,7 @@ function Scene({ wedding, clock, active, still, theme, moment, quality, compiled
       />
       <primitive object={target} />
       {world ? <primitive object={world.group} /> : null}
+      <WeatherEffects weather={weather} place={WEDDING_WEATHER} quality={quality} still={still} tones={grade.tones} />
     </>
   )
 }

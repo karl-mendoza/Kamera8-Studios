@@ -198,20 +198,35 @@
 
 /* ── The light of each moment ──────────────────────────────────────────── */
 
-/* Each moment's light comes in with it, slowly, as the light of the day changes. */
+/*
+ * Each moment's light comes in with it, slowly, as the light of the day changes;
+ * or, once a time of day is chosen (the weather menu), the light of that time
+ * stays (data-light, the moment itself at auto).
+ */
 .wd-light {
   opacity: 0;
-  transition: opacity 3.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    opacity 3.2s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 2.4s ease-in-out;
 }
 
-.sk-root[data-moment='celebration'] .wd-for-celebration,
-.sk-root[data-moment='golden'] .wd-for-golden,
-.sk-root[data-moment='vows'] .wd-for-vows {
+.sk-root[data-light='celebration'] .wd-for-celebration,
+.sk-root[data-light='golden'] .wd-for-golden,
+.sk-root[data-light='vows'] .wd-for-vows {
   opacity: 1;
 }
 
 .wd-glow {
   background: radial-gradient(closest-side, var(--wd-glow), transparent);
+  transition: filter 2.4s ease-in-out;
+}
+
+/* The sun's light goes as cloud comes over (the weather's --wx-sun, 1 in clear weather), as the sun on the other pages does. */
+.wd-glow,
+.wd-alpenglow,
+.wd-dusk,
+.wd-morning {
+  filter: opacity(var(--wx-sun, 1));
 }
 
 .wd-for-celebration > .wd-glow {
@@ -235,7 +250,7 @@
   mix-blend-mode: multiply;
 }
 
-.sk-root[data-moment='golden'] .wd-alpenglow {
+.sk-root[data-light='golden'] .wd-alpenglow {
   opacity: 0.75;
 }
 
@@ -267,6 +282,12 @@
 
 [data-theme='dark'] .wd-stars {
   display: block;
+}
+
+/* Cloud and fog hide the stars (set on the drawing by its weather). */
+.wd-stars {
+  opacity: var(--wx-stars, 1);
+  transition: opacity 2.4s ease-in-out;
 }
 
 .wd-star {

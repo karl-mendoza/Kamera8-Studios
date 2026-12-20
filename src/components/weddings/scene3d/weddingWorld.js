@@ -7,6 +7,7 @@
  * the two show the same thing at the same time.
  */
 import { Group } from 'three'
+import { windGain } from '../../weather/wind'
 import { treeSway } from '../weddingMotion'
 import { stageOf, weddingCast } from './weddingCast'
 import { weddingLand } from './weddingLand'
@@ -30,7 +31,8 @@ export async function createWeddingWorld(scene, quality, air, { signal } = {}) {
   const life = weddingLife(scene, air)
   group.add(land.group, set.group, cast.group, life.group)
   const glow = { lanterns: 0, night: 0 }
-  const swayAt = (index, t) => treeSway(scene.trees[index].sway, -index * 1.7, t)
+  // The trees sway as the drawing's do, harder as the weather's wind rises.
+  const swayAt = (index, t) => treeSway(scene.trees[index].sway, -index * 1.7, t) * windGain.value
 
   return {
     group,

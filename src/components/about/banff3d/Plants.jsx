@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { useSpruceForestTexture } from '@/hooks/useSpruceForestTexture'
+import { windGain } from '@/components/weather/wind'
 import { spruceForestMaterial, spruceMaterials, spruceModel, spruceTree } from '../../sketch/spruce3d'
 import { BUSH_PLACES, TREES } from './layout'
 import { cards, foliageMaterial, grassTexture, twigTexture } from './foliage'
@@ -10,13 +11,14 @@ import { branching, stone } from './plantShapes'
 import { NOT_REFLECTED } from './Water'
 import { STRIDE } from './world'
 
-/** A plant material: lit, shadowed, coloured by its vertices and each instance's tint; swaying a little in the wind if `sway`. */
+/** A plant material: lit, shadowed, coloured by its vertices and each instance's tint; swaying a little in the wind if `sway` (more as the weather's wind rises). */
 function plantMaterial(sway, time) {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 })
   if (sway > 0) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.time = time
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace(
+      shader.uniforms.windGain = windGain
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;\nuniform float windGain;').replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -27,8 +29,8 @@ vec3 rooted = vec3(0.0);
 float bend = max(position.y, 0.0);
 bend *= bend;
 float phase = time * 0.85 + rooted.x * 0.071 + rooted.z * 0.053;
-transformed.x += (sin(phase) + 0.35 * sin(phase * 2.7)) * ${sway.toFixed(4)} * bend;
-transformed.z += cos(phase * 0.77) * ${(sway * 0.6).toFixed(4)} * bend;`,
+transformed.x += (sin(phase) + 0.35 * sin(phase * 2.7)) * ${sway.toFixed(4)} * windGain * bend;
+transformed.z += cos(phase * 0.77) * ${(sway * 0.6).toFixed(4)} * windGain * bend;`,
       )
     }
     material.customProgramCacheKey = () => `plant-sway-${sway}`
@@ -149,7 +151,7 @@ export function Plants({ world, still, low }) {
     if (still) return
     time.value = state.clock.elapsedTime
     parts.placed.forEach((tree, index) => {
-      tree.rotation.z = 0.005 * Math.sin(time.value * 0.85 + index * 1.7)
+      tree.rotation.z = 0.005 * windGain.value * Math.sin(time.value * 0.85 + index * 1.7)
     })
   })
 

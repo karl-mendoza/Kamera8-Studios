@@ -7,6 +7,8 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { LakeActivity } from '../lake/LakeActivity'
 import { buildScene, TIMING } from './contactScene'
+import { WeatherFront, WeatherMist, WeatherSky } from '@/components/weather/Weather2D'
+import { useWeatherStyle } from '@/components/weather/useWeatherStyle'
 import '@/components/about/banffSketch.css'
 import './contactSketch.css'
 
@@ -227,10 +229,12 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
 
   useLineWeight(stageRef)
   useRoomAbove(ref, stageRef, skyAbove)
+  const weather = useWeatherStyle()
 
   return (
     <div
       ref={ref}
+      style={weather}
       role="img"
       aria-label="Two kayakers and a paddle boat cross an alpine lake in the Canadian Rockies. On shore, a Filipino photographer directs a wedding couple on a rock at the water's edge."
       data-play={play}
@@ -268,6 +272,11 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
               ))}
             </Layer>
 
+            {/* The weather's sky behind the land: in 3D, the sky behind the 3D view. */}
+            <Layer depth={clouds}>
+              <WeatherSky solid={solid} />
+            </Layer>
+
             <div className="ct-art">
               <Layer depth={far}>
                 <SketchFar far={scene.far} />
@@ -291,6 +300,11 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
                   </div>
                 ))}
               </div>
+            </Layer>
+
+            {/* The weather's fog along the far shore. */}
+            <Layer depth={mist}>
+              <WeatherMist solid={solid} />
             </Layer>
 
             {/* Birds crossing the sky far off, and coming round again. */}
@@ -359,6 +373,9 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
                 </div>
               </Layer>
             )}
+
+            {/* The weather over everything: the light of the hour, rain, snow, fog, gusts, a lightning flash. */}
+            <WeatherFront solid={solid} />
 
             {/* The sky dissolves into the page above, the meadow into the page below. */}
             <div className="sk-edges absolute inset-0" />

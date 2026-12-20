@@ -30,6 +30,7 @@ uniform vec3 sunGlow;
 uniform vec3 sunDirection;
 uniform vec3 sunDiscDirection;
 uniform float night;
+uniform float veil;
 uniform vec3 antisolar;
 uniform vec3 bowColours[7];
 uniform float bowStrength[7];
@@ -81,7 +82,8 @@ void main() {
   float disk = smoothstep(0.99998318, 0.99999278, sunFacing);
   float halo = smoothstep(0.99993, 0.99999, sunFacing);
   float rim = halo * (1.0 - disk);
-  float sunReveal = smoothstep(0.0, 1.8, time);
+  // Cloud (the weather's veil) hides the disc.
+  float sunReveal = smoothstep(0.0, 1.8, time) * (1.0 - veil);
   vec3 diskColour = mix(vec3(1.0, 0.91, 0.72), vec3(0.72, 0.81, 0.94), night);
   colour = mix(colour, diskColour, disk * sunReveal * mix(0.94, 0.52, night));
   colour += sunGlow * rim * sunReveal * mix(0.1, 0.05, night);
@@ -141,6 +143,7 @@ export function Sky({ atmosphere }) {
         sunDirection: { value: new Vector3(...SUN) },
         sunDiscDirection: { value: new Vector3(...SUN_DISC) },
         night: { value: live.night },
+        veil: { value: 0 },
         antisolar: { value: new Vector3(...ANTISOLAR) },
         bowColours: { value: BOW.map((hex) => new Color(hex)) },
         bowStrength: { value: BOW_STRENGTH },
@@ -165,6 +168,7 @@ export function Sky({ atmosphere }) {
     const { uniforms } = material
     uniforms.bow.value = atmosphere.live.bow
     uniforms.night.value = atmosphere.live.night
+    uniforms.veil.value = atmosphere.live.veil ?? 0
     uniforms.bowColours.value.forEach((colour, i) => colour.lerpColors(DAY_BOW[i], NIGHT_BOW[i], atmosphere.live.night))
     uniforms.stars.value = atmosphere.live.stars
     uniforms.time.value = state.clock.elapsedTime

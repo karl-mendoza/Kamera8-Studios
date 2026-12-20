@@ -83,6 +83,12 @@
   display: block;
 }
 
+/* Cloud and fog hide the stars (set on the drawing by its weather). */
+.ct-stars {
+  opacity: var(--wx-stars, 1);
+  transition: opacity 2.4s ease-in-out;
+}
+
 .ct-star {
   background: radial-gradient(closest-side, var(--ct-star), transparent);
 }

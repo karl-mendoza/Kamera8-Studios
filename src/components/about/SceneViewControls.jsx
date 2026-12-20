@@ -1,6 +1,7 @@
 import { Languages, LoaderCircle, LocateFixed, Layers, Maximize2, Minimize2, Minus, Plus, Volume2, VolumeX } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { LanguageFlag } from '@/components/sketch/LanguageFlag'
+import { WeatherMenu } from '@/components/weather/WeatherMenu'
 import { cn } from '@/utils/cn'
 
 /** Small cube icons for the views, each with the face it looks at filled, as a draughtsman's views are drawn. */
@@ -116,8 +117,9 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
  * off (`sound`, where it can be heard; null where not), with a volume slider
  * beside it while it is on (`volume`, 0 … 1, if `onVolume`), and over it the
  * language its voices speak, where the scene offers one (`voice`:
- * VoiceLanguage); in 3D, the camera's views (front, iso, side, top), returning
- * to the view, zoom and full screen.
+ * VoiceLanguage); the weather and time of day, the same in the drawing and in
+ * 3D (`weather`: WeatherMenu); in 3D, the camera's views (front, iso, side,
+ * top), returning to the view, zoom and full screen.
  */
 export function SceneViewControls({
   mode,
@@ -140,6 +142,7 @@ export function SceneViewControls({
   volume = 1,
   onVolume,
   voice = null,
+  weather = false,
   onPrefetch,
   className,
 }) {
@@ -245,6 +248,7 @@ export function SceneViewControls({
             </button>
           </div>
         ) : null}
+        {weather ? <WeatherMenu /> : null}
         {switchable ? (
           <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
             {['2d', '3d'].map((each) => {

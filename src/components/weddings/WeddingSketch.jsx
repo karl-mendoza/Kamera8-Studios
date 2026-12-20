@@ -10,6 +10,10 @@ import { cn } from '@/utils/cn'
 import { leadOf } from './weddingMotion'
 import { loadWedding3D } from './scene3d/loadWedding3D'
 import { builtWedding, DEPTHS, HOLD, MOMENTS, TIMING } from './weddingScene'
+import { WeatherFront, WeatherMist, WeatherSky } from '@/components/weather/Weather2D'
+import { useWeatherStyle } from '@/components/weather/useWeatherStyle'
+import { useWeather } from '@/components/weather/weatherStore'
+import { weddingLightFor } from '@/components/weather/weddingLightFor'
 import '@/components/about/banffSketch.css'
 import './weddingSketch.css'
 
@@ -435,10 +439,15 @@ export function WeddingSketch({ className, view, clockRef }) {
   useRoomAbove(ref, stageRef)
   // Turned away from the front view, the drawing's cloud and birds before the peak no longer lie where it has them.
   const away = solid && view.navigation?.view !== 'front'
+  const weather = useWeatherStyle()
+  // The light of the chosen time of day, as the 3D view takes it; the moment's own at auto and by night.
+  const { time } = useWeather()
+  const light = weddingLightFor(null, name, time).moment
 
   return (
     <div
       ref={ref}
+      style={weather}
       role={chosen ? 'group' : 'img'}
       aria-label="Hand-drawn pencil sketch of a wedding in the Canadian Rockies: white chairs in rows either side of an aisle leading to a wooden arbour hung with greenery, under a great layered limestone peak. The just-married couple come back down the aisle, the bride raising her bouquet and the groom his fist, as their guests clap and petals fall; then the two of them alone at golden hour among lanterns; then their vows at the arbour."
       data-play={play}
@@ -448,6 +457,7 @@ export function WeddingSketch({ className, view, clockRef }) {
       data-away={away ? 'true' : undefined}
       data-sky="above"
       data-moment={name}
+      data-light={light}
       className={cn('sk-root wedding-sketch pointer-events-none select-none', className)}
     >
       <div ref={stageRef} className="sk-stage">
@@ -473,6 +483,11 @@ export function WeddingSketch({ className, view, clockRef }) {
                   <SketchCloud cloud={cloud} />
                 </div>
               ))}
+            </Layer>
+
+            {/* The weather's sky behind the land: in 3D, the sky behind the 3D view. */}
+            <Layer depth={clouds}>
+              <WeatherSky solid={solid} />
             </Layer>
 
             {/* In 3D, the land, the ceremony and its life are the 3D view's; the drawing keeps them, unseen, so its pen never starts again. */}
@@ -518,6 +533,11 @@ export function WeddingSketch({ className, view, clockRef }) {
                 <div className="wd-light wd-for-vows wd-haze absolute inset-0" />
               </Layer>
 
+              {/* The weather's fog in the valley. */}
+              <Layer depth={mist}>
+                <WeatherMist solid={solid} />
+              </Layer>
+
               <Layer depth={near}>
                 <ScenePlane plane={scene.forest} id="wd-forest" />
                 <ScenePlane plane={scene.meadow} id="wd-meadow" />
@@ -557,6 +577,9 @@ export function WeddingSketch({ className, view, clockRef }) {
                 </AnimatePresence>
               </Layer>
             </div>
+
+            {/* The weather over everything: the light of the hour, rain, snow, fog, gusts, a lightning flash. */}
+            <WeatherFront solid={solid} />
 
             {/* The 3D view, once chosen: made unseen, then shown once the planes are at rest where it has them. */}
             {/* A failed canvas is let go of at once, so even a quick retry makes a new one. */}

@@ -3,7 +3,7 @@ import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'reac
 import { createPortal } from 'react-dom'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { Fade, Layer, Plane, Shape, Shapes, SketchBird, SketchCloud, SketchTree, Stroke, Strokes } from '@/components/sketch/SketchKit'
-import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useSketchPlayback, VIEW_BOX, viewIn } from '@/components/sketch/sketchFrame'
+import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useRoomAbove, useSketchPlayback, VIEW_BOX, viewIn } from '@/components/sketch/sketchFrame'
 import { cn } from '@/utils/cn'
 import { sceneSound } from './banffAudio'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
@@ -22,6 +22,8 @@ import { LooseFeathers } from './SketchFeathers'
 import { SketchRainbow } from './SketchRainbow'
 import { SketchSun } from './SketchSun'
 import { Mist, SketchRiver, Spray, Trout } from './SketchRiver'
+import { WeatherFront, WeatherMist, WeatherSky } from '@/components/weather/Weather2D'
+import { useWeatherStyle } from '@/components/weather/useWeatherStyle'
 import './banffSketch.css'
 
 const STONE = 'var(--sk-stone)'
@@ -813,10 +815,14 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
 
   // Keep the pencil lines a fine, even weight on screen however large the drawing is shown.
   useLineWeight(stageRef)
+  // How far the sky goes on up (--sk-above), for the weather's sky and rain to go up with it.
+  useRoomAbove(ref, stageRef, skyAbove)
+  const weather = useWeatherStyle()
 
   return (
     <div
       ref={ref}
+      style={weather}
       role="img"
       aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, with a soft morning sun and rainbow overhead, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, deer grazing along the bank, ducks on the water, trout in the river, birds far overhead and a bald eagle soaring above the peaks to fish."
       data-play={play}
@@ -847,15 +853,19 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
             {/* The sun, drawn into the same morning sky and kept well left of the rainbow. */}
             <Layer depth={glow}>
               <div className="sk-fade absolute inset-0" style={timing(TIMING.washes + 0.5, 3.2)}>
-                <SketchSun />
+                <div className="wx-sun absolute inset-0">
+                  <SketchSun />
+                </div>
               </div>
             </Layer>
 
             {/* A rainbow opposite the low sun, coming softly once the drawing is washed in colour: as far off as the sky, behind the clouds and the land. */}
             <Layer depth={glow}>
               <div className="sk-fade absolute inset-0" style={timing(TIMING.washes + 1.2, 7)}>
-                <div className="sk-breathe absolute inset-0" style={{ '--p': '23s', '--o1': 0.78, '--o2': 1 }}>
-                  <SketchRainbow />
+                <div className="wx-sun absolute inset-0">
+                  <div className="sk-breathe absolute inset-0" style={{ '--p': '23s', '--o1': 0.78, '--o2': 1 }}>
+                    <SketchRainbow />
+                  </div>
                 </div>
               </div>
             </Layer>
@@ -870,6 +880,11 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
                   <SketchCloud cloud={cloud} />
                 </div>
               ))}
+            </Layer>
+
+            {/* The weather's sky: its wash, its clouds and its lightning, behind the land. */}
+            <Layer depth={clouds}>
+              <WeatherSky off={paused} />
             </Layer>
 
             <Layer depth={far}>
@@ -905,6 +920,11 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
                   </div>
                 ))}
               </div>
+            </Layer>
+
+            {/* The weather's fog in the valley. */}
+            <Layer depth={mist}>
+              <WeatherMist off={paused} />
             </Layer>
 
             {/* Birds crossing the sky, and coming round again. */}
@@ -1029,6 +1049,9 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
                 </div>
               </Layer>
             )}
+
+            {/* The weather over everything: the light of the hour, rain, snow, fog, gusts, a lightning flash. */}
+            <WeatherFront off={paused} />
 
             {/* The sky dissolves into the page above, the water into the page below. */}
             <div className="sk-edges absolute inset-0" />

@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { windGain } from '@/components/weather/wind'
 import { random } from './noise'
 
 /**
@@ -182,7 +183,8 @@ export function grassTexture() {
 /**
  * The material for painted foliage: lit and shadowed, its cards' edges
  * smoothed by the antialiasing (alpha to coverage), swaying in the wind by
- * `sway` (a share of its width at the top) unless `time` stands still. Thin
+ * `sway` (a share of its width at the top; more as the weather's wind rises,
+ * weather/wind.js) unless `time` stands still. Thin
  * stems are kept from vanishing far off, where the texture's smaller copies
  * thin them out; both sides of a card are lit alike.
  */
@@ -190,7 +192,8 @@ export function foliageMaterial(texture, time, sway) {
   const material = new MeshStandardMaterial({ map: texture, alphaTest: 0.5, alphaToCoverage: true, side: DoubleSide, roughness: 0.94, metalness: 0 })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.time = time
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace(
+    shader.uniforms.windGain = windGain
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;\nuniform float windGain;').replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -200,8 +203,8 @@ vec3 rooted = vec3(0.0);
 #endif
 float bend = position.y * position.y;
 float phase = time * 1.3 + rooted.x * 0.37 + rooted.z * 0.29;
-transformed.x += (sin(phase) + 0.4 * sin(phase * 2.3 + 1.1)) * ${sway.toFixed(4)} * bend;
-transformed.z += cos(phase * 0.8) * ${(sway * 0.6).toFixed(4)} * bend;`,
+transformed.x += (sin(phase) + 0.4 * sin(phase * 2.3 + 1.1)) * ${sway.toFixed(4)} * windGain * bend;
+transformed.z += cos(phase * 0.8) * ${(sway * 0.6).toFixed(4)} * windGain * bend;`,
     )
     shader.fragmentShader = shader.fragmentShader
       .replace(

@@ -385,6 +385,7 @@ export function BanffSceneViewer({ className }) {
             onRecenter={() => api.current?.recenter()}
             onZoom={(factor) => api.current?.zoom(factor)}
             onFullscreen={toggleFullscreen}
+            weather
             onPrefetch={() => load3D().catch(() => {})}
           />
           {notice ? (

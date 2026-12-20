@@ -77,6 +77,7 @@ export function ContactSceneViewer({ className }) {
           volume={audio.volume}
           onVolume={audio.adjustVolume}
           views={contactViewOptions}
+          weather
           {...navigation.toolbar}
           onPrefetch={() => import('./scene3d/Contact3D').catch(() => {})}
         />

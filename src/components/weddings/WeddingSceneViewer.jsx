@@ -119,6 +119,7 @@ export function WeddingSceneViewer({ className }) {
             } : null}
             {...navigation.toolbar}
             views={weddingViewOptions}
+            weather
             onPrefetch={() => loadWedding3D().catch(() => {})}
           />
           {interactive && hint ? (

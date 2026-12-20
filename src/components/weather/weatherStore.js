@@ -1,0 +1,50 @@
+import { useSyncExternalStore } from 'react'
+import { chooseCondition, DEFAULT_WEATHER, normalizeWeather } from './weather'
+
+/**
+ * The weather chosen for the scenes: one for the whole site, so the drawing and the 3D view show the same, and
+ * the About, Weddings and Contact scenes too. Kept for the next visit.
+ */
+
+const KEY = 'kamera8-weather'
+const listeners = new Set()
+
+function load() {
+  try {
+    const saved = window.localStorage.getItem(KEY)
+    return saved ? normalizeWeather(JSON.parse(saved)) : DEFAULT_WEATHER
+  } catch {
+    return DEFAULT_WEATHER
+  }
+}
+
+let current = typeof window === 'undefined' ? DEFAULT_WEATHER : load()
+
+function publish(next) {
+  current = next
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    // Chosen for this visit only.
+  }
+  for (const listener of listeners) listener()
+}
+
+export const getWeather = () => current
+
+export function subscribeWeather(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** Change some of the settings (time, intensity, wind, direction, clouds, visibility). */
+export const updateWeather = (patch) => publish(normalizeWeather({ ...current, ...patch }))
+
+/** Choose a condition: its settings come with it. */
+export const selectCondition = (condition) => publish(chooseCondition(current, condition))
+
+/** Back to the chosen condition's own settings. */
+export const resetWeather = () => publish(chooseCondition(current, current.condition))
+
+/** The weather settings, kept up to date. */
+export const useWeather = () => useSyncExternalStore(subscribeWeather, getWeather, () => DEFAULT_WEATHER)

@@ -4,6 +4,10 @@ import { AgXToneMapping, WebGLRenderTarget } from 'three'
 import { CameraRig } from '../../about/banff3d/CameraRig'
 import { useSpruceForestTexture } from '@/hooks/useSpruceForestTexture'
 import { createAtmosphere } from '../../about/banff3d/palette'
+import { createWeatherGoal } from '../../weather/atmosphere'
+import { CONTACT_WEATHER } from '../../weather/scenes'
+import { useSceneWeather } from '../../weather/useSceneWeather'
+import { WeatherEffects, WeatherFog } from '../../weather/Weather3D'
 import { contactLimits, contactViews, lakeHeight } from '../contactViews'
 import { adjustResolution, qualityFor } from '../../sketch/sceneQuality'
 import { createFleet } from '../lake/lakeModels'
@@ -56,6 +60,20 @@ function compileScene(gl, scene, camera) {
 
 function Scene({ clock, active, still, theme, onReady, quality, compiled, onCompiled }) {
   const [air] = useState(() => createAtmosphere(theme))
+  const [goal] = useState(createWeatherGoal)
+  const weather = useSceneWeather(still)
+  // The weather's cloud lit as the scene's own light has it.
+  const tones = useMemo(() => {
+    const { live } = air
+    return {
+      lit: live.cloud,
+      shaded: live.cloudShade,
+      air: live.fog,
+      get night() {
+        return live.night
+      },
+    }
+  }, [air])
   const fleet = useMemo(() => createFleet(true), [])
   const crew = useMemo(() => createCrew(), [])
   const forestTexture = useSpruceForestTexture()
@@ -86,9 +104,11 @@ function Scene({ clock, active, still, theme, onReady, quality, compiled, onComp
   useEffect(() => () => world.dispose(), [world])
   useEffect(() => () => crew.dispose(), [crew])
   useFrame(({ gl, viewport, setDpr }, dt) => {
-    if (still) air.set(theme)
+    // The theme's light, or the chosen time of day's, under the weather.
+    const palette = goal.update(theme, weather.settings.time, weather.live, dt, still)
+    if (still) air.set(palette)
     else {
-      air.ease(theme, 1 - Math.exp(-dt * 3.5))
+      air.ease(palette, 1 - Math.exp(-dt * 3.5))
       adjustResolution(slow.current, dt, viewport, setDpr)
     }
     sun.current.color.copy(air.live.sun)
@@ -122,6 +142,8 @@ function Scene({ clock, active, still, theme, onReady, quality, compiled, onComp
       <primitive object={crew.group} />
       <primitive object={fleet.group} />
       <LakeWater fleet={fleet} air={air} reflectionScale={quality.reflectionScale} />
+      <WeatherFog weather={weather} colour={air.live.fog} scale={106} />
+      <WeatherEffects weather={weather} place={CONTACT_WEATHER} quality={quality} still={still} tones={tones} />
     </>
   )
 }

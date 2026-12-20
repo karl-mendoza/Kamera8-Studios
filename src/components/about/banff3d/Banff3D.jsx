@@ -3,6 +3,10 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { AgXToneMapping, DirectionalLight, FogExp2, HemisphereLight, PerspectiveCamera, Vector3 } from 'three'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { adjustResolution, qualityFor } from '@/components/sketch/sceneQuality'
+import { createWeatherGoal } from '@/components/weather/atmosphere'
+import { BANFF_WEATHER } from '@/components/weather/scenes'
+import { useSceneWeather } from '@/components/weather/useSceneWeather'
+import { WeatherEffects } from '@/components/weather/Weather3D'
 import { Bridge } from './Bridge'
 import { CameraRig } from './CameraRig'
 import { Clouds } from './Clouds'
@@ -65,8 +69,11 @@ function Lights({ atmosphere, quality }) {
   )
 }
 
-/** The air, the theme's light eased in, and the frame rate watched: if drawing is slow, fewer pixels. */
-function Atmosphere({ atmosphere, theme, still }) {
+/**
+ * The air, the theme's light (or the chosen time of day's) eased in under the weather, and the frame rate watched:
+ * if drawing is slow, fewer pixels.
+ */
+function Atmosphere({ atmosphere, theme, still, weather }) {
   const { scene, gl, setDpr, viewport, invalidate } = useThree()
   // A still view only draws on demand, including when its lighting changes.
   useEffect(() => {
@@ -84,9 +91,11 @@ function Atmosphere({ atmosphere, theme, still }) {
     }
   }, [scene, fog])
   const slow = useRef({ time: 0, frames: 0 })
+  const [goal] = useState(createWeatherGoal)
   useFrame((state, dt) => {
-    if (still) atmosphere.set(theme)
-    else if (atmosphere.ease(theme, 1 - Math.exp(-dt * 2.4))) state.invalidate()
+    const palette = goal.update(theme, weather.settings.time, weather.live, dt, still)
+    if (still) atmosphere.set(palette)
+    else if (atmosphere.ease(palette, 1 - Math.exp(-dt * 2.4))) state.invalidate()
     fog.density = atmosphere.live.fogDensity
     gl.toneMappingExposure = atmosphere.live.exposure
     adjustResolution(slow.current, dt, viewport, setDpr)
@@ -129,9 +138,26 @@ function Ready({ onReady }) {
 function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig }) {
   const detail = useMemo(() => landDetail(world.detail), [world])
   useEffect(() => () => detail.dispose(), [detail])
+  const weather = useSceneWeather(still)
+  // The weather's cloud lit as the scene's own; a lightning flash lights its sky, its cloud and its haze.
+  const tones = useMemo(() => {
+    const { live } = atmosphere
+    return {
+      lit: live.cloud,
+      shaded: live.cloudShade,
+      air: live.fog,
+      get night() {
+        return live.night
+      },
+    }
+  }, [atmosphere])
+  const flashing = useMemo(() => {
+    const { live } = atmosphere
+    return [live.skyTop, live.skyMiddle, live.fog, live.cloud, live.cloudShade]
+  }, [atmosphere])
   return (
     <>
-      <Atmosphere atmosphere={atmosphere} theme={theme} still={still} />
+      <Atmosphere atmosphere={atmosphere} theme={theme} still={still} weather={weather} />
       <Lights atmosphere={atmosphere} quality={quality} />
       <Sky atmosphere={atmosphere} />
       <Clouds atmosphere={atmosphere} still={still} />
@@ -144,6 +170,7 @@ function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig })
       <Couple still={still} atmosphere={atmosphere} />
       <Deer still={still} atmosphere={atmosphere} link={link} />
       <Wildlife still={still} link={link} atmosphere={atmosphere} />
+      <WeatherEffects weather={weather} place={BANFF_WEATHER} quality={quality} still={still} tones={tones} flashing={flashing} />
       <CameraRig {...rig} still={still} />
       <Ready onReady={onReady} />
     </>

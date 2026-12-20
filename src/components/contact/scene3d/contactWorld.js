@@ -11,6 +11,7 @@ import { FRAME, WATERLINE } from '../lake/paddling'
 import {
   FACES, FAR_SUMMITS, FOOTHILLS, PARTINGS, SPRUCES, farShoreAt, glacierInside, nearShoreAt, partingX, sceneOutlines, screeTopAt, treelineAt,
 } from '../sketch/contactScene'
+import { windGain } from '../../weather/wind'
 import { rangeMaterial } from './rangeMaterial'
 
 const { scale, slope } = FRAME
@@ -410,7 +411,7 @@ export function contactWorld({ detail, plants, tier }, forestTexture = null) {
     sway(t) {
       pine.time.value = t
       trees.forEach((tree, i) => {
-        tree.rotation.z = 0.009 * Math.sin(t * 2 * Math.PI / (5.5 + i * 0.8) + i)
+        tree.rotation.z = 0.009 * windGain.value * Math.sin(t * 2 * Math.PI / (5.5 + i * 0.8) + i)
       })
     },
     dispose() {
