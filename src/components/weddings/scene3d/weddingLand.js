@@ -21,7 +21,7 @@ import { CAMERA, edgeAt, PEAK, SPRUCES, STRATA } from '../weddingScene'
 import { peakMaterial } from './peakMaterial'
 import { SUNS } from './weddingLight'
 import { buildTufts, meadowDetail } from './weddingGrass'
-import { spruceMaterials, spruceTree } from './weddingSpruce'
+import { spruceMaterials, spruceModel } from '../../sketch/spruce3d'
 import { toDrawing, toWorld, withAir } from './weddingSpace'
 
 const { focal: FOCAL, horizon: HORIZON } = CAMERA
@@ -492,27 +492,21 @@ function buildApron(quality, material) {
 /**
  * The three tall spruces framing the ceremony, each where the drawing stands
  * it (its foot on the meadow, so its distance follows from how low in the
- * drawing it stands), as tall and as wide as it is drawn (weddingSpruce.js),
+ * drawing it stands), as tall and as wide as it is drawn,
  * swaying a little, their boughs stirring.
  */
 function buildSpruces(air, quality) {
   const group = new Group()
-  const materials = spruceMaterials(air)
+  const materials = spruceMaterials()
+  withAir(materials.body, air)
+  withAir(materials.boughs, air)
   const low = quality.tier === 'low'
   const trees = SPRUCES.map((tree, index) => {
     const Z = (FOCAL * CAMERA.eye) / (tree.base - HORIZON)
     const X = ((tree.x - CAMERA.x) * Z) / FOCAL
     const height = (tree.height * Z) / FOCAL
-    const { body, boughs } = spruceTree({ seed: 71 + index * 13, aspect: tree.width / tree.height, whorls: low ? 28 : 40, around: low ? 5 : 6 })
-    const stem = new Mesh(body, materials.body)
-    const sprays = new Mesh(boughs, materials.boughs)
-    stem.castShadow = true
-    stem.receiveShadow = true
-    sprays.castShadow = true
-    const pivot = new Group()
+    const pivot = spruceModel({ width: (tree.width * Z) / FOCAL, height, seed: 71 + index * 13, low }, materials)
     pivot.position.set(X, 0, -Z)
-    pivot.scale.setScalar(height)
-    pivot.add(stem, sprays)
     pivot.name = `spruce-${index}`
     group.add(pivot)
     return pivot

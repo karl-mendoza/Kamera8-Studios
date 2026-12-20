@@ -4,7 +4,7 @@ import { buildWedding, SPRUCES } from '../components/weddings/weddingScene'
 import { gridGeometry, peakFace } from '../components/weddings/scene3d/weddingLand'
 import { tuftsOf } from '../components/weddings/scene3d/weddingGrass'
 import { SUNS } from '../components/weddings/scene3d/weddingLight'
-import { spruceTree } from '../components/weddings/scene3d/weddingSpruce'
+import { spruceTree } from '../components/sketch/spruce3d'
 
 const scene = buildWedding()
 

@@ -1,6 +1,6 @@
 /**
- * The three tall spruces framing the ceremony in the 3D view, grown as the
- * drawing draws them (sketch/pencil.js spruce): a straight stem, its foot
+ * The spruces in the 3D landscapes, grown as the drawing draws them
+ * (pencil.js spruce): a straight stem, its foot
  * bare, then bough upon bough to the very tip, each its own length out to the
  * drawing's outline (longest low down, as the pencil reaches them), drooping
  * as they reach out, their needles hanging from them.
@@ -12,16 +12,13 @@
  * dark heart of foliage, so the crown is dense, not seen through. The boughs
  * stir in the wind. A tree is built a unit tall, as wide as `aspect`.
  */
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, MeshStandardMaterial, SRGBColorSpace } from 'three'
-import { between, random, smoothstep } from '../../sketch/pencil'
-import { withAir } from './weddingSpace'
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { between, random, smoothstep } from './pencil'
 
 /** How far the drawing's boughs reach from the stem (a share of the tree's width), `t` of the way down its crown. */
 const reachAt = (t) => 0.5 * (0.08 + 0.92 * t ** 0.85)
 /** How much of the tree its crown takes, from the tip down: below it, the bare stem (as the drawing's). */
 const CROWN = 0.93
-/** The segments along each bough's card. */
-const SEGMENTS = 4
 /** How low the lowest needles hang (a share of the tree's height): just above the ground, as the drawing's. */
 const HEM = 0.035
 
@@ -69,7 +66,7 @@ function shade(hex, k = 1) {
  * One spruce: `body` (the stem, and the dark heart of the crown) and `boughs` (the painted sprays), a unit tall and
  * `aspect` wide at the widest of the drawing's outline; `whorls` tiers of boughs, about `around` boughs in each.
  */
-export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } = {}) {
+export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6, simplified = false } = {}) {
   const rand = random(seed)
   const body = parts()
   const boughs = parts()
@@ -94,8 +91,8 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
   }
 
   // The heart of the crown: dark foliage within the boughs, so nothing shows through it.
-  const RINGS = 16
-  const AROUND = 9
+  const RINGS = simplified ? 4 : 16
+  const AROUND = simplified ? 5 : 9
   const heart = []
   for (let r = 0; r <= RINGS; r += 1) {
     const t = 0.03 + (r / RINGS) * 0.97
@@ -124,6 +121,7 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
   for (let k = 0; k < AROUND; k += 1) body.indices.push(under, heart[RINGS][k], heart[RINGS][(k + 1) % AROUND])
 
   // The boughs, tier by tier from the tip down, each tier turned from the last.
+  const segments = simplified ? 1 : 4
   for (let w = 0; w < whorls; w += 1) {
     const t = Math.min(1, (w + 0.35 + 0.3 * rand()) / whorls)
     const y = heightAt(t)
@@ -136,7 +134,7 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
       const angle = turn + ((k + 0.7 * (rand() - 0.5)) / count) * Math.PI * 2
       const reach = width * reachAt(t) * between(rand, 0.62, 1.1)
       boughsOf.push([angle, reach, y + between(rand, -0.004, 0.004)])
-      if (reach > width * 0.1 && rand() < 0.5) boughsOf.push([angle + between(rand, -0.5, 0.5), reach * between(rand, 0.45, 0.75), y - (CROWN / whorls) * 0.45])
+      if (!simplified && reach > width * 0.1 && rand() < 0.5) boughsOf.push([angle + between(rand, -0.5, 0.5), reach * between(rand, 0.45, 0.75), y - (CROWN / whorls) * 0.45])
     }
     for (const [angle, reach, root] of boughsOf) {
       const out = [Math.cos(angle), 0, Math.sin(angle)]
@@ -151,8 +149,8 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
       const sag = length * (0.1 + 0.22 * t) * between(rand, 0.7, 1.3) * fit
       const tint = tier * between(rand, 0.88, 1.12)
       const rows = []
-      for (let i = 0; i <= SEGMENTS; i += 1) {
-        const s = i / SEGMENTS
+      for (let i = 0; i <= segments; i += 1) {
+        const s = i / segments
         const from = start + length * s
         const cx = out[0] * from
         const cz = out[2] * from
@@ -172,7 +170,7 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
         })
         rows.push(row)
       }
-      for (let i = 0; i < SEGMENTS; i += 1) {
+      for (let i = 0; i < segments; i += 1) {
         const [l0, c0, r0] = rows[i]
         const [l1, c1, r1] = rows[i + 1]
         boughs.indices.push(l0, c0, c1, l0, c1, l1, c0, r0, r1, c0, r1, c1)
@@ -180,6 +178,25 @@ export function spruceTree({ seed = 71, aspect = 0.3, whorls = 40, around = 6 } 
     }
   }
   return { body: body.geometry(false), boughs: boughs.geometry(true) }
+}
+
+/** A foreground spruce, rooted at the origin so the whole tree can sway about its foot. */
+export function spruceModel({ width, height, seed, low }, materials) {
+  const { body, boughs } = spruceTree({ seed, aspect: width / height, whorls: low ? 28 : 40, around: low ? 5 : 6 })
+  const stem = new Mesh(body, materials.body)
+  const sprays = new Mesh(boughs, materials.boughs)
+  stem.castShadow = true
+  stem.receiveShadow = true
+  sprays.castShadow = true
+  const tree = new Group()
+  tree.scale.setScalar(height)
+  tree.add(stem, sprays)
+  return tree
+}
+
+/** A whole crown at a distance. Diffuse light and a lower alpha cutoff keep fine tips visible in the mipmaps. */
+export function spruceForestMaterial(map) {
+  return new MeshLambertMaterial({ map, side: DoubleSide, alphaTest: 0.4 })
 }
 
 /** A canvas `width` × `height` painted by `paint`, as a texture; null where there is none (tests, workers). */
@@ -265,10 +282,9 @@ export function sprayTexture() {
  * texture's smaller copies thin them out, the sprays stirring in the wind
  * (`time`, seconds). `dispose` lets go of the painted spray.
  */
-export function spruceMaterials(air) {
-  const time = { value: 0 }
+export function spruceMaterials(time = { value: 0 }) {
   const texture = sprayTexture()
-  const body = withAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), air, 1)
+  const body = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })
   const boughs = new MeshStandardMaterial({
     map: texture,
     vertexColors: true,
@@ -305,7 +321,6 @@ export function spruceMaterials(air) {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );')
   }
   boughs.customProgramCacheKey = () => `spruce-spray-${Boolean(texture)}`
-  withAir(boughs, air, 1)
   return {
     body,
     boughs,

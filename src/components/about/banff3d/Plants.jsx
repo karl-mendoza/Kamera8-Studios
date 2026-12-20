@@ -2,9 +2,11 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { useSpruceForestTexture } from '@/hooks/useSpruceForestTexture'
+import { spruceForestMaterial, spruceMaterials, spruceModel, spruceTree } from '../../sketch/spruce3d'
 import { BUSH_PLACES, TREES } from './layout'
 import { cards, foliageMaterial, grassTexture, twigTexture } from './foliage'
-import { branching, spire, spruce, stone } from './plantShapes'
+import { branching, stone } from './plantShapes'
 import { NOT_REFLECTED } from './Water'
 import { STRIDE } from './world'
 
@@ -42,8 +44,8 @@ const size = new Vector3()
 const tint = new Color()
 
 /** Instances from the world's packed list (x, y, z, height, width, turn, tint, lean), each tinted by `tinted(t)`. */
-function instances(geometry, material, data, tinted, { extra = [] } = {}) {
-  const count = data.length / STRIDE + extra.length
+function instances(geometry, material, data, tinted) {
+  const count = data.length / STRIDE
   const mesh = new InstancedMesh(geometry, material, Math.max(1, count))
   mesh.count = count
   let i = 0
@@ -56,7 +58,6 @@ function instances(geometry, material, data, tinted, { extra = [] } = {}) {
     i += 1
   }
   for (let k = 0; k < data.length; k += STRIDE) put(data[k], data[k + 1], data[k + 2], data[k + 3], data[k + 4], data[k + 5], data[k + 6], data[k + 7])
-  for (const each of extra) put(...each)
   mesh.instanceMatrix.needsUpdate = true
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   mesh.computeBoundingSphere()
@@ -71,25 +72,37 @@ function instances(geometry, material, data, tinted, { extra = [] } = {}) {
  * last year's grass on the banks, and stones along the water. Swaying a
  * little, unless still.
  */
-export function Plants({ world, still }) {
+export function Plants({ world, still, low }) {
   const time = useMemo(() => ({ value: 0 }), [])
+  const forestTexture = useSpruceForestTexture()
   const parts = useMemo(() => {
     const { spruces, firs, willows, stones, grass } = world.plants
-    const near = plantMaterial(0.014, time)
-    const far = plantMaterial(0, time)
+    const pine = spruceMaterials(time)
+    const far = spruceForestMaterial(forestTexture)
     const textures = [twigTexture(), grassTexture()]
     const scrub = foliageMaterial(textures[0], time, 0.025)
     const blades = foliageMaterial(textures[1], time, 0.07)
     const rock = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 })
     const bark = plantMaterial(0.0005, time)
 
-    // The drawing's own spruces stand among the near ones.
-    const placed = TREES.filter((tree) => tree.kind === 'spruce').map(({ foot, height, width }, index) => [foot[0], foot[1] - 0.1, foot[2], height, width, index * 1.7, 0.5, 0])
+    const placed = TREES.filter((tree) => tree.kind === 'spruce').map(({ foot, height, width }, index) => {
+      const tree = spruceModel({ width, height, seed: 71 + index * 13, low }, pine)
+      tree.position.set(foot[0], foot[1] - 0.1, foot[2])
+      tree.rotation.y = index * 1.7
+      return tree
+    })
     const evergreen = (t, out) => out.setRGB(0.86 + 0.26 * t, 0.92 + 0.18 * t, 0.86 + 0.1 * t)
-    const nearTrees = instances(spruce({ tiers: 9, sides: 7 }), near, spruces, evergreen, { extra: placed })
-    nearTrees.castShadow = true
-    nearTrees.receiveShadow = true
-    const forest = instances(spire(), far, firs, (t, out) => out.setRGB(0.78 + 0.3 * t, 0.84 + 0.24 * t, 0.8 + 0.16 * t))
+    // The riverbank woods are close enough to orbit. Keep their branches in 3D and instance each part.
+    const aspect = 0.35
+    const sapling = spruceTree({ aspect, whorls: low ? 9 : 14, around: 4, simplified: true })
+    const nearTrees = Object.entries(sapling).map(([part, geometry]) => {
+      geometry.scale(1 / aspect, 1, 1 / aspect) // instances() supplies the width and height separately.
+      const mesh = instances(geometry, pine[part], spruces, evergreen)
+      mesh.castShadow = true
+      mesh.receiveShadow = part === 'body'
+      return mesh
+    })
+    const forest = instances(cards(3), far, firs, (t, out) => out.setRGB(0.78 + 0.3 * t, 0.84 + 0.24 * t, 0.8 + 0.16 * t))
     forest.receiveShadow = true
     const flats = instances(cards(3), scrub, willows, (t, out) => (t < 0.4 ? out.setRGB(0.98, 0.9, 0.86) : t < 0.75 ? out.setRGB(0.9, 0.88, 0.86) : out.setRGB(0.82, 0.82, 0.8)))
     flats.castShadow = true
@@ -116,23 +129,28 @@ export function Plants({ world, still }) {
     bare.forEach((each) => each.dispose())
     branches.castShadow = true
     branches.receiveShadow = true
-    return { meshes: [nearTrees, forest, flats, meadow, pebbles, branches], materials: [near, far, scrub, blades, rock, bark], textures }
-  }, [world, time])
+    return { placed, pine, meshes: [...placed, ...nearTrees, forest, flats, meadow, pebbles, branches], materials: [pine.body, pine.boughs, far, scrub, blades, rock, bark], textures }
+  }, [world, time, forestTexture, low])
 
   useEffect(
     () => () => {
-      for (const mesh of parts.meshes) {
-        mesh.geometry.dispose()
+      for (const object of parts.meshes) object.traverse((mesh) => {
+        mesh.geometry?.dispose()
         mesh.dispose?.()
-      }
+      })
       for (const material of parts.materials) material.dispose()
+      parts.pine.dispose()
       for (const texture of parts.textures) texture?.dispose()
     },
     [parts],
   )
 
   useFrame((state) => {
-    if (!still) time.value = state.clock.elapsedTime
+    if (still) return
+    time.value = state.clock.elapsedTime
+    parts.placed.forEach((tree, index) => {
+      tree.rotation.z = 0.005 * Math.sin(time.value * 0.85 + index * 1.7)
+    })
   })
 
   return (

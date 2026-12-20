@@ -3,8 +3,10 @@ import {
   MeshStandardMaterial, Object3D, OrthographicCamera, Vector3,
 } from 'three'
 import { fractalNoise, random, ridgedNoise, smoothstep } from '../../about/banff3d/noise'
-import { spire, spruce, stone } from '../../about/banff3d/plantShapes'
+import { cards } from '../../about/banff3d/foliage'
+import { stone } from '../../about/banff3d/plantShapes'
 import { heightTable } from '../../sketch/pencil'
+import { spruceForestMaterial, spruceMaterials, spruceModel } from '../../sketch/spruce3d'
 import { FRAME, WATERLINE } from '../lake/paddling'
 import {
   FACES, FAR_SUMMITS, FOOTHILLS, PARTINGS, SPRUCES, farShoreAt, glacierInside, nearShoreAt, partingX, sceneOutlines, screeTopAt, treelineAt,
@@ -322,7 +324,7 @@ function farRange(outline, detail, material) {
   return mesh
 }
 
-export function contactWorld({ detail, plants }) {
+export function contactWorld({ detail, plants, tier }, forestTexture = null) {
   const group = new Group()
   const rand = random(177)
   const noise = fractalNoise(17, 3)
@@ -356,10 +358,8 @@ export function contactWorld({ detail, plants }) {
     return [place(x, y, meadowZ(x, y) + grain * 0.17 * v), tint]
   }))
 
-  // The spires and spruces are the same instanced models as the About valley.
   const model = new Object3D()
-  function plant(geometry, count, at, coloured = true) {
-    const material = new MeshStandardMaterial({ vertexColors: coloured, side: DoubleSide, roughness: 1 })
+  function plant(geometry, material, count, at) {
     const mesh = new InstancedMesh(geometry, material, count)
     for (let i = 0; i < count; i++) {
       const [x, y, z, w, h, d, color] = at(i)
@@ -374,55 +374,54 @@ export function contactWorld({ detail, plants }) {
     group.add(mesh)
     return mesh
   }
-  plant(spire(), Math.round(3200 * plants), () => {
+  const pine = spruceMaterials()
+  plant(cards(3), spruceForestMaterial(forestTexture), Math.round(3200 * plants), () => {
     const x = rand() * 2480 - 40
     const base = farShoreAt(x)
     const rise = Math.max(0, forestHeight(x) - 14) * rand() ** 1.6
     const h = 9 + rand() * 20
     return [x, base - rise, lakeZ(base) - rise * 0.025, h * 0.43, h, h * 0.43]
   })
-  const trees = plant(spruce({ tiers: 21, sides: 14 }), SPRUCES.length, (i) => {
-    const { x, height, width, base } = SPRUCES[i]
-    return [x, base, meadowZ(x, base), width, height, width]
-  })
-  const trunks = SPRUCES.map((_, i) => {
-    const trunk = new Object3D()
-    trees.getMatrixAt(i, trunk.matrix)
-    trunk.matrix.decompose(trunk.position, trunk.quaternion, trunk.scale)
-    return trunk
+  const trees = SPRUCES.map(({ x, base, width, height }) => {
+    const tree = spruceModel({ width: width / scale, height: height / scale, seed: Math.floor(rand() * 65536), low: tier === 'low' }, pine)
+    tree.position.set(...place(x, base, meadowZ(x, base)))
+    tree.rotation.y = rand() * Math.PI * 2
+    group.add(tree)
+    return tree
   })
   const rocks = [[1906, 910, 158, 43], [2012, 910, 50, 22], [1804, 912, 41, 16], [1386, 958, 52, 34], [2320, 920, 63, 34]]
-  plant(stone(), rocks.length, (i) => {
+  plant(stone(), new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }), rocks.length, (i) => {
     const [x, y, w, h] = rocks[i]
     return [x, y, meadowZ(x, y), w, h, w]
   })
-  plant(new ConeGeometry(0.5, 1, 4).translate(0, 0.5, 0), Math.round(2400 * plants), (i) => {
+  plant(new ConeGeometry(0.5, 1, 4).translate(0, 0.5, 0), new MeshStandardMaterial({ side: DoubleSide, roughness: 1 }), Math.round(2400 * plants), (i) => {
     const x = 1210 + rand() * 1250
     const bank = nearShoreAt(x)
     const y = bank + (1130 - bank) * rand()
     const h = 2 + rand() ** 2 * 12
     const flower = ['#bd678d', '#e8a961', '#8589c5'][i % 3]
     return [x, y, meadowZ(x, y), 1.65, h, 1.65, i % 13 ? '#74753f' : flower]
-  }, false)
+  })
 
   return {
     group,
     /** How far into the night it is (0 … 1), and how warmly the last light lies on the summits. */
     light: rock.light,
     sway(t) {
-      for (const [i, trunk] of trunks.entries()) {
-        trunk.rotation.z = 0.009 * Math.sin(t * 2 * Math.PI / (5.5 + i * 0.8) + i)
-        trunk.updateMatrix()
-        trees.setMatrixAt(i, trunk.matrix)
-      }
-      trees.instanceMatrix.needsUpdate = true
+      pine.time.value = t
+      trees.forEach((tree, i) => {
+        tree.rotation.z = 0.009 * Math.sin(t * 2 * Math.PI / (5.5 + i * 0.8) + i)
+      })
     },
     dispose() {
-      for (const mesh of group.children) {
-        mesh.geometry.dispose()
-        mesh.material.dispose()
+      const materials = new Set()
+      group.traverse((mesh) => {
+        mesh.geometry?.dispose()
+        if (mesh.material) materials.add(mesh.material)
         if (mesh.isInstancedMesh) mesh.dispose()
-      }
+      })
+      for (const material of materials) material.dispose()
+      pine.dispose()
     },
   }
 }

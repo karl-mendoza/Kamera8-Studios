@@ -1,7 +1,7 @@
 /**
  * The shapes of the 3D Banff scene's trees, bushes and stones, made from a
  * few hundred triangles each (or fewer, far off) so thousands can stand at
- * once: a spruce of drooping tiers, a simpler spire for the distant forest, a
+ * once: a spruce of drooping tiers for the Weddings treeline, a
  * river stone; and, one at a time, a bare aspen and a bare bush, branching
  * (the willow scrub and the grass are painted: foliage.js). Each is a BufferGeometry with vertex colours, a unit high
  * (and, for the trees, a unit wide), standing on its origin.
@@ -87,36 +87,6 @@ export function spruce({ tiers = 9, sides = 8, seed = 7, trunk = true } = {}) {
     // The underside, dark, so the tier is not hollow from below.
     const under = add([0, base + (top - base) * 0.25, 0], [0, -1, 0], shade('#1b2417', green))
     for (let k = 0; k < count; k += 1) parts.indices.push(under, ring[k], ring[k + 1])
-  }
-  return build(parts)
-}
-
-/** A distant spruce: two narrow cones, enough for its spire against the land behind it. */
-export function spire({ seed = 11 } = {}) {
-  const rand = random(seed)
-  const parts = { positions: [], normals: [], colours: [], indices: [] }
-  const add = (position, normal, rgb) => {
-    parts.positions.push(...position)
-    parts.normals.push(...normal)
-    parts.colours.push(...rgb)
-    return parts.positions.length / 3 - 1
-  }
-  for (const [base, top, radius, light] of [
-    [0.04, 0.72, 0.5, 0.92],
-    [0.42, 1, 0.3, 1.1],
-  ]) {
-    const tip = add([0, top, 0], [0, 1, 0], shade('#3a4c33', light * 1.1))
-    const ring = []
-    const sides = 6
-    const turn = rand() * Math.PI
-    for (let k = 0; k <= sides; k += 1) {
-      const angle = turn + (k / sides) * Math.PI * 2
-      const x = Math.cos(angle) * radius
-      const z = Math.sin(angle) * radius
-      const n = new Vector3(x, 0.45, z).normalize()
-      ring.push(add([x, base, z], [n.x, n.y, n.z], shade('#26331f', light)))
-    }
-    for (let k = 0; k < sides; k += 1) parts.indices.push(tip, ring[k + 1], ring[k])
   }
   return build(parts)
 }

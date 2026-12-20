@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AgXToneMapping, WebGLRenderTarget } from 'three'
 import { CameraRig } from '../../about/banff3d/CameraRig'
+import { useSpruceForestTexture } from '@/hooks/useSpruceForestTexture'
 import { createAtmosphere } from '../../about/banff3d/palette'
 import { contactLimits, contactViews, lakeHeight } from '../contactViews'
 import { adjustResolution, qualityFor } from '../../sketch/sceneQuality'
@@ -57,7 +58,8 @@ function Scene({ clock, active, still, theme, onReady, quality, compiled, onComp
   const [air] = useState(() => createAtmosphere(theme))
   const fleet = useMemo(() => createFleet(true), [])
   const crew = useMemo(() => createCrew(), [])
-  const world = useMemo(() => contactWorld(quality), [quality])
+  const forestTexture = useSpruceForestTexture()
+  const world = useMemo(() => contactWorld(quality, forestTexture), [quality, forestTexture])
   const sun = useRef(null)
   const sky = useRef(null)
   const ready = useRef(false)

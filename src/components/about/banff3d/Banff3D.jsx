@@ -139,7 +139,7 @@ function Scene({ world, atmosphere, theme, quality, still, link, onReady, rig })
       <Water world={world} atmosphere={atmosphere} quality={quality} still={still} />
       <Trout atmosphere={atmosphere} still={still} link={link} />
       <Splash atmosphere={atmosphere} link={link} />
-      <Plants world={world} still={still} />
+      <Plants world={world} still={still} low={quality.tier === 'low'} />
       <Bridge />
       <Couple still={still} atmosphere={atmosphere} />
       <Deer still={still} atmosphere={atmosphere} link={link} />
