@@ -1,5 +1,6 @@
 import { ContactForm } from '@/components/contact/ContactForm'
 import { ContactSceneViewer } from '@/components/contact/ContactSceneViewer'
+import { RockiesMap } from '@/components/contact/map/RockiesMap'
 import { SocialLinks } from '@/components/social/SocialLinks'
 import { Reveal } from '@/components/ui/reveal'
 import { site } from '@/data/site'
@@ -49,6 +50,8 @@ export default function Contact() {
           </div>
         </Reveal>
       </section>
+
+      <RockiesMap />
     </div>
   )
 }

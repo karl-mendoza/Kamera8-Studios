@@ -1,0 +1,308 @@
+{
+  "calgary": {
+    "canmore": {
+      "metres": 105650,
+      "seconds": 5022
+    },
+    "kananaskis": {
+      "metres": 99201,
+      "seconds": 4971
+    },
+    "banff": {
+      "metres": 127841,
+      "seconds": 6234
+    },
+    "yoho": {
+      "metres": 219136,
+      "seconds": 11060
+    },
+    "waterton": {
+      "metres": 271191,
+      "seconds": 12586
+    },
+    "drumheller": {
+      "metres": 135823,
+      "seconds": 6601
+    },
+    "lethbridge": {
+      "metres": 212387,
+      "seconds": 9685
+    },
+    "edmonton": {
+      "metres": 299870,
+      "seconds": 12896
+    }
+  },
+  "canmore": {
+    "calgary": {
+      "metres": 102698,
+      "seconds": 4732
+    },
+    "kananaskis": {
+      "metres": 54070,
+      "seconds": 2589
+    },
+    "banff": {
+      "metres": 25007,
+      "seconds": 1557
+    },
+    "yoho": {
+      "metres": 116302,
+      "seconds": 6382
+    },
+    "waterton": {
+      "metres": 364365,
+      "seconds": 16511
+    },
+    "drumheller": {
+      "metres": 228214,
+      "seconds": 10455
+    },
+    "lethbridge": {
+      "metres": 305560,
+      "seconds": 13610
+    },
+    "edmonton": {
+      "metres": 392261,
+      "seconds": 16750
+    }
+  },
+  "kananaskis": {
+    "calgary": {
+      "metres": 97502,
+      "seconds": 4771
+    },
+    "canmore": {
+      "metres": 55827,
+      "seconds": 2714
+    },
+    "banff": {
+      "metres": 78018,
+      "seconds": 3927
+    },
+    "yoho": {
+      "metres": 169313,
+      "seconds": 8752
+    },
+    "waterton": {
+      "metres": 317170,
+      "seconds": 15468
+    },
+    "drumheller": {
+      "metres": 223018,
+      "seconds": 10494
+    },
+    "lethbridge": {
+      "metres": 300364,
+      "seconds": 13649
+    },
+    "edmonton": {
+      "metres": 387065,
+      "seconds": 16789
+    }
+  },
+  "banff": {
+    "calgary": {
+      "metres": 127815,
+      "seconds": 6074
+    },
+    "canmore": {
+      "metres": 25803,
+      "seconds": 1470
+    },
+    "kananaskis": {
+      "metres": 79187,
+      "seconds": 3931
+    },
+    "yoho": {
+      "metres": 93696,
+      "seconds": 5386
+    },
+    "waterton": {
+      "metres": 389482,
+      "seconds": 17853
+    },
+    "drumheller": {
+      "metres": 253331,
+      "seconds": 11797
+    },
+    "lethbridge": {
+      "metres": 330677,
+      "seconds": 14952
+    },
+    "edmonton": {
+      "metres": 417378,
+      "seconds": 18092
+    }
+  },
+  "yoho": {
+    "calgary": {
+      "metres": 217644,
+      "seconds": 10865
+    },
+    "canmore": {
+      "metres": 115632,
+      "seconds": 6260
+    },
+    "kananaskis": {
+      "metres": 169016,
+      "seconds": 8722
+    },
+    "banff": {
+      "metres": 93143,
+      "seconds": 5306
+    },
+    "waterton": {
+      "metres": 479311,
+      "seconds": 22644
+    },
+    "drumheller": {
+      "metres": 343160,
+      "seconds": 16588
+    },
+    "lethbridge": {
+      "metres": 420506,
+      "seconds": 19743
+    },
+    "edmonton": {
+      "metres": 507207,
+      "seconds": 22883
+    }
+  },
+  "waterton": {
+    "calgary": {
+      "metres": 272420,
+      "seconds": 12700
+    },
+    "canmore": {
+      "metres": 351490,
+      "seconds": 16580
+    },
+    "kananaskis": {
+      "metres": 317098,
+      "seconds": 15477
+    },
+    "banff": {
+      "metres": 373681,
+      "seconds": 17792
+    },
+    "yoho": {
+      "metres": 464976,
+      "seconds": 22618
+    },
+    "drumheller": {
+      "metres": 371848,
+      "seconds": 17809
+    },
+    "lethbridge": {
+      "metres": 132260,
+      "seconds": 6653
+    },
+    "edmonton": {
+      "metres": 562326,
+      "seconds": 24696
+    }
+  },
+  "drumheller": {
+    "calgary": {
+      "metres": 135802,
+      "seconds": 6662
+    },
+    "canmore": {
+      "metres": 227809,
+      "seconds": 10491
+    },
+    "kananaskis": {
+      "metres": 221359,
+      "seconds": 10441
+    },
+    "banff": {
+      "metres": 250000,
+      "seconds": 11704
+    },
+    "yoho": {
+      "metres": 341295,
+      "seconds": 16530
+    },
+    "waterton": {
+      "metres": 371430,
+      "seconds": 17767
+    },
+    "lethbridge": {
+      "metres": 262541,
+      "seconds": 12306
+    },
+    "edmonton": {
+      "metres": 280624,
+      "seconds": 13524
+    }
+  },
+  "lethbridge": {
+    "calgary": {
+      "metres": 213073,
+      "seconds": 9751
+    },
+    "canmore": {
+      "metres": 308293,
+      "seconds": 13816
+    },
+    "kananaskis": {
+      "metres": 301843,
+      "seconds": 13766
+    },
+    "banff": {
+      "metres": 330484,
+      "seconds": 15029
+    },
+    "yoho": {
+      "metres": 421779,
+      "seconds": 19854
+    },
+    "waterton": {
+      "metres": 132054,
+      "seconds": 6616
+    },
+    "drumheller": {
+      "metres": 262770,
+      "seconds": 12329
+    },
+    "edmonton": {
+      "metres": 502979,
+      "seconds": 21746
+    }
+  },
+  "edmonton": {
+    "calgary": {
+      "metres": 299951,
+      "seconds": 12990
+    },
+    "canmore": {
+      "metres": 391957,
+      "seconds": 16820
+    },
+    "kananaskis": {
+      "metres": 385508,
+      "seconds": 16769
+    },
+    "banff": {
+      "metres": 414149,
+      "seconds": 18032
+    },
+    "yoho": {
+      "metres": 505443,
+      "seconds": 22858
+    },
+    "waterton": {
+      "metres": 562060,
+      "seconds": 24734
+    },
+    "drumheller": {
+      "metres": 279229,
+      "seconds": 13460
+    },
+    "lethbridge": {
+      "metres": 503255,
+      "seconds": 21833
+    }
+  }
+}

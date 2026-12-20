@@ -15,16 +15,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "meta": "node scripts/meta-token.js",
-    "deploy:pages": "node scripts/deploy-pages.js"
+    "deploy:pages": "node scripts/deploy-pages.js",
+    "map:roads": "node scripts/map-roads.js"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
+    "cesium": "^1.148.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "country-flag-icons": "^1.6.20",
     "lucide-react": "^1.89.0",
+    "mapillary-js": "^4.1.2",
     "motion": "^15.0.2",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",

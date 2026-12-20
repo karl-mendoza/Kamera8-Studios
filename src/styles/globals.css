@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+@media (prefers-reduced-motion: no-preference) {
+  .drive-digit { animation: drive-digit-enter 110ms ease-out; }
+  @keyframes drive-digit-enter {
+    from { opacity: 0.75; transform: translateY(0.08em); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
 /* `dark:` follows the site's theme (set on <html>, see src/utils/theme.js), not the system's directly. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
