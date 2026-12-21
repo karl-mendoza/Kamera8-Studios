@@ -6,15 +6,20 @@ import './styles/globals.css'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import SiteEntry from './components/SiteEntry'
+import { AppLoading } from './components/layout/AppLoading'
+import { I18nProvider } from './i18n/I18nProvider'
 
+// eslint-disable-next-line react/only-export-components -- lazy root routes are intentionally defined here.
 const App = lazy(() => import('./App'))
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <SiteEntry>
-      <Suspense fallback={<p role="status" className="p-8">Opening portfolio…</p>}>
-        <App />
-      </Suspense>
-    </SiteEntry>
+    <I18nProvider>
+      <SiteEntry>
+        <Suspense fallback={<AppLoading />}>
+          <App />
+        </Suspense>
+      </SiteEntry>
+    </I18nProvider>
   </StrictMode>,
 )

@@ -12,6 +12,7 @@ import { loadWedding3D } from './scene3d/loadWedding3D'
 import { builtWedding, DEPTHS, HOLD, MOMENTS, TIMING } from './weddingScene'
 import { WeatherFront, WeatherMist, WeatherSky } from '@/components/weather/Weather2D'
 import { useWeatherStyle } from '@/components/weather/useWeatherStyle'
+import { useI18n } from '@/i18n/useI18n'
 import { useWeather } from '@/components/weather/weatherStore'
 import { weddingLightFor } from '@/components/weather/weddingLightFor'
 import '@/components/about/banffSketch.css'
@@ -390,6 +391,7 @@ function Stars({ list }) {
  * shown.
  */
 export function WeddingSketch({ className, view, clockRef }) {
+  const { t } = useI18n()
   const ref = useRef(null)
   const stageRef = useRef(null)
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -449,7 +451,7 @@ export function WeddingSketch({ className, view, clockRef }) {
       ref={ref}
       style={weather}
       role={chosen ? 'group' : 'img'}
-      aria-label="Hand-drawn pencil sketch of a wedding in the Canadian Rockies: white chairs in rows either side of an aisle leading to a wooden arbour hung with greenery, under a great layered limestone peak. The just-married couple come back down the aisle, the bride raising her bouquet and the groom his fist, as their guests clap and petals fall; then the two of them alone at golden hour among lanterns; then their vows at the arbour."
+      aria-label={t('scene.weddingIllustration')}
       data-play={play}
       data-drawn={drawn || undefined}
       data-active={visible && shown ? 'true' : 'false'}
@@ -589,8 +591,8 @@ export function WeddingSketch({ className, view, clockRef }) {
                   key="world"
                   data-camera-layer=""
                   role="application"
-                  aria-roledescription="3D view"
-                  aria-label="Wedding ceremony. Use the arrow keys to look around, plus and minus to zoom, and Home to return to the front view."
+                  aria-roledescription={t('scene.role3d')}
+                  aria-label={t('scene.weddingCameraHelp')}
                   tabIndex={solid ? 0 : -1}
                   aria-hidden={!view.ready}
                   onKeyDown={event => handleCameraKey(event, view.navigation?.api.current)}

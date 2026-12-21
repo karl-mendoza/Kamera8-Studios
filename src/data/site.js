@@ -24,6 +24,12 @@ const DEFAULT_HERO_VIDEO = 'https://youtu.be/nZIhJCf6KTk'
 /** Seconds the poster (the film's first frame) stays up before the film starts, unless VITE_HERO_VIDEO_DELAY is set. */
 const DEFAULT_HERO_DELAY_SECONDS = 4
 const MAX_HERO_DELAY_SECONDS = 30
+/** Shown translated (`site.location` in src/i18n/locales) unless VITE_STUDIO_LOCATION is set. */
+export const DEFAULT_LOCATION = 'Based in Europe · Available worldwide'
+
+const PLACEHOLDER_EMAIL = /@example\.(com|org|net)$/i
+/** Whether an address is only the stand-in used until VITE_CONTACT_EMAIL is set. */
+export const isPlaceholderEmail = (email) => PLACEHOLDER_EMAIL.test(email)
 
 /**
  * The hero's background film from VITE_HERO_VIDEO_URL: a YouTube link
@@ -64,7 +70,7 @@ export function resolveSite(env = {}) {
     /** Public origin, e.g. https://www.example.com — enables canonical URLs, og:url and the sitemap. */
     url: (env.VITE_SITE_URL || '').trim().replace(/\/+$/, ''),
     email: env.VITE_CONTACT_EMAIL || 'hello@example.com',
-    location: env.VITE_STUDIO_LOCATION || 'Based in Europe · Available worldwide',
+    location: env.VITE_STUDIO_LOCATION || DEFAULT_LOCATION,
     responseTime: 'We reply to every inquiry within two working days.',
     social: {
       instagram: env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/kamera8studios/',
@@ -75,10 +81,7 @@ export function resolveSite(env = {}) {
     ogImageAlt: 'Photographer on a rocky outcrop above a sea of clouds',
 
     hero: {
-      eyebrow: 'Photography & Film Studio',
-      title: 'Stories told in light & motion',
-      subtitle:
-        'Weddings, portraits, events and brand films — photographed and filmed with an editorial eye and a documentary heart.',
+      // The words over the film are `home.hero*` in src/i18n/locales, in every language.
       /** Optional muted, looping background film: set VITE_HERO_VIDEO_URL to a YouTube link (or a video file URL). */
       // Set VITE_HERO_VIDEO_URL to another link, or to nothing (VITE_HERO_VIDEO_URL=) for the photo slideshow.
       video: resolveHeroVideo(
@@ -107,14 +110,7 @@ export function resolveSite(env = {}) {
     },
 
     about: {
-      eyebrow: 'About the studio',
-      statement: 'We make photographs that feel less like pictures and more like memories.',
-      paragraphs: [
-        'Kamera8 Studios is a small photography and film studio working across weddings, portraiture, events and commercial projects. We keep crews small, direction gentle and light natural — so people relax and real moments have room to unfold.',
-        'Every project is shot, edited and colour graded in-house, from the first frame to the final film, so the work feels considered from start to finish.',
-        'Established in 2016, Kamera8 Studios is a licensed wedding photography and videography business based in Calgary, Alberta, Canada 🇨🇦. Authorized to operate with the required business permits in Banff, Waterton Lakes, and Yoho National Parks.',
-      ],
-      services: ['Weddings & events', 'Portrait sessions', 'Brand & commercial', 'Short films & reels'],
+      // The section’s words are `about.*` in src/i18n/locales, in every language.
       images: {
         primary: photo('photo-1554080353-a576cf803bda', {
           width: 1600,

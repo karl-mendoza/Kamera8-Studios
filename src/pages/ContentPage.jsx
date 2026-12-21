@@ -6,6 +6,7 @@ import { Reveal } from '@/components/ui/reveal'
 import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 
 /**
  * Behind the text on wide screens, the page's paper colour lies over the artwork in a soft pool, so the words stay
@@ -25,11 +26,13 @@ const VEIL = cn(
  * the whole page, title and text included, in the layer ArtLayerContext gives it.
  */
 export function ContentPage({ eyebrow, title, path, description, art, children }) {
-  useDocumentMeta({ title, description, path })
+  const { t } = useI18n()
+  // A long word's soft hyphens are for the heading only.
+  useDocumentMeta({ title: title.replaceAll('\u00AD', ''), description, path })
   const [layer, setLayer] = useState(null)
 
   return (
-    <div className={cn('pt-(--nav-height)', art && 'relative isolate about-scene-page lg:flex lg:min-h-svh lg:flex-col lg:justify-center')}>
+    <div className={cn('pt-(--nav-height)', art && 'relative isolate about-scene-page lg:min-h-svh')}>
       {/* On wide screens the art is anchored to the bottom of the section: the space under the text keeps the figures there (the deer, up to 12.2% of its width) in plain view. */}
       {/* On wide screens the art lies behind the section, and may be handled (the Banff scene's 3D view): the section lets the pointer through to it, all but its words. */}
       <section className={cn('shell pt-(--page-title-space) pb-24 md:pb-36', art && 'lg:pointer-events-none lg:pb-[max(9rem,12.2vw+0.5rem)]')}>
@@ -57,11 +60,11 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
           <div className="mt-10 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <PrefetchLink to="/contact">
-                Get in touch <ArrowRight />
+                {t('home.getInTouch')} <ArrowRight />
               </PrefetchLink>
             </Button>
             <Button asChild size="lg" variant="outline" className={cn(art && 'bg-background/80')}>
-              <PrefetchLink to="/work">See the work</PrefetchLink>
+              <PrefetchLink to="/work">{t('page.seeWork')}</PrefetchLink>
             </Button>
           </div>
         </Reveal>

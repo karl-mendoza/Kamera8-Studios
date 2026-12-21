@@ -6,10 +6,11 @@ import { ResponsiveImage } from '@/components/media/ResponsiveImage'
 import { VideoPlayer } from '@/components/media/VideoPlayer'
 import { EASE_OUT_EXPO } from '@/utils/motion'
 import { Spinner } from '@/components/ui/spinner'
-import { categoryLabel } from '@/utils/categorize'
+import { categoryKey } from '@/utils/categorize'
 import { formatMonthYear, pad } from '@/utils/format'
 import { aspectOf, buildSrcSet, preloadImage } from '@/utils/image'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 
 const SOURCE_NAMES = { instagram: 'Instagram', facebook: 'Facebook' }
 const SWIPE_DISTANCE = 50
@@ -21,13 +22,14 @@ const slide = {
 }
 
 function NavButton({ direction, disabled, onClick, className }) {
+  const { t } = useI18n()
   const Icon = direction < 0 ? ArrowLeft : ArrowRight
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={direction < 0 ? 'Previous' : 'Next'}
+      aria-label={t(direction < 0 ? 'gallery.previous' : 'gallery.next')}
       className={cn(
         'flex items-center justify-center rounded-full border border-white/40 text-white/85 transition-[background-color,border-color,color,opacity] duration-300 hover:border-white hover:bg-white hover:text-ink disabled:pointer-events-none disabled:opacity-25',
         className,
@@ -63,6 +65,7 @@ function LightboxImage({ asset, alt }) {
  * Controlled: the parent owns `index` (kept in the URL by the Work page).
  */
 export default function Lightbox({ items, index, open, onIndexChange, onClose, onNearEnd }) {
+  const { language, t } = useI18n()
   const current = open && index >= 0 ? items[index] : null
 
   // Keep the last item on screen while the dialog fades out.
@@ -128,7 +131,7 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
     if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx < 0 ? 1 : -1)
   }
 
-  const meta = [categoryLabel(item), formatMonthYear(item.date)].filter(Boolean).join(' · ')
+  const meta = [t(`gallery.category.${categoryKey(item)}`), formatMonthYear(item.date, language)].filter(Boolean).join(' · ')
   const ratio = aspectOf(asset, 9 / 16)
   const count = item.children?.length ?? 0
   const describedBy = item.caption ? {} : { 'aria-describedby': undefined }
@@ -158,10 +161,10 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Close viewer"
+                aria-label={t('gallery.close')}
                 className="flex h-11 items-center gap-3 rounded-full px-3 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
-                <span className="label-caps hidden sm:inline">Close</span>
+                <span className="label-caps hidden sm:inline">{t('gallery.closeText')}</span>
                 <X className="size-5" strokeWidth={1.25} />
               </button>
             </Dialog.Close>
@@ -224,12 +227,12 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
 
           <footer className="shrink-0 px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
             {count > 1 ? (
-              <div role="group" aria-label="Pictures in this post" className="mb-4 flex justify-center gap-2 overflow-x-auto scrollbar-none">
+              <div role="group" aria-label={t('gallery.pictures')} className="mb-4 flex justify-center gap-2 overflow-x-auto scrollbar-none">
                 {item.children.map((entry, entryIndex) => (
                   <button
                     key={entry.id}
                     type="button"
-                    aria-label={`Show ${entryIndex + 1} of ${count}`}
+                    aria-label={t('gallery.showImage', { number: entryIndex + 1, count })}
                     aria-pressed={entryIndex === childIndex}
                     onClick={() => setChild({ id: item.id, index: entryIndex })}
                     className={cn(
@@ -261,9 +264,9 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
                     rel="noopener noreferrer"
                     className="label-caps inline-flex items-center gap-1.5 text-white/80 transition-colors hover:text-white"
                   >
-                    View on {SOURCE_NAMES[item.source] ?? 'the original post'}
+                    {t('gallery.viewOn', { source: SOURCE_NAMES[item.source] ?? t('media.originalPost') })}
                     <ArrowUpRight className="size-3.5" />
-                    <span className="sr-only">(opens in a new tab)</span>
+                    <span className="sr-only">{t('gallery.openNewTab')}</span>
                   </a>
                 ) : null}
               </div>
@@ -271,7 +274,7 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
           </footer>
 
           <p className="sr-only" aria-live="polite">
-            {`${position + 1} of ${items.length}: ${item.title}`}
+            {t('gallery.position', { number: position + 1, count: items.length, title: item.title })}
           </p>
         </Dialog.Content>
       </Dialog.Portal>

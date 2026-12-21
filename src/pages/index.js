@@ -12,6 +12,7 @@ const importers = {
   '/work': () => import('./Work.jsx'),
   '/contact': () => import('./Contact.jsx'),
   '/disclaimer': () => import('./Disclaimer.jsx'),
+  '/privacy-policy': () => import('./PrivacyPolicy.jsx'),
 }
 
 export const AboutPage = lazy(importers['/about'])
@@ -20,6 +21,7 @@ export const EngagementsPage = lazy(importers['/engagements'])
 export const WorkPage = lazy(importers['/work'])
 export const ContactPage = lazy(importers['/contact'])
 export const DisclaimerPage = lazy(importers['/disclaimer'])
+export const PrivacyPolicyPage = lazy(importers['/privacy-policy'])
 export const NotFoundPage = lazy(() => import('./NotFound.jsx'))
 
 const requested = new Set()

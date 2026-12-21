@@ -1,6 +1,7 @@
 import { ChevronDown, ListFilter, LocateFixed, Maximize2, Minimize2, Minus, PersonStanding, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 
 // The same panels and buttons as the 3D scenes' view controls (SceneViewControls), over the map.
 export const PANEL = 'rounded-2xl border border-border/80 bg-background/85 shadow-[0_6px_24px_-12px_--alpha(var(--foreground)/35%)] backdrop-blur-md'
@@ -27,6 +28,7 @@ function Needle({ needleRef }) {
  * first. `map` is the map from cesiumMap.js; `place` the chosen place, if any.
  */
 export function MapControls({ map, place, onStreetView, className }) {
+  const { t } = useI18n()
   const needleRef = useRef(null)
   const [tilted, setTilted] = useState(true)
 
@@ -44,13 +46,13 @@ export function MapControls({ map, place, onStreetView, className }) {
     <div className={cn('flex flex-col items-end gap-2', className)}>
       {onStreetView ? (
         <div className={cn(PANEL, 'overflow-hidden')}>
-          <button type="button" className={ICON_BUTTON} onClick={onStreetView} aria-label="Street View" title="Street View: street photos of the middle of the map">
+          <button type="button" className={ICON_BUTTON} onClick={onStreetView} aria-label={t('map.streetView')} title={t('map.streetViewTitle')}>
             <PersonStanding {...ICON} />
           </button>
         </div>
       ) : null}
       <div className={cn(PANEL, 'overflow-hidden rounded-full')}>
-        <button type="button" className={cn(ICON_BUTTON, 'rounded-full')} onClick={() => map?.faceNorth()} aria-label="Face north" title="Face north">
+        <button type="button" className={cn(ICON_BUTTON, 'rounded-full')} onClick={() => map?.faceNorth()} aria-label={t('map.faceNorth')} title={t('map.faceNorth')}>
           <Needle needleRef={needleRef} />
         </button>
       </div>
@@ -59,22 +61,22 @@ export function MapControls({ map, place, onStreetView, className }) {
           type="button"
           className={ICON_BUTTON}
           onClick={() => map?.recenter()}
-          aria-label={place ? `Back to ${place.name}` : 'Show every place'}
-          title={place ? `Back to ${place.name}` : 'Show every place'}
+          aria-label={place ? t('map.backTo', { place: place.name }) : t('map.allPlaces')}
+          title={place ? t('map.backTo', { place: place.name }) : t('map.allPlaces')}
         >
           <LocateFixed {...ICON} />
         </button>
       </div>
-      <div role="group" aria-label="Zoom" className={cn(PANEL, 'flex flex-col overflow-hidden')}>
-        <button type="button" className={ICON_BUTTON} onClick={() => map?.zoom(1)} aria-label="Zoom in" title="Zoom in">
+      <div role="group" aria-label={t('map.zoom')} className={cn(PANEL, 'flex flex-col overflow-hidden')}>
+        <button type="button" className={ICON_BUTTON} onClick={() => map?.zoom(1)} aria-label={t('map.zoomIn')} title={t('map.zoomIn')}>
           <Plus {...ICON} />
         </button>
         <span aria-hidden="true" className="mx-2 h-px bg-border" />
-        <button type="button" className={ICON_BUTTON} onClick={() => map?.zoom(-1)} aria-label="Zoom out" title="Zoom out">
+        <button type="button" className={ICON_BUTTON} onClick={() => map?.zoom(-1)} aria-label={t('map.zoomOut')} title={t('map.zoomOut')}>
           <Minus {...ICON} />
         </button>
       </div>
-      <div role="group" aria-label="View" className={cn(PANEL, 'flex rounded-full p-1')}>
+      <div role="group" aria-label={t('map.view')} className={cn(PANEL, 'flex rounded-full p-1')}>
         {[false, true].map((tilt) => {
           const active = tilted === tilt
           return (
@@ -83,11 +85,11 @@ export function MapControls({ map, place, onStreetView, className }) {
               type="button"
               aria-pressed={active}
               onClick={() => map?.setTilted(tilt)}
-              title={tilt ? 'Tilt the map for a 3D view across the land' : 'Look straight down, like a paper map'}
+              title={t(tilt ? 'map.tilt3d' : 'map.overhead')}
               className={cn(PILL, active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
             >
               {tilt ? '3D' : '2D'}
-              <span className="sr-only">{tilt ? ' tilted view' : ' view from above'}</span>
+              <span className="sr-only"> {t(tilt ? 'map.tiltedView' : 'map.viewFromAbove')}</span>
             </button>
           )
         })}
@@ -97,17 +99,18 @@ export function MapControls({ map, place, onStreetView, className }) {
 }
 
 export function PlacePicker({ places, value, onChange }) {
+  const { t } = useI18n()
   return (
     <label className={cn(PANEL, 'absolute top-3 left-3 z-10 flex h-10 items-center gap-2 px-3 text-sm font-medium focus-within:outline-2 focus-within:outline-foreground')}>
       <ListFilter {...ICON} />
-      Places
+      {t('map.places')}
       <ChevronDown {...ICON} />
       <select
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
       >
-        <option value="">All places</option>
+        <option value="">{t('map.allPlacesOption')}</option>
         {places.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
@@ -116,7 +119,8 @@ export function PlacePicker({ places, value, onChange }) {
 
 /** Full screen, or back: for the map's upper right corner. */
 export function FullscreenButton({ fullscreen, onClick, className }) {
-  const label = fullscreen ? 'Exit full screen' : 'Full screen'
+  const { t } = useI18n()
+  const label = t(fullscreen ? 'map.exitFullscreen' : 'map.fullscreen')
   return (
     <div className={cn(PANEL, 'overflow-hidden', className)}>
       <button type="button" className={ICON_BUTTON} onClick={onClick} aria-label={label} title={label}>

@@ -1,18 +1,20 @@
 import { WeddingSceneViewer } from '@/components/weddings/WeddingSceneViewer'
 import { site } from '@/data/site'
 import { ContentPage } from './ContentPage'
+import { useI18n } from '@/i18n/useI18n'
 
 export default function Weddings() {
+  const { t } = useI18n()
   return (
     <ContentPage
-      eyebrow="Wedding photography & film"
-      title="Weddings"
+      eyebrow={t('page.weddingsEyebrow')}
+      title={t('nav.weddings')}
       path="/weddings"
-      description={`Wedding photography and films by ${site.name}.`}
+      description={t('page.weddingsMeta', { studio: site.name })}
       art={<WeddingSceneViewer />}
     >
-      <p>Your wedding day, photographed and filmed the way it felt: unhurried, natural and full of the small moments.</p>
-      <p>Get in touch with your date and venue to check availability.</p>
+      <p>{t('page.weddingsP1')}</p>
+      <p>{t('page.weddingsP2')}</p>
     </ContentPage>
   )
 }

@@ -1,25 +1,25 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { allow } from '@/consent/consent'
+import { useAllowed } from '@/consent/useConsent'
+import { languageTag } from '@/i18n/languageTag'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 import { PANEL } from './MapControls'
 import { MAPILLARY_HOME, MAPILLARY_TOKEN, PHOTO_LICENCE, nearestImage, photoCredit } from './streetView'
-
-const MONTH = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric' })
-
-const MESSAGES = {
-  searching: 'Looking for street photos…',
-  loading: 'Opening Street View…',
-  error: 'Street View could not load just now. Please try again in a moment.',
-}
 
 /**
  * Street View over the map: Mapillary's photos of the street nearest `spot` (`{ lat, lon, name }`), which the
  * visitor can walk along and look round in. The viewer (mapillary-js) loads only when Street View is first
  * opened. Escape, or "Back to map", closes it and gives focus back to whatever opened it. Each photo is credited
  * as CC BY-SA 4.0 asks: its photographer, a link to the photo on Mapillary, and the licence. The photos are
- * shown as they were published, unchanged.
+ * shown as they were published, unchanged. Mapillary is another company's service: until the visitor allows external
+ * media, nothing is asked of it, and the box says so and offers to allow it.
  */
 export function StreetView({ spot, reduceMotion, onClose }) {
+  const { language, t } = useI18n()
+  const allowed = useAllowed('media')
   const holderRef = useRef(null)
   const closeRef = useRef(null)
   const closeWith = useRef(onClose)
@@ -27,6 +27,7 @@ export function StreetView({ spot, reduceMotion, onClose }) {
   const [status, setStatus] = useState('searching')
   // The credit for the photo on screen; it changes as the visitor walks.
   const [credit, setCredit] = useState(null)
+  const month = useMemo(() => new Intl.DateTimeFormat(languageTag(language), { month: 'long', year: 'numeric' }), [language])
 
   useEffect(() => {
     closeWith.current = onClose
@@ -49,6 +50,7 @@ export function StreetView({ spot, reduceMotion, onClose }) {
   }, [])
 
   useEffect(() => {
+    if (!allowed) return undefined
     const holder = holderRef.current
     const abort = new AbortController()
     let viewer = null
@@ -91,13 +93,14 @@ export function StreetView({ spot, reduceMotion, onClose }) {
       sizes?.disconnect()
       viewer?.remove()
     }
-  }, [spot])
+  }, [spot, allowed])
 
-  const title = spot.name ? `Street View near ${spot.name}` : 'Street View'
-  const message =
-    status === 'none'
-      ? `No one has shared street photos ${spot.name ? `near ${spot.name}` : 'here'} yet. Zoom the map in on a road and try again.`
-      : MESSAGES[status]
+  const title = spot.name ? t('street.near', { place: spot.name }) : t('street.title')
+  const message = !allowed
+    ? t('street.needsMedia')
+    : status === 'none'
+      ? spot.name ? t('street.noneNear', { place: spot.name }) : t('street.noneHere')
+      : t(status === 'searching' ? 'street.searching' : status === 'loading' ? 'street.opening' : 'street.error')
 
   return (
     <div role="dialog" aria-label={title} className="absolute inset-0 z-20 bg-[#0f1115]">
@@ -105,9 +108,16 @@ export function StreetView({ spot, reduceMotion, onClose }) {
       <div className="absolute inset-0">
         <div ref={holderRef} className="size-full" />
       </div>
-      {status !== 'ready' && (
+      {(status !== 'ready' || !allowed) && (
         <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70" aria-live="polite">
-          <p className="max-w-[26rem]">{message}</p>
+          <div>
+            <p className="max-w-[26rem]">{message}</p>
+            {allowed ? null : (
+              <Button variant="light" size="sm" className="mt-4" onClick={() => allow('media')}>
+                {t('street.allowMedia')}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-2">
@@ -121,29 +131,29 @@ export function StreetView({ spot, reduceMotion, onClose }) {
           )}
         >
           <ArrowLeft aria-hidden className="size-4" strokeWidth={1.6} />
-          Back to map
+          {t('street.backMap')}
         </button>
         <div className={cn(PANEL, 'rounded-2xl px-4 py-2 text-xs leading-relaxed')}>
           <p className="font-medium text-foreground">
             {title}
-            {status === 'ready' && credit?.takenAt ? <span className="font-normal text-muted-foreground"> · {MONTH.format(credit.takenAt)}</span> : null}
+            {status === 'ready' && credit?.takenAt ? <span className="font-normal text-muted-foreground"> · {month.format(credit.takenAt)}</span> : null}
           </p>
           <p className="text-muted-foreground">
             {status === 'ready' && credit ? (
               <>
-                {'Photo by '}
+                {t('street.photoBy')}
                 <a href={credit.page} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
                   {credit.by}
                 </a>
-                {' on '}
+                {t('street.on')}
               </>
             ) : (
-              'Photos by contributors to '
+              t('street.photosBy')
             )}
             <a href={MAPILLARY_HOME} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
               Mapillary
             </a>
-            {', licensed under '}
+            {t('street.licensed')}
             <a href={PHOTO_LICENCE.url} target="_blank" rel="noreferrer license" className="underline underline-offset-2 hover:text-foreground">
               {PHOTO_LICENCE.name}
             </a>

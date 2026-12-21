@@ -1,3 +1,4 @@
+import { preferenceStorage } from '@/consent/consent'
 import { useSceneFullscreen } from '@/hooks/useSceneFullscreen'
 import { handleCameraKey } from '@/components/sketch/cameraKeys'
 import { useInView } from 'motion/react'
@@ -9,6 +10,7 @@ import { canPlaySound, setSceneSound, setSceneVolume, useSceneSound, useSceneVol
 import { VIEW_NAMES, VIEWS } from './banff3d/views'
 import { BanffSketch } from './BanffSketch'
 import { SceneViewControls } from './SceneViewControls'
+import { useI18n } from '@/i18n/useI18n'
 
 /** The 3D view, fetched only when it is first wanted (or the pointer comes near the switch). */
 const load3D = () => import('./banff3d/Banff3D.jsx')
@@ -22,7 +24,7 @@ const CAMERA_VIEW_KEY = 'kamera8-camera-view'
 
 function readPreference(key, fallback) {
   try {
-    return window.localStorage.getItem(key) ?? fallback
+    return preferenceStorage.getItem(key) ?? fallback
   } catch {
     return fallback
   }
@@ -30,7 +32,7 @@ function readPreference(key, fallback) {
 
 function writePreference(key, value) {
   try {
-    window.localStorage.setItem(key, value)
+    preferenceStorage.setItem(key, value)
   } catch {
     // The scene still works when storage is unavailable.
   }
@@ -115,6 +117,7 @@ function veilOf(stage) {
  * With reduced motion nothing moves, so nothing sounds, and it is not shown.
  */
 export function BanffSceneViewer({ className }) {
+  const { t } = useI18n()
   const rootRef = useRef(null)
   const api = useRef(null)
   const { theme } = useTheme()
@@ -279,17 +282,15 @@ export function BanffSceneViewer({ className }) {
     if (import.meta.env.DEV) console.warn('The 3D view is not available:', error)
     if (rootRef.current?.contains(document.activeElement)) drawingRef.current?.focus({ preventScroll: true })
     writePreference(SCENE_MODE_KEY, '2d')
-    setNotice(error?.type === 'webglcontextlost' ? 'The 3D view was interrupted. You can try 3D again.' : 'The 3D view isn’t available on this device.')
+    setNotice(error?.type === 'webglcontextlost' ? t('scene.viewInterrupted') : t('scene.viewUnavailable'))
     setPhase('2d')
     setHint(null)
-  }, [])
+  }, [t])
 
   const onMove = useCallback((how) => {
     if (how === 'drag') setHint(null)
-    else if (how === 'wheel') {
-      setHint(navigator.platform?.startsWith('Mac') ? 'Hold ⌘ and scroll to zoom' : 'Hold Ctrl and scroll to zoom')
-    }
-  }, [])
+    else if (how === 'wheel') setHint(t('scene.hintWheelKey', { key: navigator.platform?.startsWith('Mac') ? '⌘' : 'Ctrl' }))
+  }, [t])
 
   const mask = stage && !fullscreen ? edgesOf(stage) : undefined
 
@@ -310,8 +311,8 @@ export function BanffSceneViewer({ className }) {
         <div
           ref={layer3d}
           role="application"
-          aria-roledescription="3D view"
-          aria-label="The Banff scene in 3D: a softly glowing sun and rainbow above the snow-capped range, with forest, river, footbridge, wildlife and a couple. Use the arrow keys to look around and the plus and minus keys to zoom."
+          aria-roledescription={t('scene.role3d')}
+          aria-label={t('scene.banff3dDescription')}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={interactive ? 0 : -1}
           aria-hidden={!interactive}
@@ -390,7 +391,7 @@ export function BanffSceneViewer({ className }) {
       ) : null}
 
       <p className="sr-only" aria-live="polite">
-        {phase === '3d' ? 'Showing the scene in 3D.' : phase === '2d' && seen3d ? 'Showing the drawing.' : ''}
+        {phase === '3d' ? t('scene.showingBanff3d') : phase === '2d' && seen3d ? t('scene.showingDrawing') : ''}
       </p>
     </div>
   )

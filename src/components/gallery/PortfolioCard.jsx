@@ -3,15 +3,19 @@ import { useState } from 'react'
 import { MediaFrame } from '@/components/media/MediaFrame'
 import { PlayIndicator } from '@/components/media/PlayIndicator'
 import { MASONRY_SIZES } from '@/hooks/useColumnCount'
-import { categoryLabel } from '@/utils/categorize'
+import { categoryKey } from '@/utils/categorize'
+import { useI18n } from '@/i18n/useI18n'
 import { preloadLightbox } from './lightboxLoader'
 
 /** One gallery tile: picture (or film poster), title and category. The whole card is clickable. */
 export function PortfolioCard({ item, onOpen, sizes = MASONRY_SIZES, priority = false }) {
+  const { t } = useI18n()
   const count = item.children?.length ?? 0
   // The full-card button covers the picture, so hover is tracked here.
   const [hovered, setHovered] = useState(false)
-  const action = item.type === 'video' ? 'play film' : count > 1 ? `view ${count} photos` : 'view photo'
+  const action = item.type === 'video'
+    ? t('gallery.card.playFilm')
+    : count > 1 ? t('gallery.card.viewPhotos', { count }) : t('gallery.card.viewPhoto')
 
   return (
     <article
@@ -56,7 +60,7 @@ export function PortfolioCard({ item, onOpen, sizes = MASONRY_SIZES, priority = 
             {item.title}
           </button>
         </h3>
-        <p className="label-caps shrink-0 text-[0.62rem] text-muted-foreground">{categoryLabel(item)}</p>
+        <p className="label-caps shrink-0 text-[0.62rem] text-muted-foreground">{t(`gallery.category.${categoryKey(item)}`)}</p>
       </div>
     </article>
   )

@@ -2,10 +2,17 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PACE } from '@/components/sketch/pencil'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import { I18nProvider } from '@/i18n/I18nProvider'
 import { WeddingSceneViewer } from '@/components/weddings/WeddingSceneViewer'
 import { WeddingSketch } from '@/components/weddings/WeddingSketch'
 import { HOLD, TIMING } from '@/components/weddings/weddingScene'
 import { mockReducedMotion } from './reducedMotion'
+
+const Providers = ({ children }) => (
+  <I18nProvider>
+    <ThemeProvider>{children}</ThemeProvider>
+  </I18nProvider>
+)
 
 const rootOf = (container) => container.querySelector('.wedding-sketch')
 
@@ -21,7 +28,7 @@ afterEach(() => {
 
 describe('Weddings page sketch', () => {
   it('is a picture, described for assistive technology, that never takes the pointer or focus', () => {
-    const { container } = render(<WeddingSketch />)
+    const { container } = render(<WeddingSketch />, { wrapper: I18nProvider })
     const root = rootOf(container)
     expect(root).toHaveAttribute('role', 'img')
     expect(root.getAttribute('aria-label')).toMatch(/wedding/i)
@@ -32,7 +39,7 @@ describe('Weddings page sketch', () => {
 
   it('opens on the couple coming back down the aisle, with petals falling over them', ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, false)
-    const { container } = render(<WeddingSketch />)
+    const { container } = render(<WeddingSketch />, { wrapper: I18nProvider })
     const root = rootOf(container)
     expect(root).toHaveAttribute('data-moment', 'celebration')
     expect(root.querySelectorAll('.wd-petal').length).toBeGreaterThan(20)
@@ -45,7 +52,7 @@ describe('Weddings page sketch', () => {
   it('moves on to golden hour, then the vows, then back, each in its turn', async ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, false)
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const { container } = render(<WeddingSketch />)
+    const { container } = render(<WeddingSketch />, { wrapper: I18nProvider })
     await inView()
     const root = rootOf(container)
     expect(root).toHaveAttribute('data-play', 'on')
@@ -66,7 +73,7 @@ describe('Weddings page sketch', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     onTestFinished(() => visibility.mockRestore())
-    const { container } = render(<WeddingSketch />)
+    const { container } = render(<WeddingSketch />, { wrapper: I18nProvider })
     await inView()
     visibility.mockReturnValue('hidden')
     act(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -81,7 +88,7 @@ describe('Weddings page sketch', () => {
   it('shows the first moment finished and still with reduced motion', async ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, true)
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const { container } = render(<WeddingSketch />)
+    const { container } = render(<WeddingSketch />, { wrapper: I18nProvider })
     await inView()
     const root = rootOf(container)
     expect(root).toHaveAttribute('data-play', 'static')
@@ -135,14 +142,14 @@ function standInAudio(onTestFinished) {
 describe('the Weddings scene’s sound', () => {
   it('is not offered where the browser cannot play it', ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, false)
-    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    render(<WeddingSceneViewer />, { wrapper: Providers })
     expect(screen.queryByRole('button', { name: 'Sound' })).toBeNull()
   })
 
   it('is off until it is turned on, starts from that click, and can be turned down and off again', async ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, false)
     const contexts = standInAudio(onTestFinished)
-    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    render(<WeddingSceneViewer />, { wrapper: Providers })
     const button = screen.getByRole('button', { name: 'Sound' })
     expect(button).toHaveAttribute('aria-pressed', 'false')
     expect(button).toHaveAttribute('title', expect.stringMatching(/guests.*couple/i))
@@ -167,7 +174,7 @@ describe('the Weddings scene’s sound', () => {
   it('is not offered with reduced motion, where nothing in the scene moves to be heard', ({ onTestFinished }) => {
     mockReducedMotion(onTestFinished, true)
     standInAudio(onTestFinished)
-    render(<WeddingSceneViewer />, { wrapper: ThemeProvider })
+    render(<WeddingSceneViewer />, { wrapper: Providers })
     expect(screen.queryByRole('button', { name: 'Sound' })).toBeNull()
   })
 })

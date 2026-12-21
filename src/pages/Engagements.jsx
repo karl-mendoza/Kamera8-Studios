@@ -1,16 +1,18 @@
 import { site } from '@/data/site'
 import { ContentPage } from './ContentPage'
+import { useI18n } from '@/i18n/useI18n'
 
 export default function Engagements() {
+  const { t } = useI18n()
   return (
     <ContentPage
-      eyebrow="Engagement sessions"
-      title="Engagements"
+      eyebrow={t('page.engagementsEyebrow')}
+      title={t('nav.engagements')}
       path="/engagements"
-      description={`Engagement photography sessions by ${site.name}.`}
+      description={t('page.engagementsMeta', { studio: site.name })}
     >
-      <p>A relaxed session to celebrate your engagement, and a chance to get comfortable in front of the camera before the big day.</p>
-      <p>Get in touch to plan a location and time that suits you both.</p>
+      <p>{t('page.engagementsP1')}</p>
+      <p>{t('page.engagementsP2')}</p>
     </ContentPage>
   )
 }

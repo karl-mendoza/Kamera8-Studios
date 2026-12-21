@@ -8,6 +8,7 @@ export function useLakeSession() {
   const enabled = useRef(false)
   const [on, setOn] = useState(false)
   const [volume, setVolume] = useState(0.72)
+  // Why there is no sound, as in the `scene.*` translations.
   const [error, setError] = useState('')
   const session = useMemo(() => ({
     drawBoat: drawPedalBoat,
@@ -40,14 +41,14 @@ export function useLakeSession() {
           mixer.current = null
           enabled.current = false
           setOn(false)
-          setError('Scene audio could not load. Try again.')
+          setError('soundFailed')
         })
       }
       enabled.current = next
       setOn(next)
       session.setVisible(visible.current)
     } catch {
-      setError('Scene audio is unavailable in this browser.')
+      setError('soundUnavailable')
     }
   }
   function adjustVolume(value) {

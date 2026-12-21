@@ -48,6 +48,7 @@ src/services/instagram.js ──GET──▶ /api/instagram ─┐
 src/services/facebook.js  ──GET──▶ /api/facebook  ─┼─ server/handlers.js ──▶ Graph API
 src/services/contact.js   ─POST──▶ /api/contact   ─┘   (tokens, cache,        (graph.instagram.com,
                                                           errors)               graph.facebook.com)
+src/services/presence.js  ─POST──▶ /api/presence ──── server/presence.js ──▶ Redis (on Vercel)
 ```
 
 - **Secrets stay on the server.** Variables without a `VITE_` prefix are read only
@@ -68,7 +69,7 @@ What visitors see in each situation:
 | Instagram and/or Facebook connected | Your posts, newest first, merged into one timeline |
 | One source failing, the other working | The working source plus a short notice |
 | Every connected source failing and nothing cached | A clear error with a retry button. Never stock photos presented as your work |
-| No API on the host (static hosting) | The sample portfolio; the contact form falls back to email |
+| No API on the host (static hosting) | The sample portfolio; the contact form falls back to email; the live visitor count says it is unavailable |
 
 ---
 
@@ -217,6 +218,44 @@ a pre-filled email to `VITE_CONTACT_EMAIL` instead of failing.
 
 ---
 
+## Privacy and consent
+
+- `src/consent/consent.js` holds the visitor's choices and is the only place that
+  decides whether an optional technology may run. Nothing optional loads, or is
+  kept in the browser, before the visitor allows it.
+- The site has two optional categories: **Functional** (remembered scene, weather
+  and map settings) and **External media** (YouTube's player, Mapillary's photos).
+  Without the second, the home page shows the film's still picture.
+- To add an analytics or marketing script, add a category to `OPTIONAL_CATEGORIES`,
+  add its `consent.<category>.*` texts, load the script only when
+  `useAllowed(category)` is true, and describe it in the policy.
+- The policy's text is in `src/i18n/policy/`, one file per language. After an
+  important change, set a new `POLICY_VERSION` in `consent.js`: every visitor is
+  then asked again.
+- Set `VITE_CONTACT_EMAIL`. Until then the policy sends privacy questions to the
+  contact form.
+
+## Live visitor count
+
+Each open page tells `/api/presence` every 20 seconds that it is on screen. A
+visitor not heard from for a minute no longer counts. Tabs open together count as
+one visitor, and nothing is stored in the visitor's browser.
+
+- `npm run dev` and `npm run preview` keep the count in memory: no setup needed.
+- **On Vercel it needs a Redis database**, because each request can reach a
+  different server. Add Upstash Redis from the project's *Storage* tab. It sets
+  `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you (`UPSTASH_REDIS_REST_URL` and
+  `UPSTASH_REDIS_REST_TOKEN` work too). Then redeploy. Until then the site says
+  the count is unavailable; it never shows a made-up number.
+
+## Languages
+
+The texts are in `src/i18n/locales/`, one file per language, all with the same
+keys. A text missing in a language shows in English, and in development the
+browser console names it.
+
+---
+
 ## Making it yours
 
 | What | Where |
@@ -285,8 +324,9 @@ export default (request) => handleInstagram(request, process.env)
 export const config = { path: '/api/instagram' }
 ```
 
-Add the same kind of wrapper for `/api/facebook` and `/api/contact`, plus an SPA
-fallback rule.
+Add the same kind of wrapper for `/api/facebook`, `/api/contact` and
+`/api/presence`, plus an SPA fallback rule. If the host runs several copies of
+the server, the visitor count needs the Redis variables there too.
 
 Pure static hosting also works. It shows the sample portfolio and the email
 fallback for the contact form.
@@ -296,25 +336,29 @@ fallback for the contact form.
 ## Project structure
 
 ```
-api/                    Vercel functions: instagram.js, facebook.js, contact.js
+api/                    Vercel functions: instagram.js, facebook.js, contact.js, presence.js
 server/
   handlers.js           /api route handlers (config checks, cache, errors, contact)
   meta/                 Graph API client, Instagram & Facebook normalisers, caption helpers
   config.js cache.js    Environment config, in-memory TTL cache with stale fallback
   contact.js            Resend / webhook delivery
+  presence.js           Live visitor count, in Redis or in memory
   devServer.js          Serves /api/* inside `vite` and `vite preview`
 plugins/site-meta.js    Build-time SEO: tokens in index.html, JSON-LD, robots.txt, sitemap.xml
 scripts/meta-token.js   `npm run meta` — exchange, refresh and check tokens
 src/
   components/
     layout/             SiteLayout, Footer, ErrorBoundary, PageLoader
-    navigation/         Navbar, MobileMenu, Logo, prefetching links
+    navigation/         Navbar, MobileMenu, LanguageSwitcher, BackToTop, Logo, prefetching links
+    privacy/ presence/  Consent card and preferences window, live visitor count
     gallery/            MasonryGallery, PortfolioCard, GalleryFilters, Lightbox, EditorialGrid…
     media/              MediaLibraryProvider, MediaFrame, ResponsiveImage, VideoPlayer…
     sections/           Hero, FeaturedWork, AboutSection, SocialSection
     social/ contact/    SocialLinks + brand icons, ContactForm
     ui/                 shadcn/ui-style primitives: Button, Input, Label, Skeleton, Reveal
-  pages/                Home, Work, Contact, NotFound, route-level code splitting
+  consent/              The visitor's privacy choices and what they allow
+  i18n/                 Translations, the language state, the privacy policy's text
+  pages/                Home, Work, Contact, PrivacyPolicy, NotFound, route-level code splitting
   services/             API clients (no UI): instagram, facebook, media timeline, contact
   hooks/                useMediaLibrary, useDocumentMeta, useColumnCount, useNavScroll…
   data/                 site settings, categories, navigation, sample portfolio

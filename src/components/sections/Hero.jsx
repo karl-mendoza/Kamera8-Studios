@@ -2,13 +2,16 @@ import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Fragment, useEffect, useState } from 'react'
 import { PrefetchLink } from '@/components/navigation/PrefetchLink'
+import { LiveVisitors } from '@/components/presence/LiveVisitors'
 import { Button } from '@/components/ui/button'
+import { useAllowed } from '@/consent/useConsent'
 import { EASE_OUT_EXPO } from '@/utils/motion'
 import { site } from '@/data/site'
 import { buildSrcSet } from '@/utils/image'
 import { pad } from '@/utils/format'
 import { cn } from '@/utils/cn'
 import { createClock } from '@/utils/clock'
+import { useI18n } from '@/i18n/useI18n'
 import { HeroTimeline } from './HeroTimeline'
 import { HeroVideo } from './HeroVideo'
 
@@ -42,6 +45,7 @@ function HeadlineWords({ text, delay = 0 }) {
  * The motion can be paused (WCAG 2.2.2) and respects reduced-motion settings.
  */
 export function Hero() {
+  const { t } = useI18n()
   const { hero } = site
   const slides = hero.slides
   const [active, setActive] = useState(0)
@@ -50,6 +54,9 @@ export function Hero() {
   const [paused, setPaused] = useState(false)
   const [textHidden, setTextHidden] = useState(false)
   const [clock] = useState(createClock) // playback position of the hero film, for the timeline bar
+  // YouTube's player waits for the visitor's consent; until then the film's still picture is shown.
+  const mediaAllowed = useAllowed('media')
+  const filmPlays = Boolean(hero.video) && (hero.video.type !== 'youtube' || mediaAllowed)
   const animated = !hero.video && slides.length > 1
 
   useEffect(() => {
@@ -79,7 +86,7 @@ export function Hero() {
 
   return (
     <section
-      aria-label="Introduction"
+      aria-label={t('home.introduction')}
       data-paused={paused || undefined}
       className="group/hero on-ink relative h-svh min-h-[600px] w-full overflow-hidden bg-ink text-white"
     >
@@ -129,11 +136,11 @@ export function Hero() {
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 0.2 }}
           >
-            {hero.eyebrow}
+            {t('home.heroEyebrow')}
           </motion.p>
           {/* The shadow keeps the letters clear where they cross snow or sky. On the whole heading, as the words' own masks would cut it off. */}
           <h1 className="max-w-[14ch] [filter:drop-shadow(0_0_3px_rgb(0_0_0/0.65))_drop-shadow(0_2px_22px_rgb(0_0_0/0.4))] font-display text-[clamp(2.9rem,10.5vw,10rem)] leading-[0.9] tracking-[-0.025em]">
-            <HeadlineWords text={hero.title} delay={0.25} />
+            <HeadlineWords text={t('home.heroTitle')} delay={0.25} />
           </h1>
         </div>
 
@@ -145,7 +152,7 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.75, ease: EASE_OUT_EXPO }}
             >
-              {hero.subtitle}
+              {t('home.heroSubtitle')}
             </motion.p>
           </div>
           <motion.div
@@ -156,11 +163,11 @@ export function Hero() {
           >
             <Button asChild variant="light" size="lg" className="max-sm:h-11 max-sm:px-5">
               <PrefetchLink to="/work">
-                Explore Work <ArrowRight />
+                {t('home.exploreWork')} <ArrowRight />
               </PrefetchLink>
             </Button>
             <Button asChild variant="outline-light" size="lg" className="max-sm:h-11 max-sm:px-5">
-              <PrefetchLink to="/contact">Get in touch</PrefetchLink>
+              <PrefetchLink to="/contact">{t('home.getInTouch')}</PrefetchLink>
             </Button>
           </motion.div>
         </div>
@@ -172,17 +179,17 @@ export function Hero() {
           transition={{ duration: 1, delay: 1.1 }}
         >
           <div className="flex min-w-0 flex-1 items-center gap-5 md:gap-7">
-            {animated || hero.video ? (
+            {animated || filmPlays ? (
               <button
                 type="button"
                 onClick={togglePaused}
-                aria-label={paused ? 'Play background motion' : 'Pause background motion'}
+                aria-label={t(paused ? 'home.playMotion' : 'home.pauseMotion')}
                 className="flex size-9 items-center justify-center rounded-full border border-white/50 transition-colors hover:border-white hover:bg-white hover:text-ink"
               >
                 {paused ? <Play className="size-3.5 fill-current" strokeWidth={0} /> : <Pause className="size-3.5 fill-current" strokeWidth={0} />}
               </button>
             ) : null}
-            {hero.video ? <HeroTimeline clock={clock} /> : null}
+            {filmPlays ? <HeroTimeline clock={clock} /> : null}
             {animated ? (
               <div className="flex items-center gap-4">
                 <span className="label-caps text-white/75 tabular-nums">
@@ -194,7 +201,7 @@ export function Hero() {
                       key={slide.src}
                       type="button"
                       onClick={() => goTo(index)}
-                      aria-label={`Show image ${index + 1}: ${slide.alt}`}
+                      aria-label={t('home.showImage', { number: index + 1, description: t(`home.slideAlt.${index + 1}`) })}
                       aria-current={index === active || undefined}
                       className="group/dot flex h-6 items-center"
                     >
@@ -212,8 +219,9 @@ export function Hero() {
               </div>
             ) : null}
           </div>
+          <LiveVisitors quiet className="hidden shrink-0 bg-black/25 backdrop-blur-sm lg:inline-flex" />
           <span className="label-caps hidden shrink-0 items-center gap-2 text-white/70 sm:flex" aria-hidden="true">
-            Scroll <ArrowDown className="size-3.5" />
+            {t('home.scroll')} <ArrowDown className="size-3.5" />
           </span>
         </motion.div>
       </div>

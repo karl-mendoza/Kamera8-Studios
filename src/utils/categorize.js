@@ -27,7 +27,13 @@ export function countByCategory(items) {
   return Object.fromEntries(CATEGORIES.map(({ id }) => [id, items.filter((item) => matchesCategory(item, id)).length]))
 }
 
-/** The label shown under a thumbnail: its first specific category, else its medium. */
+/** What an item is filed under, as its `gallery.category.*` translation key: its first specific category, else its medium. */
+export function categoryKey(item) {
+  const specific = item?.categories?.find((id) => LABELS[id] && id !== 'photography' && id !== 'videography')
+  return specific ?? (item?.type === 'video' ? 'film' : 'photography')
+}
+
+/** The label shown under a thumbnail, in English: its first specific category, else its medium. */
 export function categoryLabel(item) {
   const specific = item?.categories?.find((id) => LABELS[id] && id !== 'photography' && id !== 'videography')
   if (specific) return LABELS[specific]

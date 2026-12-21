@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Spinner } from '@/components/ui/spinner'
 import { formatDuration } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 
 const SOURCE_NAMES = { instagram: 'Instagram', facebook: 'Facebook' }
 const IDLE_MS = 2600
@@ -27,6 +28,7 @@ function ControlButton({ label, onClick, children }) {
  * Falls back to a link to the original post when the file can't be played.
  */
 export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, source, className, aspectRatio = 16 / 9 }) {
+  const { t } = useI18n()
   const containerRef = useRef(null)
   const videoRef = useRef(null)
   const idleTimer = useRef(0)
@@ -130,10 +132,10 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
       >
         {poster ? <img src={poster} alt="" className="absolute inset-0 size-full object-cover opacity-35" /> : null}
         <div className="relative max-w-sm px-6 text-center">
-          <p className="font-display text-2xl">This film can’t be played here.</p>
+          <p className="font-display text-2xl">{t('media.cantPlay')}</p>
           {permalink ? (
             <a href={permalink} target="_blank" rel="noopener noreferrer" className="link-underline mt-4 inline-block text-sm text-white/85">
-              Watch on {SOURCE_NAMES[source] ?? 'the original post'}
+              {t('media.watchOn', { source: SOURCE_NAMES[source] ?? t('media.originalPost') })}
             </a>
           ) : null}
         </div>
@@ -164,7 +166,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
         poster={poster || undefined}
         playsInline
         preload="metadata"
-        aria-label={title ? `Video: ${title}` : 'Video'}
+        aria-label={title ? `${t('media.video')}: ${title}` : t('media.video')}
         className="size-full object-contain"
         onClick={() => {
           if (touchWokeRef.current) touchWokeRef.current = false
@@ -191,7 +193,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
         <button
           type="button"
           onClick={toggle}
-          aria-label={title ? `Play ${title}` : 'Play video'}
+          aria-label={title ? t('media.playTitle', { title }) : t('media.playVideo')}
           className="group/play absolute inset-0 flex items-center justify-center"
         >
           <span className="flex size-20 items-center justify-center rounded-full border border-white/60 bg-black/20 text-white backdrop-blur-md transition-[scale,background-color] duration-500 ease-out-expo group-hover/play:scale-105 group-hover/play:bg-black/35">
@@ -220,23 +222,23 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
           step="any"
           value={Math.min(time, duration || 0)}
           onChange={seek}
-          aria-label="Seek"
-          aria-valuetext={`${formatDuration(time)} of ${formatDuration(duration)}`}
+          aria-label={t('media.seek')}
+          aria-valuetext={`${formatDuration(time)} ${t('media.of')} ${formatDuration(duration)}`}
           style={{ '--progress': `${progress}%` }}
           data-no-swipe=""
         />
         <div className="flex items-center gap-1">
-          <ControlButton label={playing ? 'Pause (K)' : 'Play (K)'} onClick={toggle}>
+          <ControlButton label={t(playing ? 'media.pauseKey' : 'media.playKey')} onClick={toggle}>
             {playing ? <Pause className="size-4.5 fill-current" strokeWidth={0} /> : <Play className="size-4.5 fill-current" strokeWidth={0} />}
           </ControlButton>
-          <ControlButton label={muted ? 'Unmute (M)' : 'Mute (M)'} onClick={toggleMute}>
+          <ControlButton label={t(muted ? 'media.unmuteKey' : 'media.muteKey')} onClick={toggleMute}>
             {muted ? <VolumeX className="size-4.5" strokeWidth={1.5} /> : <Volume2 className="size-4.5" strokeWidth={1.5} />}
           </ControlButton>
           <span className="ml-1 text-xs text-white/80 tabular-nums">
             {formatDuration(time)} <span className="text-white/70">/ {formatDuration(duration)}</span>
           </span>
           <span className="flex-1" />
-          <ControlButton label={fullscreen ? 'Exit full screen (F)' : 'Full screen (F)'} onClick={toggleFullscreen}>
+          <ControlButton label={t(fullscreen ? 'media.exitFullscreenKey' : 'media.fullscreenKey')} onClick={toggleFullscreen}>
             {fullscreen ? <Minimize className="size-4.5" strokeWidth={1.5} /> : <Maximize className="size-4.5" strokeWidth={1.5} />}
           </ControlButton>
         </div>

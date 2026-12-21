@@ -29,10 +29,12 @@ import {
   PolylineGeometry,
   PolylineGlowMaterialProperty,
   PolylineMaterialAppearance,
+  PostProcessStageLibrary,
   Primitive,
   Quaternion,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
+  ShadowMode,
   Transforms,
   TranslationRotationScale,
   VerticalOrigin,
@@ -48,8 +50,16 @@ import { ROADS } from './roads'
 import { DEFAULT_STYLE, styleOrDefault } from './styles'
 import { EarthImageryProvider } from './globe'
 import { createStarfield } from './starfield'
+import { createSeasonalImageryProvider, normalizeSeason, resolveSeason } from './seasonalRendering'
 import { VAN_DIAMETER, VAN_WHEELBASE, WHEELS, vanShadowUri, vanUri } from './van'
 import { createVehicleMotion } from './vehicleMotion'
+import {
+  DEFAULT_RENDERING_SETTINGS,
+  QUALITY_PRESETS,
+  effectEnabled,
+  normalizeRenderingSettings,
+  qualityProfile,
+} from './renderingSettings'
 
 const MARKER = Color.fromCssColorString('#f4efe6')
 const INK = Color.fromCssColorString('#1d1b18')
@@ -64,6 +74,7 @@ const GLOBE_WAIT = 3
 // Above SPACE (metres up) the Earth is the globe picture; below LAND, the chosen map style; between, a blend.
 const SPACE = 6000000
 const LAND = 2200000
+const SEASON_PRELOAD_ALPHA = 0.001
 
 const inward = new Cartesian3()
 const turnAxis = new Cartesian3()
@@ -261,7 +272,25 @@ function atHeight(point, metres) {
  * @param {HTMLElement} container
  * @param {{ style?: string, reduceMotion?: boolean, font?: string, onPick?: (id: string) => void }} options
  */
-export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotion = false, font = 'system-ui, sans-serif', onPick } = {}) {
+export function createRockiesMap(container, {
+  style = DEFAULT_STYLE,
+  reduceMotion = false,
+  font = 'system-ui, sans-serif',
+  renderingSettings = DEFAULT_RENDERING_SETTINGS,
+  season = 'auto',
+  onPick,
+} = {}) {
+  let activeRenderingSettings = normalizeRenderingSettings(renderingSettings)
+  let seasonPreference = normalizeSeason(season)
+  let activeSeason = resolveSeason(seasonPreference)
+  let autoLevel = 0
+  let fps = 0
+  let lowFpsSeconds = 0
+  let highFpsSeconds = 0
+  let framesInWindow = 0
+  let fpsWindowStart = performance.now()
+  const renderingWatchers = new Set()
+  const initialQuality = qualityProfile(activeRenderingSettings)
   CreditDisplay.cesiumCredit = new Credit(CESIUMJS_CREDIT, true)
   const widget = new CesiumWidget(container, {
     baseLayer: false,
@@ -269,14 +298,15 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
     shadows: false,
+    msaaSamples: 4,
     // No sky box (and so no Sun or Moon pictures): the stars are three.js's, seen through a see-through canvas.
     skyBox: false,
     contextOptions: { webgl: { alpha: true } },
   })
   const { scene, camera } = widget
-  // Sharp on high-density screens: draw at the screen's own pixels, up to twice the page's.
   widget.useBrowserRecommendedResolution = false
-  widget.resolutionScale = Math.min(1, 2 / (window.devicePixelRatio || 1))
+  const pixelRatio = window.devicePixelRatio || 1
+  widget.resolutionScale = Math.min(1, initialQuality.resolutionBudget / pixelRatio)
   const stars = createStarfield(container, { twinkle: !reduceMotion, pixelRatio: Math.min(2, window.devicePixelRatio || 1) })
   // From space the Earth shows its own deep blue, with no pale haze laid over it and no glow round it.
   scene.globe.showGroundAtmosphere = false
@@ -293,27 +323,209 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   scene.backgroundColor = Color.TRANSPARENT
   widget.creditDisplay.addStaticCredit(new Credit(OSM_CREDIT, true))
 
+  const renderingSupport = {
+    miniatureFocus: false,
+    dynamicShadows: Boolean(scene.shadowMap && 'enabled' in scene.shadowMap),
+    ambientOcclusion: false,
+  }
+  const ambientOcclusionStage = scene.postProcessStages.ambientOcclusion
+  let miniatureFocusStage = null
+  try {
+    renderingSupport.miniatureFocus = PostProcessStageLibrary.isDepthOfFieldSupported(scene)
+    if (renderingSupport.miniatureFocus) {
+      miniatureFocusStage = scene.postProcessStages.add(PostProcessStageLibrary.createDepthOfFieldStage())
+      miniatureFocusStage.enabled = false
+    }
+  } catch {
+    renderingSupport.miniatureFocus = false
+    miniatureFocusStage = null
+  }
+  try {
+    renderingSupport.ambientOcclusion = Boolean(
+      ambientOcclusionStage && PostProcessStageLibrary.isAmbientOcclusionSupported(scene),
+    )
+  } catch {
+    renderingSupport.ambientOcclusion = false
+  }
+
+  const rendererName = () => {
+    try {
+      const gl = scene.context?._gl
+      if (!gl) return 'Graphics renderer unavailable'
+      const debug = gl.getExtension('WEBGL_debug_renderer_info')
+      const renderer = gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
+      const vendor = gl.getParameter(debug?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR)
+      return renderer && vendor && renderer !== vendor ? `${vendor} · ${renderer}` : renderer || vendor || 'Graphics renderer unavailable'
+    } catch {
+      return 'Graphics renderer unavailable'
+    }
+  }
+  const renderingInfo = () => {
+    const quality = qualityProfile(activeRenderingSettings, autoLevel)
+    const effects = Object.fromEntries(Object.keys(renderingSupport).map((id) => [
+      id,
+      renderingSupport[id] && effectEnabled(activeRenderingSettings, quality, id),
+    ]))
+    return {
+      renderer: rendererName(),
+      backend: scene.context?.webgl2 ? 'WebGL 2' : 'WebGL 1',
+      quality: QUALITY_PRESETS[activeRenderingSettings.preset].label,
+      season: seasonPreference,
+      resolvedSeason: activeSeason,
+      autoLevel,
+      fps,
+      active: visible && !reduceMotion,
+      resolution: {
+        cssWidth: scene.canvas.clientWidth,
+        cssHeight: scene.canvas.clientHeight,
+        width: scene.drawingBufferWidth,
+        height: scene.drawingBufferHeight,
+      },
+      supported: { ...renderingSupport },
+      effects,
+    }
+  }
+  const publishRenderingInfo = () => {
+    if (!renderingWatchers.size) return
+    const info = renderingInfo()
+    for (const watcher of renderingWatchers) watcher(info)
+  }
+  const applyRenderingSettings = () => {
+    const quality = qualityProfile(activeRenderingSettings, autoLevel)
+    const effects = Object.fromEntries(Object.keys(renderingSupport).map((id) => [
+      id,
+      renderingSupport[id] && effectEnabled(activeRenderingSettings, quality, id),
+    ]))
+    widget.resolutionScale = Math.min(1, quality.resolutionBudget / pixelRatio)
+    widget.targetFrameRate = quality.targetFrameRate
+    stars.setPixelRatio(Math.min(2, pixelRatio, quality.resolutionBudget))
+    stars.setTwinkle(!reduceMotion && quality.starTwinkle)
+    scene.globe.maximumScreenSpaceError = quality.screenSpaceError
+    scene.globe.tileCacheSize = quality.tileCacheSize
+    scene.globe.loadingDescendantLimit = quality.loadingDescendantLimit
+    scene.postProcessStages.fxaa.enabled = quality.fxaa
+    if (ambientOcclusionStage) ambientOcclusionStage.enabled = effects.ambientOcclusion
+    if (renderingSupport.dynamicShadows) {
+      scene.shadowMap.enabled = effects.dynamicShadows
+      scene.shadowMap.softShadows = effects.dynamicShadows && quality.softShadows
+      scene.shadowMap.size = quality.shadowSize
+    }
+    scene.globe.enableLighting = effects.dynamicShadows
+    if (miniatureFocusStage) {
+      miniatureFocusStage.enabled = effects.miniatureFocus
+      miniatureFocusStage.uniforms.focalDistance = Math.max(5, camera.positionCartographic.height)
+    }
+    if (vanParts[1]?.model) vanParts[1].model.shadows = effects.dynamicShadows ? ShadowMode.ENABLED : ShadowMode.DISABLED
+    scene.requestRender()
+    publishRenderingInfo()
+  }
+  const resetAutoQuality = () => {
+    autoLevel = 0
+    lowFpsSeconds = 0
+    highFpsSeconds = 0
+  }
+
   const controls = scene.screenSpaceCameraController
   controls.minimumZoomDistance = 600
   controls.enableInputs = false
 
   // ── Map styles ─────────────────────────────────────────────────────────────────────────────────────────
-  // Each style's layer is made the first time it is chosen and then kept, hidden, so switching back is instant.
+  // Each season's imagery uses Cesium's existing OSM provider with only mapped green areas recoloured.
   const layers = new Map()
   // OpenStreetMap is the one style for now (styles.js lists them).
   const styleProvider = () => new OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/', maximumLevel: 18 })
   let shownStyle = null
+  let activeSeasonLayer = null
+  let seasonTransition = null
+  const seasonLayerKey = (styleId, seasonId) => `${styleId}:${seasonId}`
+  const seasonLayerFor = (styleId, seasonId) => {
+    const key = seasonLayerKey(styleId, seasonId)
+    if (layers.has(key)) return layers.get(key)
+    const provider = createSeasonalImageryProvider(styleProvider(styleId), seasonId)
+    const layer = new ImageryLayer(provider, { show: false })
+    scene.imageryLayers.add(layer)
+    const entry = { key, provider, layer, season: seasonId, seasonAlpha: 0 }
+    layers.set(key, entry)
+    return entry
+  }
+  const cancelSeasonTransition = () => {
+    if (seasonTransition?.timer !== null && seasonTransition?.timer !== undefined) clearTimeout(seasonTransition.timer)
+    seasonTransition = null
+  }
+  const advanceSeasonTransition = () => {
+    const transition = seasonTransition
+    if (!transition) return
+    if (transition.startedAt === null) {
+      const loaded = transition.target.provider.requestedTiles && transition.target.provider.pendingTileRequests === 0
+      if (!loaded && !transition.forceStart) return
+      transition.startedAt = performance.now()
+    }
+
+    const progress = clamp01((performance.now() - transition.startedAt) / 650)
+    transition.target.seasonAlpha = transition.startAlpha + (1 - transition.startAlpha) * progress
+    for (const { entry, alpha } of transition.from) entry.seasonAlpha = alpha * (1 - progress)
+
+    if (progress >= 1) {
+      for (const entry of [...layers.values()]) {
+        if (entry === transition.target) continue
+        entry.layer.show = false
+        entry.layer.alpha = 1
+        scene.imageryLayers.remove(entry.layer, true)
+        layers.delete(entry.key)
+      }
+      transition.target.seasonAlpha = 1
+      transition.target.layer.show = true
+      activeSeasonLayer = transition.target
+      cancelSeasonTransition()
+    }
+    scene.requestRender()
+  }
   const setStyle = (id) => {
     const next = styleOrDefault(id)
     if (next === shownStyle) return
     shownStyle = next
-    if (!layers.has(next)) {
-      const layer = new ImageryLayer(styleProvider())
-      scene.imageryLayers.add(layer)
-      layers.set(next, layer)
+    cancelSeasonTransition()
+    for (const entry of layers.values()) {
+      entry.layer.show = false
+      entry.layer.alpha = 1
+      entry.seasonAlpha = 0
     }
-    for (const [each, layer] of layers) layer.show = each === next
+    activeSeasonLayer = seasonLayerFor(next, activeSeason)
+    activeSeasonLayer.seasonAlpha = 1
+    activeSeasonLayer.layer.alpha = 1
+    activeSeasonLayer.layer.show = true
     scene.requestRender()
+  }
+  const setSeason = (next) => {
+    const preference = normalizeSeason(next)
+    const resolved = resolveSeason(preference)
+    seasonPreference = preference
+    if (resolved === activeSeason) {
+      scene.requestRender()
+      publishRenderingInfo()
+      return
+    }
+    activeSeason = resolved
+    const target = seasonLayerFor(shownStyle, resolved)
+    const targetWasVisible = target.layer.show
+    const startAlpha = targetWasVisible ? Math.max(SEASON_PRELOAD_ALPHA, target.seasonAlpha) : SEASON_PRELOAD_ALPHA
+    const from = [...layers.values()]
+      .filter((entry) => entry !== target && entry.layer.show)
+      .map((entry) => ({ entry, alpha: entry.seasonAlpha }))
+    target.layer.show = true
+    if (!targetWasVisible) target.seasonAlpha = SEASON_PRELOAD_ALPHA
+    cancelSeasonTransition()
+    const transition = { target, startAlpha, from, startedAt: null, forceStart: false, timer: null }
+    transition.timer = setTimeout(() => {
+      if (seasonTransition !== transition) return
+      transition.timer = null
+      if (transition.target.provider.pendingTileRequests > 0) return
+      transition.forceStart = true
+      scene.requestRender()
+    }, 1800)
+    seasonTransition = transition
+    scene.requestRender()
+    publishRenderingInfo()
   }
   setStyle(style)
 
@@ -324,14 +536,31 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   scene.imageryLayers.add(earth, 0)
   widget.creditDisplay.addStaticCredit(new Credit(GLOBE_CREDIT, false))
   widget.creditDisplay.addStaticCredit(new Credit(cesiumLicenceCredit(), false))
+  let previousLayerShare = -1
   const blendLayers = () => {
     const share = clamp01((SPACE - camera.positionCartographic.height) / (SPACE - LAND))
-    const layer = layers.get(shownStyle)
-    if (layer) {
-      layer.alpha = share
-      layer.show = share > 0
+    let changed = Math.abs(share - previousLayerShare) > 0.0001
+    previousLayerShare = share
+    for (const entry of layers.values()) {
+      if (entry === activeSeasonLayer || entry.layer.show) {
+        const alpha = share * entry.seasonAlpha
+        if (Math.abs(entry.layer.alpha - alpha) > 0.001) {
+          entry.layer.alpha = alpha
+          changed = true
+        }
+        const show = share > 0
+        if (entry.layer.show !== show) {
+          entry.layer.show = show
+          changed = true
+        }
+      }
     }
-    earth.show = share < 1
+    const showEarth = share < 1
+    if (earth.show !== showEarth) {
+      earth.show = showEarth
+      changed = true
+    }
+    if (changed) scene.requestRender()
   }
 
   // ── Animation state ────────────────────────────────────────────────────────────────────────────────────
@@ -694,6 +923,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
       },
     }),
   ]
+  applyRenderingSettings()
   const appear = () => {
     if (vanSince !== null) return
     vanSince = time
@@ -812,6 +1042,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     const dt = Math.min((now - last) / 1000, 0.25)
     last = now
     blendLayers()
+    advanceSeasonTransition()
     if (!visible) return
     time += dt
     // The opening plays the first time the map is on screen, once the Earth has drawn (or after GLOBE_WAIT
@@ -865,6 +1096,7 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     // `flyToBoundingSphere` already steers toward the map region. Correcting its view toward the Earth's
     // centre at the same time pulls against that flight and makes the descent wobble.
     if (time >= introFlightEnds) centerGlobe(camera)
+    if (miniatureFocusStage?.enabled) miniatureFocusStage.uniforms.focalDistance = Math.max(5, camera.positionCartographic.height)
   }
   scene.preRender.addEventListener(centerCamera)
 
@@ -916,6 +1148,44 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   // Which way the view faces and whether it is tilted, for the compass and the 3D button.
   const viewers = new Set()
   let lastView = null
+  const reportPerformance = () => {
+    if (!visible || reduceMotion) return
+    framesInWindow++
+    const now = performance.now()
+    const span = now - fpsWindowStart
+    if (span < 1000) return
+    const measured = Math.round((framesInWindow * 1000) / span)
+    fps = fps ? Math.round(fps * 0.65 + measured * 0.35) : measured
+    framesInWindow = 0
+    fpsWindowStart = now
+
+    let adjusted = false
+    if (activeRenderingSettings.preset === 'auto') {
+      if (fps < 30) {
+        lowFpsSeconds++
+        highFpsSeconds = 0
+        if (lowFpsSeconds >= 3 && autoLevel < 2) {
+          autoLevel++
+          lowFpsSeconds = 0
+          adjusted = true
+        }
+      } else if (fps > 52) {
+        highFpsSeconds++
+        lowFpsSeconds = 0
+        if (highFpsSeconds >= 12 && autoLevel > 0) {
+          autoLevel--
+          highFpsSeconds = 0
+          adjusted = true
+        }
+      } else {
+        lowFpsSeconds = 0
+        highFpsSeconds = 0
+      }
+    }
+    if (adjusted) applyRenderingSettings()
+    else publishRenderingInfo()
+  }
+  scene.postRender.addEventListener(reportPerformance)
   const reportView = () => {
     if (!viewers.size) return
     const view = { heading: CesiumMath.toDegrees(camera.heading), tilted: camera.pitch > rad(-80) }
@@ -991,6 +1261,19 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
   }, ScreenSpaceEventType.LEFT_CLICK)
 
   return {
+    setRenderingSettings(next) {
+      const normalized = normalizeRenderingSettings(next)
+      if (normalized.preset !== activeRenderingSettings.preset) resetAutoQuality()
+      activeRenderingSettings = normalized
+      applyRenderingSettings()
+      return renderingInfo()
+    },
+    getRenderingInfo: renderingInfo,
+    watchRenderingInfo(listener) {
+      renderingWatchers.add(listener)
+      listener(renderingInfo())
+      return () => renderingWatchers.delete(listener)
+    },
     watchVehicle(listener) {
       const world = new Cartesian3()
       const eye = new Cartesian3()
@@ -1055,6 +1338,8 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     },
     /** Change how the map looks: one of the ids in styles.js. */
     setStyle,
+    /** Change the simulated seasonal colour treatment for mapped green areas. */
+    setSeason,
     /** Zoom in (1) or out (-1) on the middle of the view: twice as close, or twice as far. */
     zoom(direction) {
       const farthest = controls.maximumZoomDistance
@@ -1104,17 +1389,22 @@ export function createRockiesMap(container, { style = DEFAULT_STYLE, reduceMotio
     setVisible(on) {
       visible = on
       last = performance.now()
+      framesInWindow = 0
+      fpsWindowStart = last
       refreshLoop()
     },
     resize() {
       widget.resize()
       controls.maximumZoomDistance = globeAltitude()
       scene.requestRender()
+      publishRenderingInfo()
     },
     destroy() {
+      cancelSeasonTransition()
       viewers.clear()
       scene.preUpdate.removeEventListener(tick)
       scene.preRender.removeEventListener(centerCamera)
+      scene.postRender.removeEventListener(reportPerformance)
       scene.postRender.removeEventListener(reportView)
       scene.postRender.removeEventListener(drawStars)
       stars.destroy()

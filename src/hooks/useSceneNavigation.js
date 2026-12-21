@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { preferenceStorage } from '@/consent/consent'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSceneFullscreen } from '@/hooks/useSceneFullscreen'
+import { useI18n } from '@/i18n/useI18n'
 
 export function useSceneNavigation({ views, preference, mode, ready, select, reduceMotion }) {
+  const { t } = useI18n()
   const rootRef = useRef(null)
   const api = useRef(null)
   const drawingRef = useRef(null)
@@ -10,7 +13,7 @@ export function useSceneNavigation({ views, preference, mode, ready, select, red
   const returnTimer = useRef(null)
   const [view, setView] = useState(() => {
     try {
-      const name = window.localStorage.getItem(preference)
+      const name = preferenceStorage.getItem(preference)
       if (Object.hasOwn(views, name)) return name
     } catch { /* Use the scene's front view when storage is unavailable. */ }
     return 'front'
@@ -20,8 +23,8 @@ export function useSceneNavigation({ views, preference, mode, ready, select, red
   const [hint, setHint] = useState('')
   const fine = useMediaQuery('(pointer: fine)')
   const moved = useCallback(kind => {
-    setHint(kind === 'wheel' ? 'Hold Ctrl or ⌘ and scroll to zoom' : '')
-  }, [])
+    setHint(kind === 'wheel' ? t('scene.hintWheel') : '')
+  }, [t])
   useEffect(() => {
     if (!interactive) return
     if (keyboardTrigger.current && keyboardTrigger.current === document.activeElement) {
@@ -37,7 +40,7 @@ export function useSceneNavigation({ views, preference, mode, ready, select, red
   useEffect(() => () => clearTimeout(returnTimer.current), [])
   useEffect(() => {
     if (!view || !interactive) return
-    try { window.localStorage.setItem(preference, view) } catch { /* Optional preference. */ }
+    try { preferenceStorage.setItem(preference, view) } catch { /* Optional preference. */ }
   }, [view, interactive, preference])
 
   function chooseMode(next, event) {
@@ -60,8 +63,8 @@ export function useSceneNavigation({ views, preference, mode, ready, select, red
     select('2d')
   }
   const announceControls = useCallback(() => {
-    setHint(fine ? 'Drag to look around · Ctrl + scroll to zoom' : 'Swipe to look around · Pinch to zoom')
-  }, [fine])
+    setHint(t(fine ? 'scene.hintDrag' : 'scene.hintSwipe'))
+  }, [fine, t])
   const resetFocus = useCallback(() => {
     clearTimeout(returnTimer.current)
     keyboardTrigger.current = null

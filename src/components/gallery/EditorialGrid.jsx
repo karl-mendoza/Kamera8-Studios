@@ -1,10 +1,11 @@
 import { PrefetchLink } from '@/components/navigation/PrefetchLink'
 import { MediaFrame } from '@/components/media/MediaFrame'
 import { PlayIndicator } from '@/components/media/PlayIndicator'
-import { categoryLabel } from '@/utils/categorize'
+import { categoryKey } from '@/utils/categorize'
 import { arrangeFeatured } from '@/utils/featured'
 import { pad } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 import { preloadLightbox } from './lightboxLoader'
 
 /** Asymmetric 12-column layout. Each slot prefers an orientation so crops stay gentle. */
@@ -28,6 +29,7 @@ const SLOTS = [
 
 /** Large editorial thumbnails linking into the Work page's viewer. */
 export function EditorialGrid({ items }) {
+  const { t } = useI18n()
   const entries = arrangeFeatured(items, SLOTS)
   return (
     <ul className="grid grid-cols-1 gap-x-6 gap-y-16 md:grid-cols-12 md:gap-y-24">
@@ -37,7 +39,7 @@ export function EditorialGrid({ items }) {
             to={`/work?view=${encodeURIComponent(item.id)}`}
             className="group block"
             onPointerEnter={preloadLightbox}
-            aria-label={`${item.title} — ${item.type === 'video' ? 'play film' : 'view photo'}`}
+            aria-label={`${item.title} — ${t(item.type === 'video' ? 'gallery.card.playFilm' : 'gallery.card.viewPhoto')}`}
           >
             <MediaFrame
               item={item}
@@ -58,7 +60,7 @@ export function EditorialGrid({ items }) {
                   {item.title}
                 </h3>
               </div>
-              <span aria-hidden="true" className="label-caps shrink-0 text-muted-foreground">{categoryLabel(item)}</span>
+              <span aria-hidden="true" className="label-caps shrink-0 text-muted-foreground">{t(`gallery.category.${categoryKey(item)}`)}</span>
             </div>
           </PrefetchLink>
         </li>

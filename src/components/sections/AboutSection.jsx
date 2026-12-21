@@ -9,9 +9,11 @@ import { Reveal } from '@/components/ui/reveal'
 import { site } from '@/data/site'
 import { buildSrcSet } from '@/utils/image'
 import { pad } from '@/utils/format'
+import { useI18n } from '@/i18n/useI18n'
 
 /** Home: minimal editorial introduction to the studio with supporting photography. */
 export function AboutSection() {
+  const { t } = useI18n()
   const { about } = site
   const { primary, secondary } = about.images
   const frameRef = useRef(null)
@@ -35,7 +37,7 @@ export function AboutSection() {
                   src={primary.src}
                   srcSet={buildSrcSet(primary)}
                   sizes="(min-width: 1024px) 48vw, 100vw"
-                  alt={primary.alt}
+                  alt={t('about.imageAlt.primary')}
                   width={primary.width}
                   height={primary.height}
                   className="size-full object-cover"
@@ -47,34 +49,34 @@ export function AboutSection() {
             delay={0.15}
             className="absolute -right-4 -bottom-16 hidden w-[46%] border-[10px] border-paper sm:block lg:-right-16"
           >
-            <MediaFrame item={{ ...secondary, type: 'image' }} aspectRatio={4 / 3} sizes="24vw" reveal={false} />
+            <MediaFrame item={{ ...secondary, type: 'image', alt: t('about.imageAlt.secondary') }} aspectRatio={4 / 3} sizes="24vw" reveal={false} />
           </Reveal>
         </div>
 
         <div className="lg:col-span-5 lg:col-start-8 lg:pt-20">
           <Reveal>
-            <p className="label-caps mb-6 text-muted-foreground">{about.eyebrow}</p>
+            <p className="label-caps mb-6 text-muted-foreground">{t('about.eyebrow')}</p>
             <h2 id="about-title" className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] leading-[1.02] tracking-[-0.015em]">
-              {about.statement}
+              {t('about.statement')}
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="reading-copy mt-8 space-y-5 text-muted-foreground">
-            {about.paragraphs.map((paragraph) => (
-              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            {['about.p1', 'about.p2', 'about.p3'].map((key) => (
+              <p key={key}>{t(key)}</p>
             ))}
           </Reveal>
           <Reveal delay={0.15}>
             <ul className="mt-12 border-t border-border">
-              {about.services.map((service, index) => (
+              {['about.service.1', 'about.service.2', 'about.service.3', 'about.service.4'].map((service, index) => (
                 <li key={service} className="flex items-baseline gap-6 border-b border-border py-4">
                   <span className="label-caps text-muted-foreground tabular-nums">{pad(index + 1)}</span>
-                  <span className="font-display text-2xl">{service}</span>
+                  <span className="font-display text-2xl">{t(service)}</span>
                 </li>
               ))}
             </ul>
             <Button asChild variant="outline" size="lg" className="mt-10">
               <PrefetchLink to="/contact">
-                Start a project <ArrowRight />
+                {t('home.startProject')} <ArrowRight />
               </PrefetchLink>
             </Button>
           </Reveal>

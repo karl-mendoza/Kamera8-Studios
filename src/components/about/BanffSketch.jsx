@@ -5,6 +5,7 @@ import { ArtLayerContext } from '@/hooks/artLayerContext'
 import { Fade, Layer, Plane, Shape, Shapes, SketchBird, SketchCloud, SketchTree, Stroke, Strokes } from '@/components/sketch/SketchKit'
 import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useRoomAbove, useSketchPlayback, VIEW_BOX, viewIn } from '@/components/sketch/sketchFrame'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 import { sceneSound } from './banffAudio'
 import { COUPLE, COUPLE_START, COUPLE_STILL, createCouple } from './banffCouple'
 import { createHerd, DEER, HERD_LAYOUT, stillShifts, watchCatch } from './banffDeer'
@@ -764,6 +765,7 @@ function useStillHerd(still, { root, stage, herd }) {
  * whoever shows it to dissolve into the page there (BanffSceneViewer).
  */
 export function BanffSketch({ className, reduceMotion, paused = false, link = null, eagleIn3d = false, skyAbove = false }) {
+  const { t } = useI18n()
   const ref = useRef(null)
   const stageRef = useRef(null)
   const herdRef = useRef(null)
@@ -824,7 +826,7 @@ export function BanffSketch({ className, reduceMotion, paused = false, link = nu
       ref={ref}
       style={weather}
       role="img"
-      aria-label="Hand-drawn panorama of the Canadian Rockies at Banff: snow-capped peaks above forested foothills, with a soft morning sun and rainbow overhead, a wooden footbridge over the river, and a bride and groom holding hands on the riverbank, deer grazing along the bank, ducks on the water, trout in the river, birds far overhead and a bald eagle soaring above the peaks to fish."
+      aria-label={t('scene.banffIllustration')}
       data-play={play}
       data-drawn={drawn || undefined}
       data-active={visible && !paused ? 'true' : 'false'}

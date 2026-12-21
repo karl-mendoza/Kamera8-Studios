@@ -1,12 +1,12 @@
 import { Clock3, Route, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useI18n } from '@/i18n/useI18n'
 
-const clockFormat = new Intl.DateTimeFormat(undefined, {
-  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-})
-
-function readInstruments(map) {
+function readInstruments(map, language) {
   const { elapsed, metres } = map.getDriveStats()
+  const clockFormat = new Intl.DateTimeFormat(language, {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  })
   const duration = [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
     .map((part) => String(Math.floor(part)).padStart(2, '0')).join(':')
   return { time: clockFormat.format(new Date()), duration, km: (metres / 1000).toFixed(2) }
@@ -32,12 +32,13 @@ function Instrument({ icon: Icon, label, value, unit }) {
 }
 
 export function DriveDashboard({ map }) {
-  const [stats, setStats] = useState(() => readInstruments(map))
+  const { language, t } = useI18n()
+  const [stats, setStats] = useState(() => readInstruments(map, language))
   useEffect(() => {
     // Sample the simulation for display. Rendering the instruments never advances the vehicle.
     const sample = () => {
       if (document.hidden) return
-      const next = readInstruments(map)
+      const next = readInstruments(map, language)
       setStats((last) => last.time === next.time && last.duration === next.duration && last.km === next.km ? last : next)
     }
     const timer = window.setInterval(sample, 125)
@@ -46,13 +47,13 @@ export function DriveDashboard({ map }) {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', sample)
     }
-  }, [map])
+  }, [map, language])
 
   return (
-    <dl aria-label="Driving dashboard" className="relative grid shrink-0 grid-cols-3 divide-x divide-white/15 border-t border-white/15 bg-gradient-to-b from-slate-800/90 to-zinc-950/95 py-3 shadow-inner backdrop-blur-md sm:flex sm:justify-center sm:py-4">
-      <Instrument icon={Clock3} label="Time" value={stats.time} />
-      <Instrument icon={Timer} label="Drive duration" value={stats.duration} />
-      <Instrument icon={Route} label="Distance" value={stats.km} unit="km" />
+    <dl aria-label={t('map.drivingDashboard')} className="relative grid shrink-0 grid-cols-3 divide-x divide-white/15 border-t border-white/15 bg-gradient-to-b from-slate-800/90 to-zinc-950/95 py-3 shadow-inner backdrop-blur-md sm:flex sm:justify-center sm:py-4">
+      <Instrument icon={Clock3} label={t('map.time')} value={stats.time} />
+      <Instrument icon={Timer} label={t('map.driveDuration')} value={stats.duration} />
+      <Instrument icon={Route} label={t('map.distance')} value={stats.km} unit={t('map.kilometres')} />
     </dl>
   )
 }

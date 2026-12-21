@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from '@/components/layout/SiteLayout'
-import { AboutPage, ContactPage, DisclaimerPage, EngagementsPage, NotFoundPage, WeddingsPage, WorkPage } from '@/pages'
+import { AboutPage, ContactPage, DisclaimerPage, EngagementsPage, NotFoundPage, PrivacyPolicyPage, WeddingsPage, WorkPage } from '@/pages'
 import Home from '@/pages/Home'
 import { RouteError } from '@/pages/RouteError'
 
@@ -18,6 +18,7 @@ export const routes = [
       { path: 'work', element: <WorkPage /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'disclaimer', element: <DisclaimerPage /> },
+      { path: 'privacy-policy', element: <PrivacyPolicyPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

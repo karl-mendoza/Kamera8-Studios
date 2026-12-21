@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { preferenceStorage } from '@/consent/consent'
 import { SceneViewControls } from '@/components/about/SceneViewControls'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTheme } from '@/hooks/useTheme'
@@ -8,13 +9,14 @@ import { loadWedding3D } from './scene3d/loadWedding3D'
 import { WeddingSketch } from './WeddingSketch'
 import { useWeddingSound } from './useWeddingSound'
 import { weddingViews, weddingViewOptions } from './weddingViews'
+import { useI18n } from '@/i18n/useI18n'
 
 const MODE_KEY = 'kamera8-weddings-mode'
 const VIEW_KEY = 'kamera8-weddings-camera-view'
 
 function savedMode() {
   try {
-    return window.localStorage.getItem(MODE_KEY) === '3d' ? '3d' : '2d'
+    return preferenceStorage.getItem(MODE_KEY) === '3d' ? '3d' : '2d'
   } catch {
     return '2d'
   }
@@ -41,6 +43,7 @@ const canDraw3D = () => typeof window !== 'undefined' && 'WebGL2RenderingContext
  * can speak (weddingSpeech.js).
  */
 export function WeddingSceneViewer({ className }) {
+  const { t } = useI18n()
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const { theme } = useTheme()
   const clockRef = useRef(null)
@@ -65,7 +68,7 @@ export function WeddingSceneViewer({ className }) {
     if (next === '3d') setFailure(null)
     setMode(next)
     try {
-      window.localStorage.setItem(MODE_KEY, next)
+      preferenceStorage.setItem(MODE_KEY, next)
     } catch {
       // The switch still works with storage disabled.
     }
@@ -89,7 +92,7 @@ export function WeddingSceneViewer({ className }) {
     },
     [select, resetFocus],
   )
-  const notice = failure === 'lost' ? 'The 3D view was interrupted. You can try 3D again.' : 'The 3D view isn’t available on this device.'
+  const notice = failure === 'lost' ? t('scene.viewInterrupted') : t('scene.viewUnavailable')
 
   return (
     <div ref={rootRef} data-fullscreen={fullscreen || undefined} className={cn('wedding-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
@@ -104,7 +107,7 @@ export function WeddingSceneViewer({ className }) {
             loading={mode === '3d' && !ready}
             switchable={supported && failure !== 'unavailable'}
             sound={audible ? sound.on : null}
-            soundTitle="Hear the wedding: the guests, the couple, the meadow"
+            soundTitle={t('scene.weddingSound')}
             onSound={sound.toggle}
             volume={sound.volume}
             onVolume={sound.setVolume}
@@ -129,13 +132,13 @@ export function WeddingSceneViewer({ className }) {
           ) : null}
           {sound.error ? (
             <p role="alert" className="pointer-events-auto mt-2 rounded-full bg-background/85 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
-              {sound.error}
+              {t(`scene.${sound.error}`)}
             </p>
           ) : null}
         </div>
       ) : null}
       <p className="sr-only" aria-live="polite">
-        {ready && mode === '3d' ? 'Showing the ceremony in 3D.' : mode === '2d' && seen3d ? 'Showing the drawing.' : ''}
+        {ready && mode === '3d' ? t('scene.showingWedding3d') : mode === '2d' && seen3d ? t('scene.showingDrawing') : ''}
       </p>
     </div>
   )

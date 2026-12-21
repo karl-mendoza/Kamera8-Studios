@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { preferenceStorage } from '@/consent/consent'
 import { chooseCondition, DEFAULT_WEATHER, normalizeWeather } from './weather'
 
 /**
@@ -11,7 +12,7 @@ const listeners = new Set()
 
 function load() {
   try {
-    const saved = window.localStorage.getItem(KEY)
+    const saved = preferenceStorage.getItem(KEY)
     return saved ? normalizeWeather(JSON.parse(saved)) : DEFAULT_WEATHER
   } catch {
     return DEFAULT_WEATHER
@@ -23,7 +24,7 @@ let current = typeof window === 'undefined' ? DEFAULT_WEATHER : load()
 function publish(next) {
   current = next
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next))
+    preferenceStorage.setItem(KEY, JSON.stringify(next))
   } catch {
     // Chosen for this visit only.
   }

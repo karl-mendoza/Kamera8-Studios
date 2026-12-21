@@ -3,6 +3,7 @@ import { Popover } from 'radix-ui'
 import { LanguageFlag } from '@/components/sketch/LanguageFlag'
 import { WeatherMenu } from '@/components/weather/WeatherMenu'
 import { cn } from '@/utils/cn'
+import { useI18n } from '@/i18n/useI18n'
 
 /** Small cube icons for the views, each with the face it looks at filled, as a draughtsman's views are drawn. */
 function ViewIcon({ name }) {
@@ -40,6 +41,9 @@ function ViewIcon({ name }) {
   )
 }
 
+/** The voices as the scene makes them, in no language: always offered, first. */
+const ORIGINAL = 'original'
+
 const PANEL = 'pointer-events-auto rounded-2xl border border-border/80 bg-background/80 shadow-[0_6px_24px_-12px_--alpha(var(--foreground)/35%)] backdrop-blur-md'
 const ICON_BUTTON =
   'flex size-9 items-center justify-center text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-40'
@@ -48,9 +52,6 @@ const PILL =
 const MENU_ITEM =
   'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground'
 
-/** The voices as the scene makes them, in no language: always offered, first. */
-const ORIGINAL = { code: 'original', label: 'Original', note: 'no words' }
-
 /**
  * The language the scene's voices speak (`voice`): EN, to hear them in English
  * and back to the language before (`previous`); and a menu of every language
@@ -58,33 +59,34 @@ const ORIGINAL = { code: 'original', label: 'Original', note: 'no words' }
  * voices, which speak none.
  */
 function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish }) {
-  const options = [ORIGINAL, ...languages]
-  const labelOf = (code) => options.find((option) => option.code === code)?.label ?? ORIGINAL.label
+  const { t } = useI18n()
+  const options = [{ code: ORIGINAL, label: t('scene.original'), note: t('scene.noWords') }, ...languages]
+  const labelOf = (code) => options.find((option) => option.code === code)?.label ?? t('scene.original')
   const english = language === 'en'
   return (
-    <div role="group" aria-label="Voices" className={cn(PANEL, 'flex items-center rounded-full p-1')}>
+    <div role="group" aria-label={t('scene.voices')} className={cn(PANEL, 'flex items-center rounded-full p-1')}>
       {languages.some(({ code }) => code === 'en') ? (
         <button
           type="button"
           aria-pressed={english}
           onClick={onEnglish}
-          title={english ? `Back to ${labelOf(previous)}` : 'Hear the voices in English'}
+          title={english ? `${t('scene.backToVoice')} ${labelOf(previous)}` : t('scene.englishVoices')}
           className={cn(PILL, 'min-w-11', english ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
         >
-          EN<span className="sr-only"> voices in English</span>
+          EN<span className="sr-only"> {t('scene.inEnglish')}</span>
         </button>
       ) : null}
       <Popover.Root>
         <Popover.Trigger
           className={cn(PILL, 'gap-1.5 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground')}
-          aria-label={`Voice language: ${labelOf(language)}`}
-          title="Voice language"
+          aria-label={`${t('scene.voiceLanguage')}: ${labelOf(language)}`}
+          title={t('scene.voiceLanguage')}
         >
-          {language === ORIGINAL.code ? <Languages aria-hidden="true" className="size-3.5" strokeWidth={1.6} /> : <LanguageFlag code={language} />}
-          <span aria-hidden="true">{language === ORIGINAL.code ? 'Orig' : language}</span>
+          {language === ORIGINAL ? <Languages aria-hidden="true" className="size-3.5" strokeWidth={1.6} /> : <LanguageFlag code={language} />}
+          <span aria-hidden="true">{language === ORIGINAL ? t('scene.originalShort') : language}</span>
         </Popover.Trigger>
-        <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={8} aria-label="Voice language" className={cn(PANEL, 'z-10 max-h-[60vh] overflow-y-auto py-1')}>
-          <div role="group" aria-label="Voice language">
+        <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={8} aria-label={t('scene.voiceLanguage')} className={cn(PANEL, 'z-10 max-h-[60vh] overflow-y-auto py-1')}>
+          <div role="group" aria-label={t('scene.voiceLanguage')}>
             {options.map(({ code, label, note }) => {
               const active = language === code
               return (
@@ -92,7 +94,7 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
                   <button
                     type="button"
                     aria-pressed={active}
-                    lang={code === ORIGINAL.code ? undefined : code}
+                    lang={code === ORIGINAL ? undefined : code}
                     onClick={() => onLanguage(code)}
                     className={cn(MENU_ITEM, active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
                   >
@@ -131,7 +133,6 @@ export function SceneViewControls({
   fullscreen,
   switchable = true,
   sound = null,
-  soundTitle = 'Hear the scene: the eagle, the river',
   onMode,
   drawingRef,
   onView,
@@ -140,6 +141,7 @@ export function SceneViewControls({
   onZoom,
   onFullscreen,
   onSound,
+  soundTitle,
   volume = 1,
   onVolume,
   voice = null,
@@ -149,22 +151,23 @@ export function SceneViewControls({
   onPrefetch,
   className,
 }) {
+  const { t } = useI18n()
   const in3d = showViews
   return (
     <div className={cn('flex flex-col items-end gap-2', className)}>
       {in3d ? (
         <>
           <div className={cn(PANEL, 'hidden overflow-hidden sm:block')}>
-            <button type="button" className={ICON_BUTTON} onClick={onRecenter} aria-label="Return to the view" title="Return to the view">
+            <button type="button" className={ICON_BUTTON} onClick={onRecenter} aria-label={t('scene.cameraReturn')} title={t('scene.cameraReturn')}>
               <LocateFixed aria-hidden="true" className="size-4" strokeWidth={1.6} />
             </button>
           </div>
-          <div role="group" aria-label="Zoom" className={cn(PANEL, 'hidden flex-col overflow-hidden sm:flex')}>
-            <button type="button" className={ICON_BUTTON} onClick={() => onZoom(1.35)} aria-label="Zoom in" title="Zoom in">
+          <div role="group" aria-label={t('scene.zoom')} className={cn(PANEL, 'hidden flex-col overflow-hidden sm:flex')}>
+            <button type="button" className={ICON_BUTTON} onClick={() => onZoom(1.35)} aria-label={t('scene.zoomIn')} title={t('scene.zoomIn')}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.6} />
             </button>
             <span aria-hidden="true" className="mx-2 h-px bg-border" />
-            <button type="button" className={ICON_BUTTON} onClick={() => onZoom(1 / 1.35)} aria-label="Zoom out" title="Zoom out">
+            <button type="button" className={ICON_BUTTON} onClick={() => onZoom(1 / 1.35)} aria-label={t('scene.zoomOut')} title={t('scene.zoomOut')}>
               <Minus aria-hidden="true" className="size-4" strokeWidth={1.6} />
             </button>
           </div>
@@ -185,8 +188,8 @@ export function SceneViewControls({
                 type="button"
                 className={ICON_BUTTON}
                 onClick={onFullscreen}
-                aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
-                title={fullscreen ? 'Exit full screen' : 'Full screen'}
+                aria-label={t(fullscreen ? 'scene.exitFullscreen' : 'scene.fullscreen')}
+                title={t(fullscreen ? 'scene.exitFullscreen' : 'scene.fullscreen')}
               >
                 {fullscreen ? <Minimize2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <Maximize2 aria-hidden="true" className="size-4" strokeWidth={1.6} />}
               </button>
@@ -196,13 +199,13 @@ export function SceneViewControls({
             <Popover.Root onOpenChange={(open) => open && onOpenViews?.()}>
               <Popover.Trigger
                 className={cn(PANEL, ICON_BUTTON, 'size-[38px] rounded-full hover:bg-background data-[state=open]:bg-background')}
-                aria-label="Camera view options"
-                title="Camera views"
+                aria-label={t('scene.cameraOptions')}
+                title={t('scene.cameraViews')}
               >
                 <Layers aria-hidden="true" className="size-4" strokeWidth={1.6} />
               </Popover.Trigger>
-              <Popover.Content side="top" sideOffset={8} collisionPadding={8} aria-label="Camera views" className={cn(PANEL, 'z-10 overflow-hidden py-1')}>
-                <div role="group" aria-label="Camera view">
+              <Popover.Content side="top" sideOffset={8} collisionPadding={8} aria-label={t('scene.cameraViews')} className={cn(PANEL, 'z-10 overflow-hidden py-1')}>
+                <div role="group" aria-label={t('scene.cameraView')}>
                   {views.map(({ name, label }) => {
                     const active = view === name
                     return (
@@ -222,7 +225,7 @@ export function SceneViewControls({
                             className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
                           />
                           <ViewIcon name={name} />
-                          {label}
+                          {t(`scene.view.${name}`) || label}
                         </button>
                       </Popover.Close>
                     )
@@ -237,8 +240,8 @@ export function SceneViewControls({
               min="0"
               max="1"
               step="0.01"
-              aria-label="Scene volume"
-              title="Volume"
+              aria-label={t('scene.volume')}
+              title={t('scene.volumeTitle')}
               value={volume}
               onChange={(event) => onVolume(Number(event.target.value))}
               className="pointer-events-auto w-20 accent-current"
@@ -250,8 +253,8 @@ export function SceneViewControls({
                 type="button"
                 className={cn(ICON_BUTTON, 'rounded-full')}
                 aria-pressed={sound}
-                aria-label="Sound"
-                title={sound ? 'Turn the sound off' : soundTitle}
+                aria-label={t('scene.sound')}
+                title={sound ? t('scene.soundOff') : (soundTitle ?? t('scene.banffSound'))}
                 onClick={() => onSound(!sound)}
               >
                 {sound ? <Volume2 aria-hidden="true" className="size-4" strokeWidth={1.6} /> : <VolumeX aria-hidden="true" className="size-4" strokeWidth={1.6} />}
@@ -260,7 +263,7 @@ export function SceneViewControls({
           ) : null}
           {weather ? <WeatherMenu /> : null}
           {switchable ? (
-            <div role="group" aria-label="Scene" className={cn(PANEL, 'flex rounded-full p-1')}>
+            <div role="group" aria-label={t('scene.scene')} className={cn(PANEL, 'flex rounded-full p-1')}>
               {['2d', '3d'].map((each) => {
                 const active = mode === each
                 return (
@@ -273,7 +276,7 @@ export function SceneViewControls({
                     onClick={(event) => onMode(each, event)}
                     onPointerEnter={each === '3d' ? onPrefetch : undefined}
                     onFocus={each === '3d' ? onPrefetch : undefined}
-                    title={each === '2d' ? 'The drawing' : 'Explore the scene in 3D'}
+                    title={t(each === '2d' ? 'scene.drawing' : 'scene.explore3d')}
                     className={cn(
                       'flex h-8 min-w-12 items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground',
                       active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
@@ -281,7 +284,7 @@ export function SceneViewControls({
                   >
                     {each === '3d' && loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : null}
                     {each.toUpperCase()}
-                    <span className="sr-only">{each === '2d' ? ' drawing' : ' scene'}</span>
+                    <span className="sr-only"> {t(each === '2d' ? 'scene.asDrawing' : 'scene.asScene')}</span>
                   </button>
                 )
               })}

@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { site } from '@/data/site'
 import { cn } from '@/utils/cn'
 import { FacebookIcon, InstagramIcon } from './BrandIcons'
+import { useI18n } from '@/i18n/useI18n'
 
 const SOCIAL_NETWORKS = [
   { id: 'instagram', label: 'Instagram', href: site.social.instagram, Icon: InstagramIcon },
@@ -16,6 +17,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' }
  * - variant "list": icon + name + arrow rows (contact page, social section)
  */
 export function SocialLinks({ variant = 'icons', profiles = {}, className, tone = 'dark' }) {
+  const { t } = useI18n()
   if (variant === 'list') {
     return (
       <ul className={cn('divide-y divide-border border-y border-border', className)}>
@@ -38,7 +40,7 @@ export function SocialLinks({ variant = 'icons', profiles = {}, className, tone 
                   ) : null}
                 </span>
                 <ArrowUpRight className="size-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{t('social.openNewTab')}</span>
               </a>
             </li>
           )
@@ -54,7 +56,7 @@ export function SocialLinks({ variant = 'icons', profiles = {}, className, tone 
           <a
             href={profiles[id]?.url ?? href}
             {...external}
-            aria-label={`${label} (opens in a new tab)`}
+            aria-label={`${label} ${t('social.openNewTab')}`}
             className={cn(
               'flex size-10 items-center justify-center rounded-full border transition-colors duration-300',
               tone === 'light'

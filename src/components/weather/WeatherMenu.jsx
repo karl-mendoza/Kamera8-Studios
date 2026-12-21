@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { cn } from '@/utils/cn'
 import { compassPoint, CONDITIONS, precipitation, TIMES } from './weather'
 import { resetWeather, selectCondition, updateWeather, useWeather } from './weatherStore'
+import { useI18n } from '@/i18n/useI18n'
 
 // The scene controls' own panels and buttons (SceneViewControls).
 const PANEL = 'pointer-events-auto rounded-2xl border border-border/80 bg-background/80 shadow-[0_6px_24px_-12px_--alpha(var(--foreground)/35%)] backdrop-blur-md'
@@ -23,11 +24,11 @@ export function ConditionIcon({ condition, className }) {
 }
 
 /** One list of choices, as an instrument panel has it: a round mark beside each, filled for the one chosen. */
-function Choices({ legend, name, options, value, icons, onChange }) {
+function Choices({ legend, name, options, value, icons, onChange, labelFor, noteFor }) {
   return (
     <fieldset className="pb-1">
       <legend className={HEADING}>{legend}</legend>
-      {options.map(({ id, label, note }) => {
+        {options.map(({ id, label, note }) => {
         const Icon = icons[id]
         const active = value === id
         return (
@@ -44,8 +45,8 @@ function Choices({ legend, name, options, value, icons, onChange }) {
             </span>
             {Icon ? <Icon {...ICON} /> : null}
             <span>
-              {label}
-              {note ? <span className="ml-1.5 font-normal tracking-normal normal-case opacity-70">({note})</span> : null}
+              {labelFor ? labelFor(id) : label}
+              {noteFor?.(id) || note ? <span className="ml-1.5 font-normal tracking-normal normal-case opacity-70">({noteFor?.(id) || note})</span> : null}
             </span>
           </label>
         )
@@ -96,20 +97,23 @@ function Setting({ label, value, onChange, disabled = false, max = 1, step = 0.0
  * from, the cloud, how far one can see). One weather for every scene, in the drawing and in 3D (weatherStore.js).
  */
 export function WeatherMenu() {
+  const { t } = useI18n()
   const weather = useWeather()
   const condition = CONDITIONS.find(({ id }) => id === weather.condition) ?? CONDITIONS[0]
   const time = TIMES.find(({ id }) => id === weather.time) ?? TIMES[0]
   const falling = precipitation(weather.condition)
+  const conditionKeys = { clear: 'weather.clear', 'partly-cloudy': 'weather.partlyCloudy', overcast: 'weather.overcast', fog: 'weather.fog', windy: 'weather.windy', rain: 'weather.rainy', thunderstorm: 'weather.thunderstorm', snow: 'weather.snowy' }
+  const timeKeys = { auto: 'weather.auto', sunrise: 'weather.sunrise', morning: 'weather.morning', afternoon: 'weather.afternoon', sunset: 'weather.sunset', night: 'weather.night' }
   return (
     <Popover.Root>
       {/* Named on the button where there is room for it (the 2D/3D switch beside it is in words too); a round icon on a narrower screen. */}
       <Popover.Trigger
         className={cn(PANEL, ICON_BUTTON, 'h-[38px] w-[38px] gap-2 rounded-full hover:bg-background data-[state=open]:bg-background md:w-auto md:pr-4 md:pl-3')}
-        aria-label={`Weather: ${condition.label}, ${time.id === 'auto' ? 'time of day automatic' : time.label}`}
-        title="Weather and time of day"
+        aria-label={`${t('weather.label')}: ${t(conditionKeys[condition.id])}, ${time.id === 'auto' ? t('weather.automaticTime') : t(timeKeys[time.id])}`}
+        title={t('weather.andTimeOfDay')}
       >
         <ConditionIcon condition={weather.condition} />
-        <span className="hidden text-[0.68rem] font-semibold tracking-[0.18em] uppercase md:inline">Weather</span>
+        <span className="hidden text-[0.68rem] font-semibold tracking-[0.18em] uppercase md:inline">{t('weather.label')}</span>
       </Popover.Trigger>
       <Popover.Content
         side="top"
@@ -123,27 +127,27 @@ export function WeatherMenu() {
           event.preventDefault()
           chosen.focus()
         }}
-        aria-label="Weather"
+        aria-label={t('weather.label')}
         className={cn(PANEL, 'z-10 max-h-[min(72vh,40rem)] w-64 overflow-y-auto overscroll-contain py-1.5')}
       >
-        <Choices legend="Weather" name="weather-condition" options={CONDITIONS} value={weather.condition} icons={CONDITION_ICONS} onChange={selectCondition} />
+        <Choices legend={t('weather.label')} name="weather-condition" options={CONDITIONS} value={weather.condition} icons={CONDITION_ICONS} onChange={selectCondition} labelFor={(id) => t(conditionKeys[id])} />
         <div aria-hidden="true" className="mx-3.5 my-1 h-px bg-border" />
-        <Choices legend="Time of day" name="weather-time" options={TIMES} value={weather.time} icons={TIME_ICONS} onChange={(id) => updateWeather({ time: id })} />
+        <Choices legend={t('weather.time')} name="weather-time" options={TIMES} value={weather.time} icons={TIME_ICONS} onChange={(id) => updateWeather({ time: id })} labelFor={(id) => t(timeKeys[id])} noteFor={(id) => id === 'auto' ? t('weather.dayNight') : ''} />
         <div aria-hidden="true" className="mx-3.5 my-1 h-px bg-border" />
         <fieldset className="pb-1">
-          <legend className={HEADING}>Adjust</legend>
+          <legend className={HEADING}>{t('weather.adjust')}</legend>
           <Setting
-            label="Intensity"
+            label={t('weather.intensity')}
             value={weather.intensity}
             disabled={!falling}
-            note={falling ? null : 'For rain, storms and snow'}
+            note={falling ? null : t('weather.forPrecipitation')}
             onChange={(value) => updateWeather({ intensity: value })}
           />
-          <Setting label="Wind" value={weather.wind} onChange={(value) => updateWeather({ wind: value })} describe={(value) => `${Math.round(value * 20)} m/s`} />
+          <Setting label={t('weather.wind')} value={weather.wind} onChange={(value) => updateWeather({ wind: value })} describe={(value) => `${Math.round(value * 20)} m/s`} />
           <div className="flex items-end gap-2 pr-3.5">
             <div className="min-w-0 flex-1">
               <Setting
-                label="From"
+                label={t('weather.from')}
                 value={weather.direction}
                 max={359}
                 step={1}
@@ -159,15 +163,15 @@ export function WeatherMenu() {
               style={{ transform: `rotate(${weather.direction + 180}deg)` }}
             />
           </div>
-          <Setting label="Cloud cover" value={weather.clouds} onChange={(value) => updateWeather({ clouds: value })} />
-          <Setting label="Visibility" value={weather.visibility} onChange={(value) => updateWeather({ visibility: value })} />
+          <Setting label={t('weather.cloudCover')} value={weather.clouds} onChange={(value) => updateWeather({ clouds: value })} />
+          <Setting label={t('weather.visibility')} value={weather.visibility} onChange={(value) => updateWeather({ visibility: value })} />
           <button
             type="button"
             onClick={resetWeather}
             className="mx-3.5 mt-1 mb-1 flex h-8 cursor-pointer items-center gap-2 rounded-full px-2 text-[0.62rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
           >
             <RotateCcw aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
-            Reset {condition.label}
+            {t('weather.reset', { condition: t(conditionKeys[condition.id]) })}
           </button>
         </fieldset>
       </Popover.Content>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { preferenceStorage } from '@/consent/consent'
 import { builtWedding } from './weddingScene'
 import { isLanguage, ORIGINAL, speech, spokenLanguages, wakeSpeech } from './weddingSpeech'
 
@@ -9,7 +10,7 @@ const LANGUAGE_KEY = 'kamera8-weddings-voice'
 
 function savedLanguage() {
   try {
-    const code = window.localStorage.getItem(LANGUAGE_KEY)
+    const code = preferenceStorage.getItem(LANGUAGE_KEY)
     return isLanguage(code) ? code : ORIGINAL
   } catch {
     return ORIGINAL
@@ -99,11 +100,11 @@ export function useWeddingSound(clockRef) {
     }
   }, [])
 
-  /** Off, and why, if the sound could not start. */
-  const fail = useCallback((message) => {
+  /** Off, and why, if the sound could not start: `soundUnavailable` or `soundFailed`, as in the `scene.*` translations. */
+  const fail = useCallback((reason) => {
     wanted.current = false
     setOn(false)
-    setError(message)
+    setError(reason)
   }, [])
 
   const toggle = useCallback(
@@ -116,7 +117,7 @@ export function useWeddingSound(clockRef) {
         try {
           made = new Context({ latencyHint: 'interactive' })
         } catch {
-          fail('The scene’s sound isn’t available in this browser.')
+          fail('soundUnavailable')
           return
         }
         context.current = made
@@ -130,14 +131,14 @@ export function useWeddingSound(clockRef) {
               player.dispose()
               mixer.current = null
               context.current = null
-              fail('The scene’s sound could not start. Try again.')
+              fail('soundFailed')
             })
           })
           .catch(() => {
             if (gone.current || context.current !== made) return
             made.close?.().catch(() => {})
             context.current = null
-            fail('The scene’s sound could not load. Try again.')
+            fail('soundFailed')
           })
       }
       // Woken from the click itself: browsers let sound start only from one (speech too, in some).
@@ -167,7 +168,7 @@ export function useWeddingSound(clockRef) {
     mixer.current?.language(code)
     if (code !== ORIGINAL) wakeSpeech()
     try {
-      window.localStorage.setItem(LANGUAGE_KEY, code)
+      preferenceStorage.setItem(LANGUAGE_KEY, code)
     } catch {
       // Chosen for this visit only.
     }

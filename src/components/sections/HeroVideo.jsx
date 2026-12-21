@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAllowed } from '@/consent/useConsent'
 import { cn } from '@/utils/cn'
 
 const YOUTUBE_API_SRC = 'https://www.youtube.com/iframe_api'
@@ -211,9 +212,13 @@ function FileBackground({ src, poster, posterFallback, paused, clock }) {
   )
 }
 
-/** The hero's background film: YouTube or a video file, as configured in site.hero.video. */
+/**
+ * The hero's background film: YouTube or a video file, as configured in site.hero.video. YouTube's player may set
+ * cookies, so without the visitor's consent it is never loaded and only the film's still picture shows.
+ */
 export function HeroVideo({ video, fallbackPoster, paused, clock }) {
   const poster = video.poster || fallbackPoster
+  const mediaAllowed = useAllowed('media')
   // The poster (the film's first frame) stays on screen for video.delayMs before the film starts.
   const [delayOver, setDelayOver] = useState(!video.delayMs)
   useEffect(() => {
@@ -224,6 +229,7 @@ export function HeroVideo({ video, fallbackPoster, paused, clock }) {
   const held = paused || !delayOver
 
   if (video.type === 'youtube') {
+    if (!mediaAllowed) return <Poster src={poster} fallback={video.posterFallback} />
     return (
       <YouTubeBackground
         videoId={video.youTubeId}

@@ -8,12 +8,10 @@ export function formatDuration(seconds) {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`
 }
 
-const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' })
-
-/** ISO date → "November 2026" ('' when missing/invalid). */
-export function formatMonthYear(value) {
+/** ISO date → "November 2026", in the given language ('' when missing/invalid). */
+export function formatMonthYear(value, language = 'en') {
   const time = Date.parse(value ?? '')
-  return Number.isFinite(time) ? monthYear.format(time) : ''
+  return Number.isFinite(time) ? new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(time) : ''
 }
 
 /** 3 → "03" */

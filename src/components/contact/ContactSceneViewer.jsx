@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { preferenceStorage } from '@/consent/consent'
 import { SceneViewControls } from '@/components/about/SceneViewControls'
 import { handleCameraKey } from '@/components/sketch/cameraKeys'
 import { useSceneNavigation } from '@/hooks/useSceneNavigation'
@@ -7,12 +8,13 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { ContactSketch } from './sketch/ContactSketch'
 import { useLakeSession } from './lake/useLakeSession'
+import { useI18n } from '@/i18n/useI18n'
 
 const MODE_KEY = 'kamera8-contact-lake-mode'
 
 function savedMode() {
   try {
-    return window.localStorage.getItem(MODE_KEY) === '3d' ? '3d' : '2d'
+    return preferenceStorage.getItem(MODE_KEY) === '3d' ? '3d' : '2d'
   } catch {
     return '2d'
   }
@@ -20,6 +22,7 @@ function savedMode() {
 
 /** Keep the drawing visible until the first full 3D frame has rendered. */
 export function ContactSceneViewer({ className }) {
+  const { t } = useI18n()
   const wide = useMediaQuery('(min-width: 1024px)')
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const audio = useLakeSession()
@@ -32,7 +35,7 @@ export function ContactSceneViewer({ className }) {
     if (next === '3d') setFailure(null)
     setMode(next)
     try {
-      window.localStorage.setItem(MODE_KEY, next)
+      preferenceStorage.setItem(MODE_KEY, next)
     } catch {
       // The switch still works with storage disabled.
     }
@@ -51,7 +54,7 @@ export function ContactSceneViewer({ className }) {
     // A context lost after WebGL started can be retried with a fresh canvas.
     setFailure(error?.type === 'webglcontextlost' ? 'lost' : 'unavailable')
   }, [select, resetFocus])
-  const notice = failure === 'lost' ? 'The 3D view was interrupted. You can try 3D again.' : '3D is unavailable. Showing the illustrated lake.'
+  const notice = failure === 'lost' ? t('scene.viewInterrupted') : t('scene.lakeFallback')
   return (
     <div ref={rootRef} data-fullscreen={fullscreen || undefined} className={cn('contact-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
       <div className="contact-scene-fade absolute inset-0">
@@ -59,7 +62,7 @@ export function ContactSceneViewer({ className }) {
         {interactive && (
           // Keyboard users can steer the camera while this layer has focus.
           // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-          <div data-camera-layer="" role="application" aria-label="Lakeshore camera. Use the arrow keys to look around, plus and minus to zoom, and Home to return to the front view."
+          <div data-camera-layer="" role="application" aria-label={t('scene.contactCameraHelp')}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0} className="pointer-events-none absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"
             onKeyDown={event => handleCameraKey(event, navigation.camera.api.current)} />
@@ -69,7 +72,7 @@ export function ContactSceneViewer({ className }) {
         <SceneViewControls
           switchable={supported && failure !== 'unavailable'}
           sound={canPlay ? audio.on : null}
-          soundTitle="Hear the lake and photographer"
+          soundTitle={t('scene.lakeSound')}
           onSound={audio.toggle}
           mode={mode}
           loading={mode === '3d' && !ready}
@@ -83,10 +86,10 @@ export function ContactSceneViewer({ className }) {
           {...navigation.toolbar}
           onPrefetch={() => import('./scene3d/Contact3D').catch(() => {})}
         />
-        {audio.error && <span role="alert" className="rounded bg-background px-2 text-xs">{audio.error}</span>}
+        {audio.error && <span role="alert" className="rounded bg-background px-2 text-xs">{t(`scene.${audio.error}`)}</span>}
       </div>
       <span className="sr-only" role="status">
-        {failure ? notice : ready && mode === '3d' ? 'Showing the lakeshore in 3D.' : ''}
+        {failure ? notice : ready && mode === '3d' ? t('scene.showingLake3d') : ''}
       </span>
     </div>
   )

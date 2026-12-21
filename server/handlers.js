@@ -6,6 +6,9 @@ import { clampInt, clientIp, errorJson, json } from './http.js'
 import { getFacebookMedia, getFacebookPage } from './meta/facebook.js'
 import { MetaApiError } from './meta/graph.js'
 import { getInstagramMedia, getInstagramProfile } from './meta/instagram.js'
+import { handlePresence } from './presence.js'
+
+export { handlePresence }
 
 const mediaCache = createCache()
 
@@ -126,6 +129,8 @@ const submissions = new Map()
 
 function rateLimited(ip) {
   const now = Date.now()
+  // Addresses are kept no longer than the limit needs them.
+  for (const [address, times] of submissions) if (times.every((time) => now - time >= RATE_WINDOW_MS)) submissions.delete(address)
   const recent = (submissions.get(ip) ?? []).filter((time) => now - time < RATE_WINDOW_MS)
   if (recent.length >= RATE_MAX) {
     submissions.set(ip, recent)
@@ -186,4 +191,5 @@ export const apiRoutes = {
   '/api/instagram': handleInstagram,
   '/api/facebook': handleFacebook,
   '/api/contact': handleContact,
+  '/api/presence': handlePresence,
 }

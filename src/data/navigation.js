@@ -1,8 +1,8 @@
 export const NAV_LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/about', label: 'About' },
-  { to: '/weddings', label: 'Weddings' },
-  { to: '/work', label: 'Work' },
-  { to: '/engagements', label: 'Engagements' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/', key: 'home', end: true },
+  { to: '/about', key: 'about' },
+  { to: '/weddings', key: 'weddings' },
+  { to: '/work', key: 'work' },
+  { to: '/engagements', key: 'engagements' },
+  { to: '/contact', key: 'contact' },
 ]

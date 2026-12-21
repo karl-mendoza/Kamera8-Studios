@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { MAP_STYLES, nextStyle } from './styles'
+import { useI18n } from '@/i18n/useI18n'
 
 const PANEL = 'rounded-2xl border border-border/80 bg-background/85 shadow-[0_6px_24px_-12px_--alpha(var(--foreground)/35%)] backdrop-blur-md'
 const CAPTION = 'text-[0.6rem] font-semibold tracking-[0.1em] uppercase'
@@ -26,10 +27,12 @@ function Preview({ src, className }) {
  * (or reaching it by keyboard) shows every style; on a touch screen, a tap opens and closes that row.
  */
 export function MapLayers({ value, onChange, className }) {
+  const { t } = useI18n()
   const canHover = useMediaQuery('(hover: hover)')
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const next = nextStyle(value)
+  const styleName = (style) => t(`map.${style.id === 'street' ? 'streetStyle' : style.id}`)
   const pictureOf = (style) => style.preview
 
   // A tapped-open row closes when the visitor taps elsewhere or presses Escape.
@@ -55,21 +58,21 @@ export function MapLayers({ value, onChange, className }) {
       <button
         type="button"
         onClick={() => (canHover ? choose(next.id) : setOpen((was) => !was))}
-        aria-label={canHover ? `Layers: show the ${next.name} map` : 'Layers'}
+        aria-label={canHover ? t('map.showLayer', { style: styleName(next) }) : t('map.layers')}
         aria-expanded={canHover ? undefined : open}
-        title={canHover ? `${next.name}: ${next.note}` : 'Map style'}
+        title={canHover ? `${styleName(next)}: ${t('map.streetStyleNote')}` : t('map.style')}
         className="relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-background bg-muted shadow-md transition-transform duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <Preview src={pictureOf(next)} className="absolute inset-0" />
         <span aria-hidden="true" className={cn('absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-linear-to-t from-black/80 to-transparent pt-4 pb-1 text-white', CAPTION)}>
           <Layers className="size-3" strokeWidth={2} />
-          Layers
+          {t('map.layers')}
         </span>
       </button>
 
       <div
         role="group"
-        aria-label="Map style"
+        aria-label={t('map.style')}
         className={cn('pl-2 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none', open ? ROW_SHOWN : cn(ROW_HIDDEN, ROW_ON_HOVER, ROW_ON_KEYBOARD))}
       >
         <div className={cn(PANEL, 'flex gap-1 p-1.5')}>
@@ -80,7 +83,7 @@ export function MapLayers({ value, onChange, className }) {
                 key={style.id}
                 type="button"
                 aria-pressed={active}
-                title={style.note}
+                title={style.id === 'street' ? t('map.streetStyleNote') : styleName(style)}
                 onClick={() => choose(style.id)}
                 className={cn(
                   'flex cursor-pointer flex-col items-center gap-1 rounded-lg p-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
@@ -88,7 +91,7 @@ export function MapLayers({ value, onChange, className }) {
                 )}
               >
                 <Preview src={pictureOf(style)} className={cn('size-12 rounded-md', active ? 'ring-2 ring-foreground' : 'ring-1 ring-border')} />
-                <span className={CAPTION}>{style.name}</span>
+                <span className={CAPTION}>{styleName(style)}</span>
               </button>
             )
           })}

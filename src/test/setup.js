@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { CONSENT_KEY, POLICY_VERSION } from '@/consent/consent'
 import { defaultFetch } from './fetchMock'
 
 // Finish Motion animations instantly so tests don't wait on transitions.
@@ -75,9 +76,14 @@ if (isDom) {
   HTMLMediaElement.prototype.load = vi.fn()
 }
 
-// ---- Network: every test starts with "nothing connected" ------------------
+// ---- Every test starts with "nothing connected", and every optional technology allowed ----
 beforeEach(() => {
-  if (isDom) globalThis.fetch = vi.fn(defaultFetch)
+  if (!isDom) return
+  globalThis.fetch = vi.fn(defaultFetch)
+  localStorage.setItem(
+    CONSENT_KEY,
+    JSON.stringify({ version: POLICY_VERSION, status: 'accepted', categories: { functional: true, media: true }, updatedAt: '2026-12-20T12:00:00.000Z' }),
+  )
 })
 
 afterEach(() => {

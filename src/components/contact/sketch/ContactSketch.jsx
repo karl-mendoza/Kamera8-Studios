@@ -4,6 +4,7 @@ import { PAPER } from '@/components/sketch/pencil'
 import { Fade, Layer, Plane, SketchBird, SketchCloud, SketchTree, Strokes } from '@/components/sketch/SketchKit'
 import { boxStyle, pct, pctX, pctY, timing, useDepth, useLineWeight, usePointer, useRoomAbove, useSketchPlayback } from '@/components/sketch/sketchFrame'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useI18n } from '@/i18n/useI18n'
 import { cn } from '@/utils/cn'
 import { LakeActivity } from '../lake/LakeActivity'
 import { buildScene, TIMING } from './contactScene'
@@ -194,6 +195,7 @@ function SketchShore({ shore, people }) {
  * other.
  */
 export function ContactSketch({ className, paused = false, skyAbove = false, lakeView, session }) {
+  const { t } = useI18n()
   const ref = useRef(null)
   const stageRef = useRef(null)
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -236,7 +238,7 @@ export function ContactSketch({ className, paused = false, skyAbove = false, lak
       ref={ref}
       style={weather}
       role="img"
-      aria-label="Two kayakers and a paddle boat cross an alpine lake in the Canadian Rockies. On shore, a Filipino photographer directs a wedding couple on a rock at the water's edge."
+      aria-label={t('scene.contactIllustration')}
       data-play={play}
       data-drawn={drawn || undefined}
       data-solid={solid ? 'true' : undefined}

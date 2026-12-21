@@ -1,10 +1,9 @@
 import { loadEnv } from 'vite'
-import { resolveSite } from '../src/data/site.js'
+import { isPlaceholderEmail, resolveSite } from '../src/data/site.js'
 import { buildSrcSet } from '../src/utils/image.js'
 import { themeScript } from '../src/utils/theme.js'
 
-const ROUTES = ['/', '/about', '/weddings', '/work', '/engagements', '/contact', '/disclaimer']
-const PLACEHOLDER_EMAIL = /@example\.(com|org|net)$/i
+const ROUTES = ['/', '/about', '/weddings', '/work', '/engagements', '/contact', '/disclaimer', '/privacy-policy']
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
@@ -26,7 +25,7 @@ function structuredData(site) {
     description: site.description,
     image: site.ogImage,
     ...(site.url ? { url: `${site.url}/` } : {}),
-    ...(PLACEHOLDER_EMAIL.test(site.email) ? {} : { email: site.email }),
+    ...(isPlaceholderEmail(site.email) ? {} : { email: site.email }),
     sameAs: Object.values(site.social).filter(isProfileUrl),
   }
   if (data.sameAs.length === 0) delete data.sameAs
@@ -85,9 +84,8 @@ export function siteMeta() {
           )
         }
         if (site.hero.video?.type === 'youtube') {
-          for (const href of ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com']) {
-            tags.push({ tag: 'link', attrs: { rel: 'preconnect', href }, injectTo: 'head' })
-          }
+          // Only the still picture's host: the player waits for the visitor's consent (src/consent).
+          tags.push({ tag: 'link', attrs: { rel: 'preconnect', href: 'https://i.ytimg.com' }, injectTo: 'head' })
         }
         const preload = heroPreloadScript(site, base)
         if (preload) tags.push({ tag: 'script', children: preload, injectTo: 'head' })

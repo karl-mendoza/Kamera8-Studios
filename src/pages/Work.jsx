@@ -11,32 +11,35 @@ import { SampleNotice, SourceNotice } from '@/components/media/SourceNotice'
 import { Button } from '@/components/ui/button'
 import { Reveal } from '@/components/ui/reveal'
 import { WorkSketch } from '@/components/work/sketch/WorkSketch'
-import { CATEGORIES, CATEGORY_IDS } from '@/data/categories'
+import { CATEGORY_IDS } from '@/data/categories'
 import { site } from '@/data/site'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useMediaLibrary } from '@/hooks/useMediaLibrary'
 import { countByCategory, matchesCategory } from '@/utils/categorize'
+import { galleryErrorText } from '@/i18n/errorText'
+import { useI18n } from '@/i18n/useI18n'
 
 const PAGE_STEP = 12
 /** Stop auto-loading after this many API pages add nothing to the active filter. */
 const MAX_EMPTY_AUTO_LOADS = 3
 
 function ErrorState({ error, onRetry }) {
+  const { t } = useI18n()
   const minutes = error?.retryAfter ? Math.max(1, Math.ceil(error.retryAfter / 60)) : null
   return (
     <div role="alert" className="mx-auto max-w-lg py-24 text-center">
-      <p className="font-display text-3xl leading-tight md:text-4xl">The portfolio couldn’t be loaded right now.</p>
+      <p className="font-display text-3xl leading-tight md:text-4xl">{t('gallery.portfolioError')}</p>
       <p className="reading-copy mt-4 text-muted-foreground">
-        {error?.message}
-        {minutes ? ` Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.` : ''}
+        {galleryErrorText(error, t)}
+        {minutes ? ` ${minutes === 1 ? t('gallery.retryAfterOne') : t('gallery.retryAfter', { minutes })}` : ''}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button variant="outline" onClick={onRetry}>
-          <RotateCw /> Try again
+          <RotateCw /> {t('error.tryAgain')}
         </Button>
         <Button asChild variant="ghost">
           <a href={site.social.instagram} target="_blank" rel="noopener noreferrer">
-            Visit Instagram
+            {t('gallery.visitInstagram')}
           </a>
         </Button>
       </div>
@@ -45,26 +48,28 @@ function ErrorState({ error, onRetry }) {
 }
 
 function EmptyState({ label, onReset, hasMore, onLoadMore }) {
+  const { t } = useI18n()
   return (
     <div className="mx-auto max-w-md py-24 text-center">
-      <p className="font-display text-3xl md:text-4xl">Nothing in {label} yet.</p>
-      <p className="mt-4 text-muted-foreground">New work is added regularly — in the meantime, take a look at everything else.</p>
+      <p className="font-display text-3xl md:text-4xl">{t('gallery.empty', { category: label })}</p>
+      <p className="mt-4 text-muted-foreground">{t('gallery.emptyDescription')}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {hasMore ? (
           <Button variant="outline" onClick={onLoadMore}>
-            Search older posts
+            {t('gallery.searchOlder')}
           </Button>
         ) : null}
-        <Button onClick={onReset}>View all work</Button>
+        <Button onClick={onReset}>{t('gallery.viewAll')}</Button>
       </div>
     </div>
   )
 }
 
 export default function Work() {
+  const { t } = useI18n()
   useDocumentMeta({
-    title: 'Work',
-    description: `Photography and films by ${site.name}: weddings and events.`,
+    title: t('gallery.pageTitle'),
+    description: t('page.workMeta', { studio: site.name }),
     path: '/work',
   })
 
@@ -77,7 +82,7 @@ export default function Work() {
 
   const requested = params.get('category')
   const category = CATEGORY_IDS.has(requested) ? requested : 'all'
-  const categoryName = CATEGORIES.find((entry) => entry.id === category)?.label ?? 'All Work'
+  const categoryName = t(`gallery.category.${category}`)
   const viewId = params.get('view')
 
   const filtered = useMemo(() => items.filter((item) => matchesCategory(item, category)), [items, category])
@@ -181,7 +186,7 @@ export default function Work() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
           >
-            <MasonryGallery items={visible} onOpen={openItem} label={`${categoryName} — portfolio`} />
+            <MasonryGallery items={visible} onOpen={openItem} label={t('gallery.portfolio', { category: categoryName })} />
           </motion.div>
         </AnimatePresence>
         <LoadMoreTrigger
@@ -190,7 +195,7 @@ export default function Work() {
           error={library.loadMoreError}
           auto={autoLoad}
           onLoadMore={loadMore}
-          endLabel={filtered.length > PAGE_STEP ? 'You’ve reached the end' : undefined}
+          endLabel={filtered.length > PAGE_STEP ? t('gallery.end') : undefined}
         />
       </>
     )
@@ -205,16 +210,15 @@ export default function Work() {
         <WorkSketch category={category} />
         <header className="shell pt-(--page-title-space) pb-8">
           <Reveal>
-            <p className="label-caps mb-5 text-muted-foreground">Portfolio</p>
-            <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">Work</h1>
+            <p className="label-caps mb-5 text-muted-foreground">{t('gallery.eyebrow')}</p>
+            <h1 className="font-display text-[clamp(4.5rem,17vw,15rem)] leading-[0.8] tracking-[-0.035em] uppercase">{t('gallery.pageTitle')}</h1>
           </Reveal>
           <Reveal delay={0.1} className="mt-(--title-gap) grid gap-6 md:grid-cols-12 md:items-end">
             <p className="reading-copy text-muted-foreground md:col-span-6 lg:col-span-5">
-              Photographs and films from weddings and events. Choose a category, or
-              open any frame to view it full screen.
+              {t('gallery.pageIntro')}
             </p>
             <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
-              {total ? `${total} ${filtered.length === 1 ? 'piece' : 'pieces'} · ${categoryName}` : ' '}
+              {total ? `${total} ${t(filtered.length === 1 ? 'gallery.piece' : 'gallery.pieces')} · ${categoryName}` : ' '}
             </p>
           </Reveal>
         </header>
@@ -228,7 +232,7 @@ export default function Work() {
 
       <section
         ref={galleryRef}
-        aria-label="Gallery"
+        aria-label={t('gallery.gallery')}
         className="shell scroll-mt-[calc(var(--nav-height)+4.5rem)] pt-10 pb-24 md:pt-14 md:pb-32"
       >
         {status === 'ready' && mode === 'sample' ? <SampleNotice /> : null}

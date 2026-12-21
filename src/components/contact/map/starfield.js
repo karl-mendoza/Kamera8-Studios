@@ -149,6 +149,16 @@ export function createStarfield(host, { twinkle = true, pixelRatio = 1 } = {}) {
   let width = 0
   let height = 0
   return {
+    setPixelRatio(ratio) {
+      const next = Math.max(0.5, Math.min(2, ratio))
+      renderer.setPixelRatio(next)
+      material.uniforms.pixelRatio.value = next
+      width = 0
+      height = 0
+    },
+    setTwinkle(enabled) {
+      material.uniforms.twinkle.value = enabled ? 1 : 0
+    },
     /**
      * Draws the sky as seen looking along `direction` with `up` overhead (Earth-fixed axes, like Cesium's
      * camera), through a lens `fovy` radians tall.
