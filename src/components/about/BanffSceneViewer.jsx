@@ -297,6 +297,7 @@ export function BanffSceneViewer({ className }) {
   return (
     <div
       ref={rootRef}
+      dir="ltr"
       data-view={phase === '3d' || phase === 'entering' || phase === 'returning' ? '3d' : '2d'}
       className={cn('absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}
     >

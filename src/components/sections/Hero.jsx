@@ -209,7 +209,7 @@ export function Hero() {
                         {index === active ? (
                           <span
                             key={active}
-                            className="absolute inset-0 origin-left animate-progress bg-white group-data-[paused=true]/hero:[animation-play-state:paused]"
+                            className="absolute inset-0 origin-left animate-progress rtl:origin-right bg-white group-data-[paused=true]/hero:[animation-play-state:paused]"
                           />
                         ) : null}
                       </span>

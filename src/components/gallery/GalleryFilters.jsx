@@ -23,7 +23,7 @@ export function GalleryFilters({ value, onChange, counts }) {
           >
             {t(`gallery.category.${category.id}`)}
             {counts ? (
-              <sup className="ml-1 text-[0.58rem] tracking-normal tabular-nums">{counts[category.id] ?? 0}</sup>
+              <sup className="ms-1 text-[0.58rem] tracking-normal tabular-nums">{counts[category.id] ?? 0}</sup>
             ) : null}
           </button>
         )

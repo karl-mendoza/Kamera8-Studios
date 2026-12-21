@@ -19,7 +19,7 @@ export function PlayIndicator({ size = 'md', duration, className }) {
         </span>
       </span>
       {duration ? (
-        <span className="label-caps absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.6rem] text-white tabular-nums backdrop-blur-sm">
+        <span className="label-caps absolute start-3 bottom-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.6rem] text-white tabular-nums backdrop-blur-sm">
           {formatDuration(duration)}
         </span>
       ) : null}

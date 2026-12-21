@@ -40,7 +40,7 @@ export function PortfolioCard({ item, onOpen, sizes = MASONRY_SIZES, priority = 
         {count > 1 ? (
           <span
             aria-hidden="true"
-            className="label-caps absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[0.6rem] text-white backdrop-blur-sm"
+            className="label-caps absolute end-3 top-3 flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[0.6rem] text-white backdrop-blur-sm"
           >
             <Layers className="size-3" /> {count}
           </span>
@@ -55,7 +55,7 @@ export function PortfolioCard({ item, onOpen, sizes = MASONRY_SIZES, priority = 
             aria-label={`${item.title} — ${action}`}
             onPointerEnter={preloadLightbox}
             onFocus={preloadLightbox}
-            className="text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-foreground focus-visible:after:outline-solid"
+            className="text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-foreground focus-visible:after:outline-solid"
           >
             {item.title}
           </button>

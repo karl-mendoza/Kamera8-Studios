@@ -66,7 +66,7 @@ export function BackToTop() {
         document.getElementById('main')?.focus({ preventScroll: true })
       }}
       className={cn(
-        'group on-ink fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 size-14 cursor-pointer rounded-full bg-[#1a1918]/90 text-white shadow-lg shadow-black/25 ring-1 ring-white/12 backdrop-blur-md md:right-6 md:bottom-6',
+        'group on-ink fixed end-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 size-14 cursor-pointer rounded-full bg-[#1a1918]/90 text-white shadow-lg shadow-black/25 ring-1 ring-white/12 backdrop-blur-md md:end-6 md:bottom-6',
         'transition-[opacity,translate,scale,box-shadow] duration-500 ease-out-expo hover:scale-105 hover:shadow-[0_0_26px_rgb(246_245_241/0.28)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground motion-reduce:transition-none',
         shown ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0',
       )}

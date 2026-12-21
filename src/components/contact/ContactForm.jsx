@@ -276,7 +276,7 @@ export function ContactForm({ className }) {
 
           <div aria-live="polite">
             {status === 'error' && failure ? (
-              <div role="alert" className="flex flex-col gap-3 border-l border-destructive pl-4 sm:flex-row sm:items-center sm:justify-between">
+              <div role="alert" className="flex flex-col gap-3 border-s border-destructive ps-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-foreground">{failure}</p>
                 <a href={mailto} className="label-caps link-underline inline-flex shrink-0 items-center gap-2">
                   <Mail className="size-3.5" /> {t('contact.emailInstead')}

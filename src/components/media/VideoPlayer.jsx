@@ -148,6 +148,7 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, permalink, s
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       ref={containerRef}
+      dir="ltr"
       className={cn('group/player on-ink relative overflow-hidden bg-black', !controlsVisible && 'cursor-none', className)}
       style={{ aspectRatio }}
       onPointerMove={wake}

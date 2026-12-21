@@ -37,7 +37,7 @@ export function Footer() {
               <Marked text={t('footer.cta')} render={(word) => <em className="italic">{word}</em>} />
             </span>
             <ArrowUpRight
-              className="mb-2 size-9 shrink-0 transition-transform duration-700 ease-out-expo group-hover:translate-x-1 group-hover:-translate-y-1 md:size-14"
+              className="mb-2 size-9 shrink-0 transition-transform duration-700 ease-out-expo group-hover:translate-x-1 rtl:group-hover:-translate-x-1 group-hover:-translate-y-1 md:size-14"
               strokeWidth={1}
             />
           </PrefetchLink>
@@ -67,14 +67,14 @@ export function Footer() {
             <ColumnTitle>{t('footer.follow')}</ColumnTitle>
             <SocialLinks tone="light" profiles={profiles} />
           </div>
-          <div className="lg:text-right">
+          <div className="lg:text-end">
             <ColumnTitle>{t('footer.studio')}</ColumnTitle>
             <p className="text-sm leading-relaxed text-white/55">{t('footer.studioDescription')}</p>
           </div>
         </div>
 
         {/* The end of the row is left free for the "Back to top" button, which stands in that corner. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/15 pt-8 pr-20 text-xs text-white/55">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/15 pt-8 pe-20 text-xs text-white/55">
           <p>
             © {YEAR} {site.name}. {t('footer.rights')}
           </p>

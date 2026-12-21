@@ -47,7 +47,7 @@ export function AboutSection() {
           </Reveal>
           <Reveal
             delay={0.15}
-            className="absolute -right-4 -bottom-16 hidden w-[46%] border-[10px] border-paper sm:block lg:-right-16"
+            className="absolute -end-4 -bottom-16 hidden w-[46%] border-[10px] border-paper sm:block lg:-end-16"
           >
             <MediaFrame item={{ ...secondary, type: 'image', alt: t('about.imageAlt.secondary') }} aspectRatio={4 / 3} sizes="24vw" reveal={false} />
           </Reveal>

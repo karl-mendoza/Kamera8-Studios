@@ -36,7 +36,7 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
       {/* On wide screens the art is anchored to the bottom of the section: the space under the text keeps the figures there (the deer, up to 12.2% of its width) in plain view. */}
       {/* On wide screens the art lies behind the section, and may be handled (the Banff scene's 3D view): the section lets the pointer through to it, all but its words. */}
       <section className={cn('shell pt-(--page-title-space) pb-24 md:pb-36', art && 'lg:pointer-events-none lg:pb-[max(9rem,12.2vw+0.5rem)]')}>
-        <Reveal className={cn(art && 'about-scene-title lg:pointer-events-auto')}>
+        <Reveal className={cn(art && 'about-scene-title lg:pointer-events-auto rtl:lg:ms-auto rtl:lg:max-w-md rtl:xl:max-w-xl')}>
           <p className="label-caps mb-5 text-muted-foreground">{eyebrow}</p>
           {/* `data-art-perch`: something in the art may come and stand on this title. */}
           <h1 data-art-perch={art ? '' : undefined} className="font-display text-[clamp(3.25rem,12vw,11rem)] leading-[0.85] tracking-[-0.03em] uppercase">{title}</h1>
@@ -53,7 +53,8 @@ export function ContentPage({ eyebrow, title, path, description, art, children }
           data-art-clear=""
           className={cn(
             'mt-(--title-gap) max-w-2xl border-t border-border pt-10',
-            art && 'mt-3 pt-3 sm:mt-8 sm:pt-10 md:mt-12 lg:pointer-events-auto lg:mt-(--title-gap) lg:max-w-md xl:max-w-xl lg:[text-shadow:0_0_14px_var(--color-background),0_0_3px_var(--color-background)] dark:[&_[data-slot=button]]:[text-shadow:none]',
+            // The drawings have their figures on the right: read right to left, the words still keep to the left.
+            art && 'rtl:lg:ms-auto mt-3 pt-3 sm:mt-8 sm:pt-10 md:mt-12 lg:pointer-events-auto lg:mt-(--title-gap) lg:max-w-md xl:max-w-xl lg:[text-shadow:0_0_14px_var(--color-background),0_0_3px_var(--color-background)] dark:[&_[data-slot=button]]:[text-shadow:none]',
           )}
         >
           <div className="reading-copy space-y-6">{children}</div>

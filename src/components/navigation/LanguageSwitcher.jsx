@@ -7,12 +7,14 @@ import India from 'country-flag-icons/react/3x2/IN'
 import Italy from 'country-flag-icons/react/3x2/IT'
 import Japan from 'country-flag-icons/react/3x2/JP'
 import Philippines from 'country-flag-icons/react/3x2/PH'
+import SaudiArabia from 'country-flag-icons/react/3x2/SA'
+import SouthKorea from 'country-flag-icons/react/3x2/KR'
 import Portugal from 'country-flag-icons/react/3x2/PT'
 import { Popover } from 'radix-ui'
 import { useI18n } from '@/i18n/useI18n'
 
 /** A flag to spot each language by. Only a picture: the language codes and names do the work. */
-const FLAGS = { en: UnitedKingdom, fr: France, es: Spain, de: Germany, pt: Portugal, it: Italy, ja: Japan, zh: China, fil: Philippines, hi: India }
+const FLAGS = { en: UnitedKingdom, fr: France, es: Spain, de: Germany, pt: Portugal, it: Italy, ja: Japan, zh: China, fil: Philippines, hi: India, ko: SouthKorea, ar: SaudiArabia }
 
 function Flag({ code }) {
   const Picture = FLAGS[code]
@@ -67,7 +69,7 @@ export function LanguageSwitcher({ className = '' }) {
                     role="radio"
                     aria-checked={active}
                     onClick={() => setLanguage(code)}
-                    className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-foreground ${
+                    className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-foreground ${
                       active ? 'bg-foreground text-background' : 'text-foreground/75 hover:bg-foreground/[0.07] hover:text-foreground'
                     }`}
                   >

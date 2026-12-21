@@ -56,7 +56,7 @@ export function ContactSceneViewer({ className }) {
   }, [select, resetFocus])
   const notice = failure === 'lost' ? t('scene.viewInterrupted') : t('scene.lakeFallback')
   return (
-    <div ref={rootRef} data-fullscreen={fullscreen || undefined} className={cn('contact-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
+    <div ref={rootRef} dir="ltr" data-fullscreen={fullscreen || undefined} className={cn('contact-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
       <div className="contact-scene-fade absolute inset-0">
         <ContactSketch skyAbove={wide} session={audio.session} lakeView={{ mode, ready, onReady, onError, onExit, navigation: navigation.camera, failed: Boolean(failure) }} />
         {interactive && (

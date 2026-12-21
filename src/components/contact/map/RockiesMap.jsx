@@ -231,6 +231,7 @@ export function RockiesMap() {
           ref={frameRef}
           data-fullscreen={fullscreen || undefined}
           data-keep-corner=""
+          dir="ltr"
           className={cn(
             'relative flex flex-col overflow-hidden bg-[#0f1115] [&:fullscreen]:rounded-none [&:fullscreen]:border-0',
             // Filling the window, where the browser offers no full screen for a part of the page (as on iPhone).

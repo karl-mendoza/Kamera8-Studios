@@ -50,7 +50,7 @@ const ICON_BUTTON =
 const PILL =
   'flex h-8 items-center justify-center rounded-full px-3 text-[0.68rem] font-semibold tracking-[0.18em] uppercase transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground'
 const MENU_ITEM =
-  'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground'
+  'relative flex h-9 w-full items-center gap-2.5 ps-3.5 pe-4 text-start text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground'
 
 /**
  * The language the scene's voices speak (`voice`): EN, to hear them in English
@@ -98,7 +98,7 @@ function VoiceLanguage({ language, previous, languages, onLanguage, onEnglish })
                     onClick={() => onLanguage(code)}
                     className={cn(MENU_ITEM, active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
                   >
-                    <span aria-hidden="true" className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
+                    <span aria-hidden="true" className={cn('absolute inset-y-1.5 start-0 w-[3px] rounded-e-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
                     <LanguageFlag code={code} />
                     {label}
                     {note ? <span className="font-normal tracking-normal normal-case opacity-70">{note}</span> : null}
@@ -215,14 +215,14 @@ export function SceneViewControls({
                           aria-pressed={active}
                           onClick={() => onView(name)}
                           className={cn(
-                            'relative flex h-9 w-full items-center gap-2.5 pr-4 pl-3.5 text-left text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
+                            'relative flex h-9 w-full items-center gap-2.5 ps-3.5 pe-4 text-start text-[0.68rem] font-medium tracking-[0.18em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
                             active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
                           {/* The active view's mark, as an instrument panel has it. */}
                           <span
                             aria-hidden="true"
-                            className={cn('absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
+                            className={cn('absolute inset-y-1.5 start-0 w-[3px] rounded-e-full bg-foreground transition-opacity', active ? 'opacity-100' : 'opacity-0')}
                           />
                           <ViewIcon name={name} />
                           {t(`scene.view.${name}`) || label}

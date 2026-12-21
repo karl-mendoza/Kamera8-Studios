@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/useI18n'
 /**
  * On wide screens the scene lies behind the whole page, and the page's paper colour lies over it in a soft pool
  * behind the words and the form, so they read clearly; it thins away to the right, where the people stand.
+ * The words keep to the left of them in every language, also in one read from right to left.
  */
 const VEIL = cn(
   'bg-[radial-gradient(ellipse_46%_84%_at_21%_50%,--alpha(var(--background)/90%),--alpha(var(--background)/70%)_55%,--alpha(var(--background)/0%)_100%)]',
@@ -27,7 +28,7 @@ export default function Contact() {
   return (
     <div className="contact-scene-page relative isolate pt-(--nav-height) lg:min-h-svh">
       <section className="shell pt-(--page-title-space) pb-20 md:pb-28 lg:pointer-events-none lg:pb-24">
-        <Reveal className="lg:pointer-events-auto lg:max-w-[min(38rem,46%)]">
+        <Reveal className="lg:pointer-events-auto lg:max-w-[min(38rem,46%)] rtl:lg:ms-auto">
           <p className="label-caps mb-5 text-muted-foreground">{t('nav.contact')}</p>
           <h1 className="font-display text-[clamp(2.9rem,7.4vw,6.25rem)] leading-[0.94] tracking-[-0.025em] text-balance">{t('contact.heading')}</h1>
           <p className="reading-copy mt-4 text-muted-foreground md:mt-5">{t('contact.tagline')}</p>
@@ -39,7 +40,7 @@ export default function Contact() {
           <div className={cn('pointer-events-none absolute inset-0 hidden lg:block', VEIL)} />
         </div>
 
-        <Reveal delay={0.06} className="mt-8 sm:mt-12 lg:pointer-events-auto lg:mt-[clamp(1.75rem,3.4vh,2.75rem)] lg:max-w-[min(38rem,46%)]">
+        <Reveal delay={0.06} className="mt-8 sm:mt-12 lg:pointer-events-auto lg:mt-[clamp(1.75rem,3.4vh,2.75rem)] lg:max-w-[min(38rem,46%)] rtl:lg:ms-auto">
           <ContactForm />
           <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border pt-6">
             <p className="text-sm text-muted-foreground">

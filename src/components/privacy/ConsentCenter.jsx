@@ -42,6 +42,7 @@ function Category({ name, checked, onChange }) {
         <span className="mt-0.5 shrink-0 text-xs text-white/65">{t('consent.alwaysOn')}</span>
       ) : (
         <Switch.Root
+          dir="ltr"
           checked={checked}
           onCheckedChange={onChange}
           aria-labelledby={`${id}-name`}
@@ -69,7 +70,7 @@ function Preferences({ onSaved }) {
         <Dialog.Title className="font-display text-3xl leading-tight">{t('footer.preferences')}</Dialog.Title>
         <Dialog.Close
           aria-label={t('nav.close')}
-          className="-mt-1 -mr-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+          className="-mt-1 -me-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
         >
           <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
         </Dialog.Close>
@@ -86,7 +87,7 @@ function Preferences({ onSaved }) {
           {t('footer.privacy')}
         </PrefetchLink>
         {consent ? (
-          <span className="ml-3">
+          <span className="ms-3">
             {t('consent.lastSaved', {
               date: new Intl.DateTimeFormat(languageTag(language), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(consent.updatedAt)),
             })}

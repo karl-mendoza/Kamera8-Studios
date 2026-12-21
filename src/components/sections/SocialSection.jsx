@@ -22,7 +22,7 @@ function SocialTile({ item }) {
         <span className="line-clamp-2 text-xs leading-snug">{item.caption || item.title}</span>
       </span>
       {item.type === 'video' ? <PlayIndicator size="sm" /> : null}
-      {Icon ? <Icon className="absolute top-3 right-3 size-4 text-white drop-shadow" /> : null}
+      {Icon ? <Icon className="absolute end-3 top-3 size-4 text-white drop-shadow" /> : null}
     </MediaFrame>
   )
   const className = 'group block outline-offset-4'

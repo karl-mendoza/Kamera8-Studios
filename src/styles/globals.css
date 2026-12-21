@@ -187,9 +187,42 @@
     text-wrap: balance;
   }
 
-  /* Hindi letters hang from one joined line, which letter-spacing would break. */
-  :lang(hi) {
+  /* Hindi and Arabic letters are joined, which letter-spacing would break. */
+  :lang(hi),
+  :lang(ar) {
     letter-spacing: normal !important;
+  }
+
+  /* Their marks reach above and below the line, further than the tight titles leave room for. */
+  h1:lang(hi),
+  h1:lang(ar) {
+    line-height: 1.15 !important;
+  }
+
+  /* Korean wraps between words, not inside them. */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Read right to left, arrows point the other way. Pictures, the map and players keep dir="ltr", as they are not
+     mirrored; the text on them still runs its own way. */
+  .lucide-arrow-right:dir(rtl),
+  .lucide-arrow-up-right:dir(rtl) {
+    scale: -1 1;
+  }
+
+  :lang(ar):dir(ltr) {
+    unicode-bidi: plaintext;
+  }
+
+  svg {
+    direction: ltr;
+  }
+
+  /* What hangs over the left edge can be scrolled to when read right to left. */
+  [dir='rtl'] #root {
+    overflow-x: clip;
   }
 
   p {

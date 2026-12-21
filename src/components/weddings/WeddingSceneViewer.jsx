@@ -95,7 +95,7 @@ export function WeddingSceneViewer({ className }) {
   const notice = failure === 'lost' ? t('scene.viewInterrupted') : t('scene.viewUnavailable')
 
   return (
-    <div ref={rootRef} data-fullscreen={fullscreen || undefined} className={cn('wedding-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
+    <div ref={rootRef} dir="ltr" data-fullscreen={fullscreen || undefined} className={cn('wedding-viewer absolute inset-0', fullscreen && 'bg-background', fullscreen === 'window' && 'fixed z-[70]', className)}>
       <WeddingSketch clockRef={clockRef} view={{ mode, ready, theme, onReady, onError, onExit, failed: Boolean(failure),
         navigation: navigation.camera,
       }} />

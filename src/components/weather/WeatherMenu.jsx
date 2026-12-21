@@ -35,7 +35,7 @@ function Choices({ legend, name, options, value, icons, onChange, labelFor, note
           <label
             key={id}
             className={cn(
-              'relative flex h-9 cursor-pointer items-center gap-2.5 pr-4 pl-3.5 text-[0.68rem] font-medium tracking-[0.16em] uppercase transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-foreground',
+              'relative flex h-9 cursor-pointer items-center gap-2.5 ps-3.5 pe-4 text-[0.68rem] font-medium tracking-[0.16em] uppercase transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-foreground',
               active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -46,7 +46,7 @@ function Choices({ legend, name, options, value, icons, onChange, labelFor, note
             {Icon ? <Icon {...ICON} /> : null}
             <span>
               {labelFor ? labelFor(id) : label}
-              {noteFor?.(id) || note ? <span className="ml-1.5 font-normal tracking-normal normal-case opacity-70">({noteFor?.(id) || note})</span> : null}
+              {noteFor?.(id) || note ? <span className="ms-1.5 font-normal tracking-normal normal-case opacity-70">({noteFor?.(id) || note})</span> : null}
             </span>
           </label>
         )
@@ -108,7 +108,7 @@ export function WeatherMenu() {
     <Popover.Root>
       {/* Named on the button where there is room for it (the 2D/3D switch beside it is in words too); a round icon on a narrower screen. */}
       <Popover.Trigger
-        className={cn(PANEL, ICON_BUTTON, 'h-[38px] w-[38px] gap-2 rounded-full hover:bg-background data-[state=open]:bg-background md:w-auto md:pr-4 md:pl-3')}
+        className={cn(PANEL, ICON_BUTTON, 'h-[38px] w-[38px] gap-2 rounded-full hover:bg-background data-[state=open]:bg-background md:w-auto md:ps-3 md:pe-4')}
         aria-label={`${t('weather.label')}: ${t(conditionKeys[condition.id])}, ${time.id === 'auto' ? t('weather.automaticTime') : t(timeKeys[time.id])}`}
         title={t('weather.andTimeOfDay')}
       >
@@ -144,7 +144,7 @@ export function WeatherMenu() {
             onChange={(value) => updateWeather({ intensity: value })}
           />
           <Setting label={t('weather.wind')} value={weather.wind} onChange={(value) => updateWeather({ wind: value })} describe={(value) => `${Math.round(value * 20)} m/s`} />
-          <div className="flex items-end gap-2 pr-3.5">
+          <div className="flex items-end gap-2 pe-3.5">
             <div className="min-w-0 flex-1">
               <Setting
                 label={t('weather.from')}

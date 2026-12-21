@@ -25,7 +25,7 @@ export function MobileMenu({ className }) {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className={cn('-mr-2 flex h-11 items-center gap-3 px-2', className)}
+          className={cn('-me-2 flex h-11 items-center gap-3 px-2', className)}
           aria-label={t('nav.openMenu')}
         >
           <span className="label-caps max-[374px]:hidden">{t('nav.menu')}</span>
@@ -47,7 +47,7 @@ export function MobileMenu({ className }) {
               <ThemeToggle />
               <LanguageSwitcher />
               <Dialog.Close asChild>
-                <button type="button" className="-mr-2 flex h-11 items-center gap-3 px-2" aria-label={t('nav.closeMenu')}>
+                <button type="button" className="-me-2 flex h-11 items-center gap-3 px-2" aria-label={t('nav.closeMenu')}>
                   <span className="label-caps">{t('nav.close')}</span>
                   <X className="size-5" strokeWidth={1.5} />
                 </button>

@@ -39,7 +39,7 @@ export function SocialLinks({ variant = 'icons', profiles = {}, className, tone 
                     </span>
                   ) : null}
                 </span>
-                <ArrowUpRight className="size-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="size-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
                 <span className="sr-only">{t('social.openNewTab')}</span>
               </a>
             </li>

@@ -27,6 +27,7 @@ function NavButton({ direction, disabled, onClick, className }) {
   return (
     <button
       type="button"
+      dir="ltr"
       onClick={onClick}
       disabled={disabled}
       aria-label={t(direction < 0 ? 'gallery.previous' : 'gallery.next')}
@@ -251,7 +252,7 @@ export default function Lightbox({ items, index, open, onIndexChange, onClose, o
                 <Dialog.Title className="font-display text-2xl leading-tight md:text-[2rem]">{item.title}</Dialog.Title>
                 {meta ? <p className="label-caps mt-1.5 text-white/55">{meta}</p> : null}
               </div>
-              <div className="flex min-w-0 flex-col gap-2 md:items-end md:text-right">
+              <div className="flex min-w-0 flex-col gap-2 md:items-end md:text-end">
                 {item.caption ? (
                   <Dialog.Description className="line-clamp-2 max-w-xl text-sm leading-relaxed text-white/70">
                     {item.caption}

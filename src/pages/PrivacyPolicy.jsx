@@ -68,7 +68,7 @@ function Block({ block, policy }) {
   if (Array.isArray(block)) {
     const items = block.filter((item) => typeof item === 'string' || USED[item.when]).map((item) => item.text ?? item)
     return (
-      <ul className="list-disc space-y-2 pl-5 marker:text-muted-foreground">
+      <ul className="list-disc space-y-2 ps-5 marker:text-muted-foreground">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

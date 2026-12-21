@@ -217,7 +217,7 @@ export default function Work() {
             <p className="reading-copy text-muted-foreground md:col-span-6 lg:col-span-5">
               {t('gallery.pageIntro')}
             </p>
-            <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
+            <p className="label-caps text-muted-foreground md:col-span-4 md:col-start-9 md:text-end" aria-live="polite">
               {total ? `${total} ${t(filtered.length === 1 ? 'gallery.piece' : 'gallery.pieces')} · ${categoryName}` : ' '}
             </p>
           </Reveal>

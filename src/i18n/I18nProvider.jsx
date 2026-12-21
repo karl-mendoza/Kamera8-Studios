@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { I18nContext } from './I18nContext'
-import { languageTag } from './languageTag'
+import { languageDirection, languageTag } from './languageTag'
 import { LANGUAGES, LANGUAGE_STORAGE_KEY, resources } from './locales'
 
 const LANGUAGE_CODES = new Set(LANGUAGES.map(({ code }) => code))
@@ -44,6 +44,7 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.lang = languageTag(language)
+    document.documentElement.dir = languageDirection(language)
   }, [language])
 
   const value = useMemo(() => ({ language, setLanguage, t, languages: LANGUAGES }), [language, setLanguage, t])

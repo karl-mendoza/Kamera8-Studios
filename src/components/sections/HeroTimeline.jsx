@@ -55,6 +55,7 @@ export function HeroTimeline({ clock }) {
   return (
     <div
       aria-hidden="true"
+      dir="ltr"
       data-timeline=""
       data-playing={sample.playing ? 'true' : 'false'}
       className="flex min-w-0 flex-1 items-center gap-4 font-mono text-[0.66rem] leading-none tracking-[0.12em] tabular-nums md:gap-5"

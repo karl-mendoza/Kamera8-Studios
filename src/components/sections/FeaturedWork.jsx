@@ -35,7 +35,7 @@ export function FeaturedWork() {
             {t('home.recentStories')}
           </h2>
         </div>
-        <p className="reading-copy text-muted-foreground md:text-right">
+        <p className="reading-copy text-muted-foreground md:text-end">
           {t('home.featuredDescription')}
         </p>
       </Reveal>

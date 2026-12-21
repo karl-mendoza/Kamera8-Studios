@@ -25,6 +25,11 @@
   mask-composite: intersect;
 }
 
+/* Read right to left, the title is on the right: the drawing turns to lie on the left. */
+[dir='rtl'] .work-sketch-frame {
+  scale: -1 1;
+}
+
 /*
  * On a phone the header's words fill its width: the drawing keeps to the
  * corner beside the title, and is gone before the introduction begins.

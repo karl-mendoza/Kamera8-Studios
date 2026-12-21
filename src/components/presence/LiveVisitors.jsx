@@ -31,7 +31,7 @@ export function LiveVisitors({ className, quiet = false }) {
         {live ? <span className="text-[0.66rem] font-semibold tracking-[0.18em] uppercase">{t('presence.live')}</span> : null}
       </span>
       {live ? (
-        <span className="inline-flex items-center gap-2 border-l border-white/18 pl-3 whitespace-nowrap">
+        <span className="inline-flex items-center gap-2 border-s border-white/18 ps-3 whitespace-nowrap">
           <Users aria-hidden="true" className="size-4 text-white/60" strokeWidth={1.5} />
           <motion.span
             key={count}

@@ -68,7 +68,7 @@ export function Navbar() {
       <nav aria-label={t('nav.main')} className="shell grid h-(--nav-height) grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
         <div className="flex justify-start">
           <NavLinks links={leftLinks} />
-          <ThemeToggle className="-ml-3 min-[940px]:hidden" />
+          <ThemeToggle className="-ms-3 min-[940px]:hidden" />
         </div>
 
         <Link to="/" aria-label={`${site.name} — ${t('nav.home').toLocaleLowerCase()}`} className="col-start-2 -my-2 py-2">
@@ -77,7 +77,7 @@ export function Navbar() {
 
         <div className="col-start-3 flex items-center justify-end gap-2 lg:gap-6">
           <NavLinks links={rightLinks} />
-          <ThemeToggle className="hidden min-[940px]:flex lg:-mr-3" />
+          <ThemeToggle className="hidden min-[940px]:flex lg:-me-3" />
           <LanguageSwitcher />
           <MobileMenu className="min-[940px]:hidden" />
         </div>
