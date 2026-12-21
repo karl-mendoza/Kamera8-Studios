@@ -73,6 +73,9 @@ function recolourTile(image, season) {
     canvas.height = height
     const context = canvas.getContext('2d', { willReadFrequently: true })
     if (!context) return image
+    // Cesium loads a tile as an ImageBitmap that is already upside down, as WebGL wants it, but turns a canvas over
+    // itself as it uploads it: so the canvas gets the tile the right way up.
+    if (typeof ImageBitmap === 'function' && image instanceof ImageBitmap) context.setTransform(1, 0, 0, -1, 0, height)
     context.drawImage(image, 0, 0, width, height)
     const pixels = context.getImageData(0, 0, width, height)
     const data = pixels.data
