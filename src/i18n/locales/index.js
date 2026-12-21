@@ -6,8 +6,10 @@ import pt from './pt'
 import it from './it'
 import ja from './ja'
 import zh from './zh'
+import fil from './fil'
+import hi from './hi'
 
-export const resources = { en, fr, es, de, pt, it, ja, zh }
+export const resources = { en, fr, es, de, pt, it, ja, zh, fil, hi }
 
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English' },
@@ -18,6 +20,8 @@ export const LANGUAGES = [
   { code: 'it', short: 'IT', name: 'Italiano' },
   { code: 'ja', short: 'JA', name: '日本語' },
   { code: 'zh', short: 'ZH', name: '简体中文' },
+  { code: 'fil', short: 'FIL', name: 'Filipino' },
+  { code: 'hi', short: 'HI', name: 'हिन्दी' },
 ]
 
 export const LANGUAGE_STORAGE_KEY = 'kamera8:language'

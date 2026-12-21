@@ -245,7 +245,7 @@ one visitor, and nothing is stored in the visitor's browser.
 - **On Vercel it needs a Redis database**, because each request can reach a
   different server. Add Upstash Redis from the project's *Storage* tab. It sets
   `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you (`UPSTASH_REDIS_REST_URL` and
-  `UPSTASH_REDIS_REST_TOKEN` work too). Then redeploy. Until then the site says
+  `UPSTASH_REDIS_REST_TOKEN` work too, with or without a prefix on the names). Then redeploy. Until then the site says
   the count is unavailable; it never shows a made-up number.
 
 ## Languages

@@ -3,14 +3,16 @@ import Germany from 'country-flag-icons/react/3x2/DE'
 import Spain from 'country-flag-icons/react/3x2/ES'
 import France from 'country-flag-icons/react/3x2/FR'
 import UnitedKingdom from 'country-flag-icons/react/3x2/GB'
+import India from 'country-flag-icons/react/3x2/IN'
 import Italy from 'country-flag-icons/react/3x2/IT'
 import Japan from 'country-flag-icons/react/3x2/JP'
+import Philippines from 'country-flag-icons/react/3x2/PH'
 import Portugal from 'country-flag-icons/react/3x2/PT'
 import { Popover } from 'radix-ui'
 import { useI18n } from '@/i18n/useI18n'
 
 /** A flag to spot each language by. Only a picture: the language codes and names do the work. */
-const FLAGS = { en: UnitedKingdom, fr: France, es: Spain, de: Germany, pt: Portugal, it: Italy, ja: Japan, zh: China }
+const FLAGS = { en: UnitedKingdom, fr: France, es: Spain, de: Germany, pt: Portugal, it: Italy, ja: Japan, zh: China, fil: Philippines, hi: India }
 
 function Flag({ code }) {
   const Picture = FLAGS[code]
@@ -53,7 +55,7 @@ export function LanguageSwitcher({ className = '' }) {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
             options[next]?.focus()
           }}
-          className="z-[80] min-w-44 rounded-xl border border-border bg-background/95 p-1.5 text-foreground shadow-xl backdrop-blur-xl data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+          className="z-[80] max-h-(--radix-popover-content-available-height) min-w-44 overflow-y-auto overscroll-contain rounded-xl border border-border bg-background/95 p-1.5 text-foreground shadow-xl backdrop-blur-xl data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         >
           <div role="radiogroup" aria-label={t('language.select')}>
             {languages.map(({ code, short, name }) => {
@@ -70,7 +72,7 @@ export function LanguageSwitcher({ className = '' }) {
                     }`}
                   >
                     <Flag code={code} />
-                    <span className="w-5 text-[0.65rem] font-semibold tracking-wide opacity-65">{short}</span>
+                    <span className="w-6 text-[0.65rem] font-semibold tracking-wide opacity-65">{short}</span>
                     <span className="flex-1">{name}</span>
                     {active ? <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> : null}
                   </button>

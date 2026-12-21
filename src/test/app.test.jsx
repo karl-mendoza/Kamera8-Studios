@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './renderApp'
 
-const desktopNav = () => screen.getAllByRole('navigation', { name: 'Main' })[0]
+const desktopNav = () => screen.getAllByRole('navigation', { name: 'Main navigation' })[0]
 const contactTitle = () => screen.findByRole('heading', { level: 1, name: 'Let’s Capture Your Story.' }, { timeout: 5000 })
 
 describe('site shell', () => {

@@ -80,10 +80,27 @@ function tooMany(address, visitor, now) {
   return false
 }
 
+const CREDENTIALS = [
+  ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+  ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+]
+
+/** The database's address and token. Vercel can put a prefix on their names (STORAGE_KV_REST_API_URL). */
+function redisCredentials(env) {
+  for (const [urlName, tokenName] of CREDENTIALS) {
+    // The shortest name first, so one without a prefix wins.
+    for (const name of Object.keys(env).filter((key) => key.endsWith(urlName)).sort((a, b) => a.length - b.length)) {
+      const url = env[name]
+      const token = env[name.slice(0, -urlName.length) + tokenName]
+      if (url && token) return { url, token }
+    }
+  }
+  return null
+}
+
 function chooseStore(env, fetchImpl) {
-  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN
-  if (url && token) return redisStore({ url, token }, fetchImpl)
+  const credentials = redisCredentials(env)
+  if (credentials) return redisStore(credentials, fetchImpl)
   return env.VERCEL ? null : memory
 }
 

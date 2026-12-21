@@ -7,7 +7,6 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSceneFullscreen } from '@/hooks/useSceneFullscreen'
 import { cn } from '@/utils/cn'
 import { FullscreenButton, MapControls, PlacePicker } from './MapControls'
-import { DriveDashboard } from './DriveDashboard'
 import { RenderingSettings } from './MapRenderingSettings'
 import { VehicleTooltip } from './VehicleTooltip'
 import { MapLayers } from './MapLayers'
@@ -304,7 +303,6 @@ export function RockiesMap() {
               </>
             )}
           </div>
-          {map && !streetOpen && <DriveDashboard map={map} />}
         </div>
         <p className="mt-3 min-h-4 text-xs text-muted-foreground" aria-live="polite">
           {streetOpen

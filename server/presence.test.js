@@ -82,6 +82,23 @@ describe('/api/presence', () => {
     expect((await response.json()).error.code).toBe('NOT_CONFIGURED')
   })
 
+  it('finds the database when Vercel has put a prefix on its names', async () => {
+    const fetchImpl = vi.fn(async () => Response.json([{ result: 2 }]))
+    const env = {
+      VERCEL: '1',
+      STORAGE_KV_REST_API_URL: 'https://prefixed.example.com',
+      STORAGE_KV_REST_API_TOKEN: 'secret',
+      STORAGE_KV_REST_API_READ_ONLY_TOKEN: 'read-only',
+    }
+    expect(await count(await send({ visitor: visitor(1) }, { env, fetch: fetchImpl }))).toBe(2)
+    expect(fetchImpl.mock.calls[0][0]).toBe('https://prefixed.example.com/pipeline')
+    expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer secret')
+
+    // An address without its own token is no database.
+    const response = await send({ visitor: visitor(1) }, { env: { VERCEL: '1', OTHER_KV_REST_API_URL: 'https://x.example.com', KV_REST_API_TOKEN: 'secret' }, fetch: fetchImpl })
+    expect(response.status).toBe(503)
+  })
+
   it('keeps the visitors in Redis when there is one', async () => {
     const env = { VERCEL: '1', KV_REST_API_URL: 'https://db.example.com/', KV_REST_API_TOKEN: 'secret' }
     const fetchImpl = vi.fn(async () => Response.json([{ result: 1 }, { result: 0 }, { result: 1 }, { result: 7 }]))

@@ -578,7 +578,6 @@ export function createRockiesMap(container, {
   // where it stands there (on that road, or at the place itself), and when it first appeared (null until a
   // place is first chosen).
   let trip = null
-  let lastDrive = { elapsed: 0, metres: 0 }
   let estimate = null
   let fading = null
   let parkedAt = HOME
@@ -1068,7 +1067,6 @@ export function createRockiesMap(container, {
         flyToPlace(byId(trip.target), LANDING)
       }
       if (elapsed >= trip.duration) {
-        lastDrive = { elapsed, metres: trip.drive.metres }
         estimate = { ...trip.routeEstimate, metres: 0, seconds: 0 }
         const end = trip.legs[trip.legs.length - 1]
         parkedAt = trip.target
@@ -1297,10 +1295,6 @@ export function createRockiesMap(container, {
       scene.requestRender()
       return remove
     },
-    getDriveStats() {
-      const { elapsed, metres } = trip?.drive ?? lastDrive
-      return { elapsed, metres }
-    },
     /** Move the van to an absolute distance (metres) along its current route. */
     moveVehicleTo(distance) {
       return moveVehicleTo(distance)
@@ -1314,7 +1308,6 @@ export function createRockiesMap(container, {
       if (!place) return overview(FLIGHT)
       if (reduceMotion) {
         if (place.id !== parkedAt || !estimate) estimate = tripEstimate(parkedAt, place.id)
-        lastDrive = { elapsed: 0, metres: 0 }
         trip = null
         fading = null
         parkedAt = place.id
